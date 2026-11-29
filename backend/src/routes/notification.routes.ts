@@ -16,34 +16,46 @@ router.get('/', authenticateJWT, async (req: AuthRequest, res: Response): Promis
   try {
     const userId = req.user!.userId;
     const unreadOnly = req.query.unreadOnly === 'true';
+    const rawLimit = req.query.limit ? parseInt(String(req.query.limit), 10) : 50;
+    const limit = isNaN(rawLimit) || rawLimit <= 0 ? 50 : Math.min(rawLimit, 200);
+    const rawOffset = req.query.offset ? parseInt(String(req.query.offset), 10) : 0;
+    const offset = isNaN(rawOffset) || rawOffset < 0 ? 0 : rawOffset;
 
-    const notifications = await prisma.notification.findMany({
-      where: {
-        userId,
-        ...(unreadOnly ? { isRead: false } : {}),
-      },
-      include: {
-        ticket: {
-          select: {
-            id: true,
-            ticketCode: true,
-            title: true,
-            status: true,
-            locationNote: true,
+    const [notifications, unreadCount, total] = await Promise.all([
+      prisma.notification.findMany({
+        where: {
+          userId,
+          ...(unreadOnly ? { isRead: false } : {}),
+        },
+        take: limit,
+        skip: offset,
+        include: {
+          ticket: {
+            select: {
+              id: true,
+              ticketCode: true,
+              title: true,
+              status: true,
+              locationNote: true,
+            },
           },
         },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
-
-    const unreadCount = await prisma.notification.count({
-      where: { userId, isRead: false },
-    });
+        orderBy: { createdAt: 'desc' },
+      }),
+      prisma.notification.count({
+        where: { userId, isRead: false },
+      }),
+      prisma.notification.count({
+        where: { userId },
+      }),
+    ]);
 
     res.status(200).json({
       success: true,
       unreadCount, // Dùng để hiển thị chấm đỏ trên biểu tượng Chuông 🔔 ở Trang chủ
-      total: notifications.length,
+      total,
+      limit,
+      offset,
       notifications,
     });
   } catch (error) {

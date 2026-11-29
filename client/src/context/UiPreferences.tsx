@@ -9,12 +9,23 @@ import React, {
 } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Font from 'expo-font';
+import {
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+} from '@expo-google-fonts/inter';
+import {
+  SafeAreaProvider,
+  SafeAreaView as NativeSafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import {
   ActivityIndicator as NativeActivityIndicator,
   Animated,
   Easing,
   Platform,
-  SafeAreaView as NativeSafeAreaView,
   ScrollView as NativeScrollView,
   StatusBar as NativeStatusBar,
   StyleSheet,
@@ -30,6 +41,7 @@ export type ThemeMode = 'light' | 'dark';
 interface UiPreferencesValue {
   themeMode: ThemeMode;
   locale: AppLocale;
+  fontsLoaded: boolean;
   setThemeMode: (mode: ThemeMode) => void;
   setLocale: (locale: AppLocale) => void;
   t: (value: string) => string;
@@ -43,9 +55,40 @@ const UiPreferencesContext = createContext<UiPreferencesValue | null>(null);
 export function UiPreferencesProvider({ children }: { children: ReactNode }) {
   const [themeMode, setThemeModeState] = useState<ThemeMode>('light');
   const [locale, setLocaleState] = useState<AppLocale>('vi');
+  const [fontsLoaded, setFontsLoaded] = useState(() => {
+    if (Platform.OS === 'web') return true;
+    try {
+      return Font.isLoaded('Inter_400Regular');
+    } catch {
+      return false;
+    }
+  });
   const themeWasChanged = useRef(false);
   const localeWasChanged = useRef(false);
 
+  useEffect(() => {
+    let mounted = true;
+    Font.loadAsync({
+      Inter_400Regular,
+      Inter_500Medium,
+      Inter_600SemiBold,
+      Inter_700Bold,
+      Inter: Inter_400Regular,
+      'Inter-Regular': Inter_400Regular,
+      'Inter-Medium': Inter_500Medium,
+      'Inter-SemiBold': Inter_600SemiBold,
+      'Inter-Bold': Inter_700Bold,
+    })
+      .then(() => {
+        if (mounted) setFontsLoaded(true);
+      })
+      .catch((err) => {
+        console.warn('Inter font load warning:', err);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
   useEffect(() => {
     let mounted = true;
     AsyncStorage.multiGet([THEME_STORAGE_KEY, LOCALE_STORAGE_KEY])
@@ -82,12 +125,18 @@ export function UiPreferencesProvider({ children }: { children: ReactNode }) {
   const t = useCallback((value: string) => translateUiText(value, locale), [locale]);
 
   const value = useMemo(
-    () => ({ themeMode, locale, setThemeMode, setLocale, t }),
-    [themeMode, locale, setThemeMode, setLocale, t]
+    () => ({ themeMode, locale, fontsLoaded, setThemeMode, setLocale, t }),
+    [themeMode, locale, fontsLoaded, setThemeMode, setLocale, t]
   );
 
-  return <UiPreferencesContext.Provider value={value}>{children}</UiPreferencesContext.Provider>;
+  return (
+    <SafeAreaProvider>
+      <UiPreferencesContext.Provider value={value}>{children}</UiPreferencesContext.Provider>
+    </SafeAreaProvider>
+  );
 }
+
+export { SafeAreaProvider, useSafeAreaInsets };
 
 export function useUiPreferences(): UiPreferencesValue {
   const value = useContext(UiPreferencesContext);
@@ -95,62 +144,124 @@ export function useUiPreferences(): UiPreferencesValue {
   return value;
 }
 
+// ============================================================================
+// UNSLOP DESIGN TOKENS (TRUE BLACK & QUIET ENTERPRISE NEUTRALS)
+// ============================================================================
+export const DESIGN_TOKENS = {
+  dark: {
+    bg: '#000000',
+    sidebar: '#080808',
+    surface: '#111111',
+    secondarySurface: '#171717',
+    border: '#292929',
+    textPrimary: '#F5F5F5',
+    textSecondary: '#B8B8B8',
+    textMuted: '#929292',
+    accent: '#2563EB',
+    success: '#4CC38A',
+    warning: '#E5A84B',
+    danger: '#E5484D',
+  },
+  light: {
+    bg: '#FAFAFA',
+    sidebar: '#F3F4F6',
+    surface: '#FFFFFF',
+    secondarySurface: '#F8F9FA',
+    border: '#E5E7EB',
+    textPrimary: '#111827',
+    textSecondary: '#525252',
+    textMuted: '#737373',
+    accent: '#2563EB',
+    success: '#16A34A',
+    warning: '#D97706',
+    danger: '#DC2626',
+  },
+} as const;
+
 const darkBackgrounds: Record<string, string> = {
-  '#FFFFFF': '#111827',
-  '#F8FAFC': '#0B1220',
-  '#F1F5F9': '#1F2937',
-  '#E2E8F0': '#334155',
-  '#CBD5E1': '#475569',
-  '#EFF6FF': '#172554',
-  '#DBEAFE': '#1E3A5F',
-  '#E0E7FF': '#27204B',
-  '#E9D5FF': '#342040',
-  '#EEF2FF': '#27204B',
-  '#BFDBFE': '#1E3A5F',
-  '#ECFDF5': '#12382A',
-  '#D1FAE5': '#12382A',
-  '#DCFCE7': '#12382A',
-  '#CCFBF1': '#123B3A',
-  '#FEF2F2': '#3A2028',
-  '#FEE2E2': '#3A2028',
-  '#FEF3C7': '#3A2D17',
-  '#FFFBEB': '#3A2D17',
-  '#FFEDD5': '#3A2617',
-  '#FAF5FF': '#342040',
+  '#FFFFFF': '#111111',
+  '#F8FAFC': '#000000',
+  '#FAFAF8': '#000000',
+  '#FAFAFA': '#000000',
+  '#F7F7F5': '#000000',
+  '#F9FAFB': '#000000',
+  '#F1F5F9': '#171717',
+  '#F3F4F6': '#171717',
+  '#F8F9FA': '#171717',
+  '#E2E8F0': '#171717',
+  '#E7E5E4': '#171717',
+  '#E5E7EB': '#171717',
+  '#CBD5E1': '#171717',
+  '#EFF6FF': '#171717',
+  '#DBEAFE': '#171717',
+  '#E0E7FF': '#171717',
+  '#E9D5FF': '#171717',
+  '#EEF2FF': '#171717',
+  '#BFDBFE': '#171717',
+  '#ECFDF5': '#112319',
+  '#D1FAE5': '#112319',
+  '#DCFCE7': '#112319',
+  '#CCFBF1': '#112319',
+  '#FEF2F2': '#261214',
+  '#FEE2E2': '#261214',
+  '#FEF3C7': '#261E10',
+  '#FFFBEB': '#261E10',
+  '#FFEDD5': '#261E10',
+  '#FAF5FF': '#171717',
+  '#0F172A': '#000000',
+  '#1E293B': '#111111',
 };
 
 const darkTextColors: Record<string, string> = {
-  '#0F172A': '#F8FAFC',
-  '#1E293B': '#F1F5F9',
-  '#334155': '#E2E8F0',
-  '#475569': '#CBD5E1',
-  '#64748B': '#94A3B8',
-  '#047857': '#34D399',
-  '#059669': '#34D399',
-  '#15803D': '#4ADE80',
+  '#0F172A': '#F5F5F5',
+  '#111827': '#F5F5F5',
+  '#1E293B': '#F5F5F5',
+  '#334155': '#B8B8B8',
+  '#475569': '#B8B8B8',
+  '#525252': '#B8B8B8',
+  '#64748B': '#B8B8B8',
+  '#94A3B8': '#929292',
+  '#8A8A8A': '#929292',
+  '#737373': '#929292',
+  '#6B7280': '#929292',
+  '#047857': '#4CC38A',
+  '#059669': '#4CC38A',
+  '#15803D': '#4CC38A',
+  '#16A34A': '#4CC38A',
+  '#10B981': '#4CC38A',
   '#1D4ED8': '#60A5FA',
   '#1D61E7': '#60A5FA',
-  '#4338CA': '#A5B4FC',
-  '#4F46E5': '#A5B4FC',
-  '#7E22CE': '#C084FC',
-  '#B45309': '#FBBF24',
-  '#C2410C': '#FB923C',
-  '#D97706': '#FBBF24',
-  '#DC2626': '#F87171',
-  '#EA580C': '#FB923C',
-  '#EF4444': '#F87171',
-  '#F59E0B': '#FBBF24',
-  '#10B981': '#34D399',
-  '#16A34A': '#4ADE80',
+  '#2563EB': '#60A5FA',
+  '#3B82F6': '#60A5FA',
+  '#4338CA': '#B8B8B8',
+  '#4F46E5': '#B8B8B8',
+  '#7E22CE': '#B8B8B8',
+  '#B45309': '#E5A84B',
+  '#C2410C': '#E5A84B',
+  '#D97706': '#E5A84B',
+  '#F59E0B': '#E5A84B',
+  '#DC2626': '#E5484D',
+  '#EA580C': '#E5A84B',
+  '#EF4444': '#E5484D',
 };
 
 const darkBorders: Record<string, string> = {
   ...darkBackgrounds,
-  '#DBEAFE': '#274060',
-  '#E0E7FF': '#3A3564',
-  '#E9D5FF': '#573A73',
-  '#BFDBFE': '#35557A',
-  '#D1FAE5': '#24533F',
+  '#E2E8F0': '#292929',
+  '#E7E5E4': '#292929',
+  '#E5E7EB': '#292929',
+  '#CBD5E1': '#292929',
+  '#D1D5DB': '#292929',
+  '#94A3B8': '#292929',
+  '#DBEAFE': '#292929',
+  '#E0E7FF': '#292929',
+  '#E9D5FF': '#292929',
+  '#BFDBFE': '#292929',
+  '#D1FAE5': '#1B3B2B',
+  '#FDE68A': '#423218',
+  '#FECACA': '#441F23',
+  '#BBF7D0': '#1B3B2B',
+  '#A7F3D0': '#1B3B2B',
 };
 
 function darkColor(value: unknown, property: string): unknown {
@@ -172,19 +283,17 @@ function darkColor(value: unknown, property: string): unknown {
   const luminance = (0.2126 * red + 0.7152 * green + 0.0722 * blue) / 255;
 
   if (property === 'color' && luminance < 0.48) {
-    return `#${channels
-      .map((channel) => Math.round(channel + (255 - channel) * 0.76).toString(16).padStart(2, '0'))
-      .join('')}`;
+    return '#F5F5F5';
   }
   if (
     property === 'backgroundColor' &&
     luminance > 0.64 &&
     Math.max(...channels) - Math.min(...channels) < 18
   ) {
-    return '#1F2937';
+    return '#111111';
   }
   if (property.toLowerCase().includes('border') && property.toLowerCase().includes('color')) {
-    if (luminance > 0.64) return '#334155';
+    if (luminance > 0.64) return '#292929';
   }
 
   return value;
@@ -203,13 +312,153 @@ export function themedStyle<T>(style: T, themeMode: ThemeMode): T {
   return next as T;
 }
 
+/**
+ * RESIFIX TYPOGRAPHY DESIGN SYSTEM
+ * Kiểu chữ Sans-serif hiện đại, tối giản, sắc nét (Inter & System Sans-serif).
+ * Hỗ trợ hiển thị chính xác 100% dấu Tiếng Việt trên Web, Android và iOS.
+ */
+export const Typography = {
+  family: {
+    base: Platform.select({
+      web: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+      ios: 'Inter_400Regular',
+      android: 'Inter_400Regular',
+      default: 'sans-serif',
+    }),
+    regular: Platform.select({
+      web: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+      ios: 'Inter_400Regular',
+      android: 'Inter_400Regular',
+      default: 'sans-serif',
+    }),
+    medium: Platform.select({
+      web: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+      ios: 'Inter_500Medium',
+      android: 'Inter_500Medium',
+      default: 'sans-serif',
+    }),
+    semiBold: Platform.select({
+      web: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+      ios: 'Inter_600SemiBold',
+      android: 'Inter_600SemiBold',
+      default: 'sans-serif',
+    }),
+    bold: Platform.select({
+      web: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+      ios: 'Inter_700Bold',
+      android: 'Inter_700Bold',
+      default: 'sans-serif',
+    }),
+  },
+  weights: {
+    regular: '400' as const,
+    medium: '500' as const,
+    semiBold: '600' as const,
+    bold: '700' as const,
+  },
+  regular: {
+    fontFamily: Platform.select({
+      web: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+      ios: 'Inter_400Regular',
+      android: 'Inter_400Regular',
+      default: 'sans-serif',
+    }),
+    fontWeight: '400' as const,
+  },
+  medium: {
+    fontFamily: Platform.select({
+      web: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+      ios: 'Inter_500Medium',
+      android: 'Inter_500Medium',
+      default: 'sans-serif',
+    }),
+    fontWeight: '500' as const,
+  },
+  semiBold: {
+    fontFamily: Platform.select({
+      web: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+      ios: 'Inter_600SemiBold',
+      android: 'Inter_600SemiBold',
+      default: 'sans-serif',
+    }),
+    fontWeight: '600' as const,
+  },
+  bold: {
+    fontFamily: Platform.select({
+      web: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+      ios: 'Inter_700Bold',
+      android: 'Inter_700Bold',
+      default: 'sans-serif',
+    }),
+    fontWeight: '700' as const,
+  },
+};
+
+export const APP_FONT_FAMILY = Typography.family.base;
+
+// Chèn CSS font Inter toàn cục cho nền tảng Web
+if (Platform.OS === 'web' && typeof document !== 'undefined') {
+  try {
+    const styleId = 'resifix-global-inter-font';
+    const oldTimes = document.getElementById('resifix-global-times-font');
+    if (oldTimes) oldTimes.remove();
+
+    if (!document.getElementById(styleId)) {
+      const linkEl = document.createElement('link');
+      linkEl.rel = 'stylesheet';
+      linkEl.href =
+        'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&subset=vietnamese&display=swap';
+      document.head.appendChild(linkEl);
+
+      const styleEl = document.createElement('style');
+      styleEl.id = styleId;
+      styleEl.textContent = `
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&subset=vietnamese&display=swap');
+
+        html, body, #root, div, span, p, h1, h2, h3, h4, h5, h6, input, button, textarea, select {
+          font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+          text-rendering: optimizeLegibility;
+        }
+      `;
+      document.head.appendChild(styleEl);
+    }
+  } catch {}
+}
+
 export function UiText(props: ComponentProps<typeof NativeText>) {
   const { themeMode } = useUiPreferences();
-  const style = themedStyle(props.style, themeMode);
+  const userStyle = themedStyle(props.style, themeMode);
+  const flattened = StyleSheet.flatten(userStyle as never) as Record<string, any> | undefined;
+
+  const isMonospace =
+    flattened?.fontFamily &&
+    (flattened.fontFamily.includes('monospace') ||
+      flattened.fontFamily.includes('Courier') ||
+      flattened.fontFamily.includes('Consolas'));
+
+  let fontToken: { fontFamily: any; fontWeight?: any } = Typography.regular;
+  if (!isMonospace) {
+    const weight = String(flattened?.fontWeight || '400');
+    if (['700', '800', '900', 'bold'].includes(weight)) {
+      fontToken = Typography.bold;
+    } else if (['600'].includes(weight)) {
+      fontToken = Typography.semiBold;
+    } else if (['500'].includes(weight)) {
+      fontToken = Typography.medium;
+    } else {
+      fontToken = Typography.regular;
+    }
+  }
+
   return (
     <NativeText
       {...props}
-      style={themeMode === 'dark' ? [{ color: '#F1F5F9' }, style] : style}
+      style={[
+        isMonospace ? null : fontToken,
+        themeMode === 'dark' ? [{ color: '#F1F5F9' }, userStyle] : userStyle,
+      ]}
     />
   );
 }
@@ -256,16 +505,25 @@ export function UiTextInput(props: ComponentProps<typeof NativeTextInput>) {
       }
     : null;
 
+  const userStyle = themedStyle(props.style, themeMode);
+  const flattened = StyleSheet.flatten(userStyle as never) as Record<string, any> | undefined;
+  const isMonospace =
+    flattened?.fontFamily &&
+    (flattened.fontFamily.includes('monospace') ||
+      flattened.fontFamily.includes('Courier') ||
+      flattened.fontFamily.includes('Consolas'));
+
   return (
     <NativeTextInput
       {...props}
       onFocus={handleFocus}
       onBlur={handleBlur}
       style={[
+        isMonospace ? null : Typography.regular,
         webInputReset,
         themeMode === 'dark'
-          ? [{ color: '#F1F5F9' }, themedStyle(props.style, themeMode)]
-          : props.style,
+          ? [{ color: '#F1F5F9' }, userStyle]
+          : userStyle,
         focusStyle,
       ]}
       placeholderTextColor={
@@ -372,16 +630,23 @@ export function UiStatusBar(props: ComponentProps<typeof NativeStatusBar>) {
   return <NativeStatusBar {...props} barStyle={barStyle} />;
 }
 
-export function PreferenceControls({ compact = false }: { compact?: boolean }) {
+export function PreferenceControls({
+  compact = false,
+  borderless = false,
+}: {
+  compact?: boolean;
+  borderless?: boolean;
+}) {
   const { themeMode, locale, setThemeMode, setLocale, t } = useUiPreferences();
   const isDark = themeMode === 'dark';
 
   const optionStyle = (selected: boolean) => ({
-    backgroundColor: selected ? (isDark ? '#1E3A5F' : '#EFF6FF') : isDark ? '#111827' : '#FFFFFF',
-    borderColor: selected ? '#2563EB' : isDark ? '#475569' : '#CBD5E1',
+    backgroundColor: selected ? (isDark ? '#171717' : '#F3F4F6') : isDark ? '#111111' : '#FFFFFF',
+    borderColor: selected ? (isDark ? '#F5F5F5' : '#111827') : isDark ? '#292929' : '#E5E7EB',
   });
   const optionTextStyle = (selected: boolean) => ({
-    color: selected ? (isDark ? '#BFDBFE' : '#1D4ED8') : isDark ? '#E2E8F0' : '#334155',
+    color: selected ? (isDark ? '#F5F5F5' : '#111827') : isDark ? '#929292' : '#6B7487',
+    fontWeight: (selected ? '600' : '400') as '600' | '400',
   });
 
   return (
@@ -389,14 +654,15 @@ export function PreferenceControls({ compact = false }: { compact?: boolean }) {
       style={[
         preferenceStyles.card,
         compact && preferenceStyles.compactCard,
+        borderless && preferenceStyles.borderlessCard,
         {
-          backgroundColor: isDark ? '#111827' : '#FFFFFF',
-          borderColor: isDark ? '#334155' : '#E2E8F0',
+          backgroundColor: borderless ? 'transparent' : (isDark ? '#111111' : '#FFFFFF'),
+          borderColor: borderless ? 'transparent' : (isDark ? '#292929' : '#E5E7EB'),
         },
       ]}
     >
       <NativeView style={preferenceStyles.row}>
-        <NativeText style={[preferenceStyles.label, { color: isDark ? '#CBD5E1' : '#475569' }]}>
+        <NativeText style={[preferenceStyles.label, { color: isDark ? '#B8B8B8' : '#525252' }]}>
           {t('Giao diện')}
         </NativeText>
         <NativeView style={preferenceStyles.options}>
@@ -411,7 +677,7 @@ export function PreferenceControls({ compact = false }: { compact?: boolean }) {
                 style={[preferenceStyles.option, optionStyle(selected)]}
               >
                 <NativeText style={[preferenceStyles.optionText, optionTextStyle(selected)]}>
-                  {mode === 'light' ? `☀ ${t('Sáng')}` : `☾ ${t('Tối')}`}
+                  {mode === 'light' ? t('Sáng') : t('Tối')}
                 </NativeText>
               </NativeTouchableOpacity>
             );
@@ -420,7 +686,7 @@ export function PreferenceControls({ compact = false }: { compact?: boolean }) {
       </NativeView>
 
       <NativeView style={preferenceStyles.row}>
-        <NativeText style={[preferenceStyles.label, { color: isDark ? '#CBD5E1' : '#475569' }]}>
+        <NativeText style={[preferenceStyles.label, { color: isDark ? '#B8B8B8' : '#525252' }]}>
           {t('Ngôn ngữ')}
         </NativeText>
         <NativeView style={preferenceStyles.options}>
@@ -435,7 +701,7 @@ export function PreferenceControls({ compact = false }: { compact?: boolean }) {
                 style={[preferenceStyles.option, optionStyle(selected)]}
               >
                 <NativeText style={[preferenceStyles.optionText, optionTextStyle(selected)]}>
-                  {nextLocale === 'vi' ? `🇻🇳 ${t('Tiếng Việt')}` : `🇬🇧 ${t('English')}`}
+                  {nextLocale === 'vi' ? t('Tiếng Việt') : t('English')}
                 </NativeText>
               </NativeTouchableOpacity>
             );
@@ -459,10 +725,16 @@ const preferenceStyles = StyleSheet.create({
     padding: 10,
     gap: 10,
   },
+  borderlessCard: {
+    borderWidth: 0,
+    padding: 0,
+    marginTop: 6,
+  },
   row: {
     gap: 6,
   },
   label: {
+    fontFamily: APP_FONT_FAMILY,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -481,6 +753,7 @@ const preferenceStyles = StyleSheet.create({
     paddingVertical: 6,
   },
   optionText: {
+    fontFamily: APP_FONT_FAMILY,
     fontSize: 11.5,
     fontWeight: '600',
     textAlign: 'center',

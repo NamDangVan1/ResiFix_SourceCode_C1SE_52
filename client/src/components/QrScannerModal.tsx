@@ -29,9 +29,9 @@ function ScannerSession({
   visible,
   onClose,
   onScannedCode,
-  roleTitle = 'Quét mã QR Thiết bị Tòa nhà (FR05)',
+  roleTitle = 'Quét mã QR vị trí / thiết bị',
 }: QrScannerModalProps) {
-  const { t } = useUiPreferences();
+  const { t, locale } = useUiPreferences();
   const [permission, requestPermission] = useCameraPermissions();
   const [scanned, setScanned] = useState(false);
   const [manualCode, setManualCode] = useState('');
@@ -72,22 +72,37 @@ function ScannerSession({
     if (scanned || !data) return;
     setScanned(true);
 
-    let cleanCode = data.trim();
+    let cleanCode = data.replace(/[\u200B-\u200D\uFEFF]/g, '').trim().toUpperCase();
     try {
       if (cleanCode.startsWith('{')) {
         const parsed = JSON.parse(data);
-        if (parsed.qrCode) cleanCode = String(parsed.qrCode);
-      } else if (/^https?:\/\//i.test(cleanCode)) {
-        const parsedUrl = new URL(cleanCode);
-        cleanCode = parsedUrl.searchParams.get('data') ||
-          parsedUrl.searchParams.get('qrCode') ||
-          parsedUrl.pathname.split('/').filter(Boolean).pop() || cleanCode;
+        if (parsed.qrCode) cleanCode = String(parsed.qrCode).trim().toUpperCase();
+      } else {
+        const queryMatch = data.match(/[?&](?:data|qrcode|code)=([^&#]+)/i);
+        if (queryMatch?.[1]) {
+          cleanCode = decodeURIComponent(queryMatch[1]).trim().toUpperCase();
+        } else if (/^https?:\/\//i.test(data)) {
+          const parsedUrl = new URL(data);
+          const fromParam =
+            parsedUrl.searchParams.get('data') ||
+            parsedUrl.searchParams.get('qrCode') ||
+            parsedUrl.searchParams.get('code');
+          if (fromParam) {
+            cleanCode = fromParam.trim().toUpperCase();
+          } else {
+            const parts = parsedUrl.pathname.split('/').filter(Boolean);
+            cleanCode = (parts[parts.length - 1] || cleanCode).trim().toUpperCase();
+          }
+        } else if (cleanCode.includes('/')) {
+          const parts = cleanCode.split('/').filter(Boolean);
+          cleanCode = (parts[parts.length - 1] || cleanCode).trim().toUpperCase();
+        }
       }
     } catch {
       // Giữ nguyên chuỗi gốc
     }
 
-    onScannedCode(cleanCode.trim().toUpperCase());
+    onScannedCode(cleanCode);
     onClose();
   };
 
@@ -122,7 +137,7 @@ function ScannerSession({
             ) : !permission.granted ? (
               <View style={styles.centerBox}>
                 <Text style={styles.permissionText}>
-                  {t("Ứng dụng cần quyền truy cập Camera để quét mã QR thiết bị (FR05).")}</Text>
+                  {t("Ứng dụng cần quyền truy cập Camera để quét mã QR vị trí / thiết bị.")}</Text>
                 <TouchableOpacity
                   style={styles.grantBtn}
                   onPress={handleRequestPermission}
@@ -185,7 +200,7 @@ function ScannerSession({
           <View style={styles.manualRow}>
             <TextInput
               style={styles.manualInput}
-              placeholder={t("VD: WP-1204, AC-B02...")}
+              placeholder={t("VD: Sảnh tầng 1, Cầu thang số 4, Căn hộ F203...")}
               placeholderTextColor="#94A3B8"
               value={manualCode}
               onChangeText={setManualCode}

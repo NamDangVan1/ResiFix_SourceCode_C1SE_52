@@ -14,11 +14,11 @@ type Props = {
 type Capture = NonNullable<Awaited<ReturnType<typeof startVoiceCapture>>>;
 
 const buttonLabels = {
-  idle: '🎤 Nhấn để nói',
+  idle: 'Ghi âm bằng giọng nói',
   starting: 'Đang mở micro…',
   recording: 'Đang ghi âm · Nhấn để dừng',
   processing: 'Đang xử lý…',
-  error: '🎤 Nhấn để thử lại',
+  error: 'Nhấn để thử lại',
 } as const;
 
 export default function VoiceRecorderButton({ apiBaseUrl, token, disabled, onBusyChange, onTranscribed }: Props) {
@@ -106,14 +106,28 @@ export default function VoiceRecorderButton({ apiBaseUrl, token, disabled, onBus
   return (
     <View style={styles.controls}>
       <View style={styles.row}>
-        <Button accessibilityRole="button" style={styles.button}
+        <Button
+          accessibilityRole="button"
+          style={[
+            styles.button,
+            phase === 'recording' && styles.recordingButton,
+          ]}
           disabled={disabled || phase === 'starting' || phase === 'processing'}
-          onPress={phase === 'recording' ? stop : start}>
-          <Text accessibilityLiveRegion="polite" style={styles.label}>{t(buttonLabels[phase])}</Text>
+          onPress={phase === 'recording' ? stop : start}
+        >
+          <Text
+            accessibilityLiveRegion="polite"
+            style={[
+              styles.label,
+              phase === 'recording' && styles.recordingLabel,
+            ]}
+          >
+            {t(buttonLabels[phase])}
+          </Text>
         </Button>
         {phase !== 'idle' && phase !== 'error' && (
-          <Button accessibilityRole="button" style={styles.button} onPress={close}>
-            <Text style={styles.label}>{t('Hủy')}</Text>
+          <Button accessibilityRole="button" style={[styles.button, styles.cancelButton]} onPress={close}>
+            <Text style={styles.cancelLabel}>{t('Hủy')}</Text>
           </Button>
         )}
       </View>
@@ -125,7 +139,30 @@ export default function VoiceRecorderButton({ apiBaseUrl, token, disabled, onBus
 const styles = StyleSheet.create({
   controls: { marginTop: 8, gap: 4 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  error: { color: '#B91C1C', fontSize: 13 },
-  button: { backgroundColor: '#FAF5FF', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },
-  label: { color: '#7E22CE', textAlign: 'center', fontWeight: '700' },
+  error: { color: '#E5484D', fontSize: 12.5, marginTop: 4 },
+  button: {
+    backgroundColor: '#F3F4F6',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  label: { color: '#111827', textAlign: 'center', fontWeight: '500', fontSize: 13 },
+  recordingButton: {
+    backgroundColor: '#FEF2F2',
+    borderColor: '#FECACA',
+  },
+  recordingLabel: {
+    color: '#DC2626',
+    fontWeight: '600',
+  },
+  cancelButton: {
+    backgroundColor: 'transparent',
+    borderColor: '#E5E7EB',
+  },
+  cancelLabel: {
+    color: '#525252',
+    fontSize: 13,
+  },
 });

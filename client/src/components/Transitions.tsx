@@ -7,6 +7,7 @@ import {
   Pressable,
   PressableProps,
   StyleProp,
+  View,
   ViewStyle,
 } from 'react-native';
 import { useUiPreferences, themedStyle } from '../context/UiPreferences';
@@ -17,15 +18,15 @@ import { useUiPreferences, themedStyle } from '../context/UiPreferences';
 // Chậm hơn nhẹ 15–20% so với thông thường nhưng phản hồi tức thì, không gây lag.
 // ============================================================================
 export const MOTION_TIMINGS = {
-  BUTTON_PRESS_MS: 165, // 140–210ms
-  SCREEN_TRANSITION_MS: 360, // 310–450ms
-  MODAL_TRANSITION_MS: 370, // 330–450ms
-  CARD_ENTRANCE_MS: 450, // 410–560ms
-  CARD_STAGGER_MS: 75, // 60–95ms
-  SIDEBAR_INDICATOR_MS: 320, // 280–380ms
-  INPUT_FOCUS_MS: 220, // 180–260ms
-  TIMELINE_NODE_MS: 400, // 350–450ms
-  TECH_STEP_MS: 320, // 280–380ms
+  BUTTON_PRESS_MS: 110,
+  SCREEN_TRANSITION_MS: 250,
+  MODAL_TRANSITION_MS: 260,
+  CARD_ENTRANCE_MS: 190,
+  CARD_STAGGER_MS: 22,
+  SIDEBAR_INDICATOR_MS: 200,
+  INPUT_FOCUS_MS: 150,
+  TIMELINE_NODE_MS: 240,
+  TECH_STEP_MS: 240,
 };
 
 export const CINEMATIC_EASING = Easing.bezier(0.22, 1, 0.36, 1);
@@ -91,12 +92,17 @@ export function ScreenTransition({
     }
 
     anim.setValue(0);
-    Animated.timing(anim, {
+    const animation = Animated.timing(anim, {
       toValue: 1,
       duration,
       easing: CINEMATIC_EASING,
       useNativeDriver: Platform.OS !== 'web',
-    }).start();
+    });
+    animation.start();
+
+    return () => {
+      animation.stop();
+    };
   }, [anim, transitionKey, duration, reduceMotion]);
 
   const opacity = anim;
@@ -180,12 +186,17 @@ export function AnimatedModalContent({
         return;
       }
       anim.setValue(0);
-      Animated.timing(anim, {
+      const animation = Animated.timing(anim, {
         toValue: 1,
         duration,
         easing: CINEMATIC_EASING,
         useNativeDriver: Platform.OS !== 'web',
-      }).start();
+      });
+      animation.start();
+
+      return () => {
+        animation.stop();
+      };
     }
   }, [anim, visible, duration, reduceMotion]);
 
@@ -216,9 +227,62 @@ export function AnimatedModalContent({
   );
 }
 
+function StaggeredCardEntranceAnimated({
+  index = 0,
+  children,
+  style,
+  duration = MOTION_TIMINGS.CARD_ENTRANCE_MS,
+  staggerMs = MOTION_TIMINGS.CARD_STAGGER_MS,
+}: {
+  index?: number;
+  children: React.ReactNode;
+  style?: StyleProp<ViewStyle>;
+  duration?: number;
+  staggerMs?: number;
+}) {
+  const anim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const delay = Math.min(index, 6) * staggerMs;
+    anim.setValue(0);
+    const animation = Animated.timing(anim, {
+      toValue: 1,
+      duration,
+      delay,
+      easing: CINEMATIC_EASING,
+      useNativeDriver: Platform.OS !== 'web',
+    });
+    animation.start();
+
+    return () => {
+      animation.stop();
+    };
+  }, [anim, index, duration, staggerMs]);
+
+  const translateY = anim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [10, 0],
+  });
+
+  return (
+    <Animated.View
+      style={[
+        style,
+        {
+          opacity: anim,
+          transform: [{ translateY }],
+        },
+      ]}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
 /**
- * StaggeredCardEntrance: Hiệu ứng xuất hiện tuần tự cho danh sách thẻ và KPI (410–560ms, stagger 60–95ms).
- * Giới hạn tối đa 6 phần tử stagger để không làm chậm màn hình.
+ * StaggeredCardEntrance: Hiệu ứng xuất hiện tuần tự cho danh sách thẻ và KPI.
+ * TỐI ƯU HIỆU NĂNG: Chỉ animate 6 thẻ đầu tiên trên màn hình; các thẻ phía sau hoặc khi bật Reduce Motion
+ * render thẳng dạng View tĩnh để bảo toàn 100% tài nguyên CPU và giữ tốc độ 60 FPS trên Mobile.
  */
 export function StaggeredCardEntrance({
   index = 0,
@@ -234,41 +298,18 @@ export function StaggeredCardEntrance({
   staggerMs?: number;
 }) {
   const reduceMotion = useReduceMotion();
-  const anim = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    if (reduceMotion) {
-      anim.setValue(1);
-      return;
-    }
-    const delay = Math.min(index, 6) * staggerMs;
-    anim.setValue(0);
-    Animated.timing(anim, {
-      toValue: 1,
-      duration,
-      delay,
-      easing: CINEMATIC_EASING,
-      useNativeDriver: Platform.OS !== 'web',
-    }).start();
-  }, [anim, index, duration, staggerMs, reduceMotion]);
-
-  const translateY = anim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [10, 0],
-  });
-
+  if (index >= 6 || reduceMotion) {
+    return <View style={style}>{children}</View>;
+  }
   return (
-    <Animated.View
-      style={[
-        style,
-        {
-          opacity: anim,
-          transform: reduceMotion ? undefined : [{ translateY }],
-        },
-      ]}
+    <StaggeredCardEntranceAnimated
+      index={index}
+      style={style}
+      duration={duration}
+      staggerMs={staggerMs}
     >
       {children}
-    </Animated.View>
+    </StaggeredCardEntranceAnimated>
   );
 }
 
@@ -295,13 +336,18 @@ export function TimelineNodeEntrance({
       return;
     }
     anim.setValue(0);
-    Animated.timing(anim, {
+    const animation = Animated.timing(anim, {
       toValue: 1,
       duration,
       delay: Math.min(index, 5) * 60,
       easing: CINEMATIC_EASING,
       useNativeDriver: Platform.OS !== 'web',
-    }).start();
+    });
+    animation.start();
+
+    return () => {
+      animation.stop();
+    };
   }, [anim, index, duration, reduceMotion]);
 
   const translateY = anim.interpolate({
@@ -395,6 +441,7 @@ export function CollapsibleDrawer({
   const anim = useRef(new Animated.Value(expanded ? 1 : 0)).current;
 
   useEffect(() => {
+    let animInstance: Animated.CompositeAnimation | null = null;
     if (expanded) {
       setShouldRender(true);
       if (reduceMotion) {
@@ -402,27 +449,33 @@ export function CollapsibleDrawer({
         return;
       }
       anim.setValue(0);
-      Animated.timing(anim, {
+      animInstance = Animated.timing(anim, {
         toValue: 1,
         duration,
         easing: CINEMATIC_EASING,
         useNativeDriver: Platform.OS !== 'web',
-      }).start();
+      });
+      animInstance.start();
     } else {
       if (reduceMotion) {
         anim.setValue(0);
         setShouldRender(false);
         return;
       }
-      Animated.timing(anim, {
+      animInstance = Animated.timing(anim, {
         toValue: 0,
         duration: Math.round(duration * 0.7),
         easing: Easing.out(Easing.ease),
         useNativeDriver: Platform.OS !== 'web',
-      }).start(({ finished }) => {
+      });
+      animInstance.start(({ finished }) => {
         if (finished) setShouldRender(false);
       });
     }
+
+    return () => {
+      animInstance?.stop();
+    };
   }, [expanded, duration, reduceMotion, anim]);
 
   if (!shouldRender) return null;
@@ -469,13 +522,18 @@ export function AnimatedBadgeEntrance({
       return;
     }
     anim.setValue(0);
-    Animated.timing(anim, {
+    const animation = Animated.timing(anim, {
       toValue: 1,
       duration: 320,
       delay,
       easing: CINEMATIC_EASING,
       useNativeDriver: Platform.OS !== 'web',
-    }).start();
+    });
+    animation.start();
+
+    return () => {
+      animation.stop();
+    };
   }, [anim, delay, reduceMotion]);
 
   const scale = anim.interpolate({

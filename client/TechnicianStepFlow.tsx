@@ -14,6 +14,8 @@ import {
   AnimatedBadgeEntrance,
   MOTION_TIMINGS,
 } from './Transitions';
+import { formatFriendlyLocationName, formatCurrency } from './friendlyFormatters';
+import type { AppLocale } from './src/i18n/translations';
 
 export function hasTechArrivedOnSite(ticket: any): boolean {
   if (!ticket) return false;
@@ -54,6 +56,8 @@ interface TechnicianStepFlowProps {
   styles: any;
   translate: (text: string) => string;
   formatDateTime: (iso?: string | null) => string;
+  locale?: AppLocale;
+  formatIncidentTitle?: (title?: string | null, locale?: AppLocale) => string;
   PRIORITY_VN: Record<string, string>;
   CATEGORY_SHORT_VN: Record<string, string>;
   getResidentReportedMedia: (ticket: any) => Array<{ id: string; url: string; caption?: string }>;
@@ -66,6 +70,9 @@ interface TechnicianStepFlowProps {
   // Step 2: Đến hiện trường
   techArrivalPhotoUrl: string | null;
   techArrivalGps: { latitude: number; longitude: number; accuracy: number } | null;
+  techArrivalGpsStatus?: 'IDLE' | 'FETCHING' | 'VALID' | 'OUT_OF_BOUNDS' | 'ACCURACY_POOR' | 'DENIED' | 'SERVICE_DISABLED' | 'NO_CONFIG' | 'FAILED';
+  techArrivalGpsError?: string | null;
+  onVerifyArrivalGps?: () => Promise<boolean>;
   onCaptureArrivalPhoto: () => Promise<void>;
   onConfirmArrival: (ticket: any) => Promise<void>;
   // Step 3: Xử lý sự cố (AI, Checklist, Chi phí, Nghiệm thu)
@@ -100,6 +107,8 @@ export function TechnicianStepFlow({
   styles,
   translate,
   formatDateTime,
+  locale = 'vi',
+  formatIncidentTitle,
   PRIORITY_VN,
   CATEGORY_SHORT_VN,
   getResidentReportedMedia,
@@ -110,6 +119,9 @@ export function TechnicianStepFlow({
   onAcceptJob,
   techArrivalPhotoUrl,
   techArrivalGps,
+  techArrivalGpsStatus = 'IDLE',
+  techArrivalGpsError = null,
+  onVerifyArrivalGps,
   onCaptureArrivalPhoto,
   onConfirmArrival,
   technicianGuidance,
@@ -164,7 +176,7 @@ export function TechnicianStepFlow({
     { step: 1, label: 'Nhận việc' },
     { step: 2, label: 'Đến nơi' },
     { step: 3, label: 'Xử lý' },
-    { step: 4, label: 'Hoàn thành' },
+    { step: 4, label: 'Đã sửa xong' },
   ];
 
   return (
@@ -219,14 +231,14 @@ export function TechnicianStepFlow({
                       justifyContent: 'center',
                     }}
                   >
-                    <Text style={{ fontSize: 12, fontWeight: '800', color: circleText }}>
+                    <Text style={{ fontSize: 12, fontWeight: '600', color: circleText }}>
                       {isDone ? '✓' : item.step}
                     </Text>
                   </View>
                   <Text
                     style={{
                       fontSize: 11,
-                      fontWeight: isCurrent ? '800' : '600',
+                      fontWeight: isCurrent ? '600' : '400',
                       color: labelColor,
                       marginTop: 4,
                     }}
@@ -298,20 +310,20 @@ export function TechnicianStepFlow({
                   ? translate('Bước 2: Đến hiện trường')
                   : currentStep === 3
                   ? translate('Bước 3: Đang xử lý')
-                  : translate('Bước 4: Đã hoàn thành')}
+                  : translate('Bước 4: Đã sửa xong')}
               </Text>
             </View>
           </View>
 
           <Text style={[styles.cardMainTitle, { fontSize: 16, marginBottom: 4 }]}>
-            {activeTicket.title}
+            {formatIncidentTitle ? formatIncidentTitle(activeTicket.title, locale) : activeTicket.title}
           </Text>
           <Text style={[styles.techInfoLine, { marginBottom: 2, fontWeight: '600', color: '#0F172A' }]}>
-            📍 {activeTicket.locationNote || translate('Vị trí sự cố')}
+            {formatFriendlyLocationName(activeTicket.locationNote, locale) || translate('Vị trí sự cố')}
           </Text>
           {activeTicket.asset?.qrCode && (
             <Text style={[styles.techInfoLine, { fontSize: 12, color: '#64748B', marginBottom: 0 }]}>
-              🏷️ Mã QR khu vực/thiết bị: {activeTicket.asset.qrCode}
+              {translate('Vị trí / Thiết bị')}: {formatFriendlyLocationName(activeTicket.asset.qrCode, locale)}
             </Text>
           )}
         </View>
@@ -329,7 +341,7 @@ export function TechnicianStepFlow({
           {currentStep === 1 && (
             <View>
               <View style={styles.whiteSectionCard}>
-                <Text style={styles.cardBlockTitle}>1️⃣ {translate('Thông tin cần kiểm tra & Nhận việc')}</Text>
+                <Text style={styles.cardBlockTitle}>{translate('Thông tin cần kiểm tra & Nhận việc')}</Text>
                 <Text style={[styles.residentDescGray, { marginTop: 4 }]}>
                   {activeTicket.description}
                 </Text>
@@ -337,7 +349,7 @@ export function TechnicianStepFlow({
                 {scenePhotos.length > 0 && (
                   <View style={{ marginTop: 12 }}>
                     <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#334155', marginBottom: 8 }}>
-                      📷 {translate('Ảnh hiện trường ban đầu')} ({scenePhotos.length})
+                      {translate('Ảnh hiện trường ban đầu')} ({scenePhotos.length})
                     </Text>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
                       {scenePhotos.map((photo, index) => (
@@ -347,7 +359,7 @@ export function TechnicianStepFlow({
                         >
                           {failedPhotoUrls[photo.url] ? (
                             <View style={{ width: 76, height: 76, borderRadius: 8, backgroundColor: '#FEE2E2', alignItems: 'center', justifyContent: 'center' }}>
-                              <Text style={{ fontSize: 14 }}>⚠️</Text>
+                              <Text style={{ fontSize: 11, fontWeight: '600', color: '#DC2626' }}>{translate('Lỗi ảnh')}</Text>
                             </View>
                           ) : (
                             <Image
@@ -374,7 +386,7 @@ export function TechnicianStepFlow({
                   }}
                 >
                   <Text style={{ fontSize: 12, color: '#1E40AF', lineHeight: 18 }}>
-                    💡 {translate('Bấm "Nhận việc" bên dưới để xác nhận tiếp nhận nhiệm vụ và chuyển sang bước di chuyển đến hiện trường.')}
+                    {translate('Xác nhận tiếp nhận nhiệm vụ và chuyển sang bước di chuyển đến hiện trường.')}
                   </Text>
                 </View>
               </View>
@@ -386,7 +398,7 @@ export function TechnicianStepFlow({
                   onPress={() => setExpandTimelineSection((prev) => !prev)}
                 >
                   <Text style={[styles.cardBlockTitle, { marginBottom: 0 }]}>
-                    🕒 {translate('Hành trình sự cố')}
+                    {translate('Hành trình xử lý')}
                   </Text>
                   <Text style={{ fontSize: 12, fontWeight: '700', color: '#2563EB' }}>
                     {expandTimelineSection ? translate('Thu gọn ▲') : translate('Xem chi tiết ▼')}
@@ -407,29 +419,95 @@ export function TechnicianStepFlow({
           {currentStep === 2 && (
             <View>
               <View style={[styles.whiteSectionCard, { borderColor: '#93C5FD', borderWidth: 1.5 }]}>
-                <Text style={styles.cardBlockTitle}>2️⃣ {translate('Di chuyển & Xác nhận đến hiện trường')}</Text>
+                <Text style={styles.cardBlockTitle}>{translate('Di chuyển & Xác nhận đến hiện trường')}</Text>
                 <Text style={{ fontSize: 12.5, color: '#475569', lineHeight: 18, marginBottom: 10 }}>
                   {translate('Bạn đã nhận việc. Khi có mặt tại vị trí sự cố, vui lòng chụp 1 ảnh hiện trường bằng Camera và bấm "Tôi đã đến" để hệ thống ghi nhận thời gian phản hồi (chuẩn ≤ 15 phút).')}
                 </Text>
 
-                {/* Vị trí cần đến */}
+                {/* Vị trí cần đến & Đối soát GPS */}
                 <View style={{ backgroundColor: '#F8FAFC', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#E2E8F0', marginBottom: 12 }}>
-                  <Text style={{ fontSize: 12, color: '#64748B', fontWeight: '600' }}>
-                    {translate('VỊ TRÍ CẦN ĐẾN')}
+                  <Text style={{ fontSize: 11.5, color: '#64748B', fontWeight: '700', textTransform: 'uppercase' }}>
+                    {translate('Vị trí sự cố cần đến')}
                   </Text>
-                  <Text style={{ fontSize: 15, fontWeight: '800', color: '#0F172A', marginTop: 2 }}>
-                    📍 {activeTicket.locationNote || translate('Khu vực sự cố')}
+                  <Text style={{ fontSize: 15, fontWeight: '800', color: '#0F172A', marginTop: 2, marginBottom: 8 }}>
+                    {formatFriendlyLocationName(activeTicket.locationNote, locale) || translate('Khu vực sự cố')}
                   </Text>
-                  {techArrivalGps && (
-                    <Text style={{ fontSize: 11.5, color: '#059669', marginTop: 4, fontWeight: '600' }}>
-                      ✓ GPS hiện tại: ({techArrivalGps.latitude.toFixed(5)}, {techArrivalGps.longitude.toFixed(5)}) • ±{techArrivalGps.accuracy}m
-                    </Text>
+
+                  {/* Trạng thái xác minh GPS */}
+                  {techArrivalGpsStatus === 'FETCHING' && (
+                    <View style={{ backgroundColor: '#EFF6FF', padding: 10, borderRadius: 8, borderWidth: 1, borderColor: '#BFDBFE', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <ActivityIndicator size="small" color="#2563EB" />
+                      <Text style={{ fontSize: 12.5, color: '#1D4ED8', fontWeight: '600' }}>
+                        {translate('Đang xác minh vị trí...')}
+                      </Text>
+                    </View>
+                  )}
+
+                  {techArrivalGpsStatus === 'VALID' && (
+                    <View style={{ backgroundColor: '#F0FDF4', padding: 10, borderRadius: 8, borderWidth: 1, borderColor: '#86EFAC', gap: 3 }}>
+                      <Text style={{ fontSize: 12.5, color: '#166534', fontWeight: '700' }}>
+                        ✓ {translate('Vị trí hợp lệ tại hiện trường')} {techArrivalGps?.accuracy ? `(sai số ±${techArrivalGps.accuracy}m)` : ''}
+                      </Text>
+                      <Text style={{ fontSize: 11.5, color: '#15803D' }}>
+                        {translate('Thiết bị nằm trong phạm vi 200m của sự cố. Bạn có thể chụp ảnh để xác nhận.')}
+                      </Text>
+                    </View>
+                  )}
+
+                  {techArrivalGpsStatus === 'OUT_OF_BOUNDS' && (
+                    <View style={{ backgroundColor: '#FEF2F2', padding: 10, borderRadius: 8, borderWidth: 1, borderColor: '#FCA5A5', gap: 3 }}>
+                      <Text style={{ fontSize: 12.5, color: '#DC2626', fontWeight: '700' }}>
+                        ✕ {translate('Bạn chưa ở trong phạm vi xác nhận hiện trường.')}
+                      </Text>
+                      <Text style={{ fontSize: 11.5, color: '#991B1B' }}>
+                        {techArrivalGpsError || translate('Vui lòng di chuyển đến đúng khu vực sự cố.')}
+                      </Text>
+                    </View>
+                  )}
+
+                  {techArrivalGpsStatus === 'ACCURACY_POOR' && (
+                    <View style={{ backgroundColor: '#FFFBEB', padding: 10, borderRadius: 8, borderWidth: 1, borderColor: '#FDE68A', gap: 3 }}>
+                      <Text style={{ fontSize: 12.5, color: '#B45309', fontWeight: '700' }}>
+                        {translate('Vị trí hiện tại chưa đủ chính xác.')}
+                      </Text>
+                      <Text style={{ fontSize: 11.5, color: '#92400E' }}>
+                        {translate('Vui lòng thử định vị lại ở nơi thông thoáng.')}
+                      </Text>
+                    </View>
+                  )}
+
+                  {(techArrivalGpsStatus === 'DENIED' || techArrivalGpsStatus === 'SERVICE_DISABLED') && (
+                    <View style={{ backgroundColor: '#FEF2F2', padding: 10, borderRadius: 8, borderWidth: 1, borderColor: '#FCA5A5', gap: 3 }}>
+                      <Text style={{ fontSize: 12.5, color: '#DC2626', fontWeight: '700' }}>
+                        {translate('Bạn cần bật định vị để xác nhận đã đến hiện trường.')}
+                      </Text>
+                    </View>
+                  )}
+
+                  {techArrivalGpsStatus === 'NO_CONFIG' && (
+                    <View style={{ backgroundColor: '#FFFBEB', padding: 10, borderRadius: 8, borderWidth: 1, borderColor: '#FDE68A', gap: 3 }}>
+                      <Text style={{ fontSize: 12.5, color: '#B45309', fontWeight: '700' }}>
+                        {translate('Chưa thể xác minh vị trí của sự cố này.')}
+                      </Text>
+                    </View>
+                  )}
+
+                  {techArrivalGpsStatus !== 'VALID' && techArrivalGpsStatus !== 'FETCHING' && (
+                    <TouchableOpacity
+                      style={{ marginTop: 8, backgroundColor: '#EFF6FF', paddingVertical: 8, borderRadius: 6, alignItems: 'center', borderWidth: 1, borderColor: '#BFDBFE' }}
+                      onPress={() => onVerifyArrivalGps && void onVerifyArrivalGps()}
+                      disabled={loading}
+                    >
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: '#1D4ED8' }}>
+                        {translate('Kiểm tra & Xác minh vị trí')}
+                      </Text>
+                    </TouchableOpacity>
                   )}
                 </View>
 
                 {/* Chụp ảnh xác nhận có mặt tại hiện trường */}
                 <Text style={styles.fieldLabel}>
-                  {translate('Ảnh chụp Camera xác nhận tại hiện trường *')}
+                  {translate('Ảnh chụp Camera xác nhận tại hiện trường * (Bắt buộc)')}
                 </Text>
                 {techArrivalPhotoUrl ? (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 6 }}>
@@ -438,12 +516,14 @@ export function TechnicianStepFlow({
                       style={{ width: 88, height: 88, borderRadius: 10, borderWidth: 1.5, borderColor: '#16A34A' }}
                     />
                     <View style={{ flex: 1 }}>
-                      <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#15803D' }}>
-                        ✓ {translate('Đã có ảnh chụp tại hiện trường')}
-                      </Text>
+                      <View style={{ backgroundColor: '#DCFCE7', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, alignSelf: 'flex-start', marginBottom: 4 }}>
+                        <Text style={{ fontSize: 11, fontWeight: '700', color: '#15803D' }}>
+                          {translate('Đã chụp ảnh bằng Camera')}
+                        </Text>
+                      </View>
                       <TouchableOpacity
                         style={{
-                          marginTop: 6,
+                          marginTop: 4,
                           alignSelf: 'flex-start',
                           backgroundColor: '#EFF6FF',
                           paddingHorizontal: 10,
@@ -456,7 +536,7 @@ export function TechnicianStepFlow({
                         disabled={loading}
                       >
                         <Text style={{ fontSize: 12, fontWeight: '700', color: '#1D4ED8' }}>
-                          🔄 {translate('Chụp lại ảnh')}
+                          {translate('Chụp lại ảnh bằng Camera')}
                         </Text>
                       </TouchableOpacity>
                     </View>
@@ -478,7 +558,7 @@ export function TechnicianStepFlow({
                     disabled={loading}
                   >
                     <Text style={{ fontSize: 13, fontWeight: '700', color: '#1D4ED8' }}>
-                      📷 {translate('Mở Camera chụp ảnh tại hiện trường')}
+                      {translate('Mở Camera chụp ảnh hiện trường')}
                     </Text>
                   </TouchableOpacity>
                 )}
@@ -491,7 +571,7 @@ export function TechnicianStepFlow({
                   onPress={() => setExpandSceneDetails((prev) => !prev)}
                 >
                   <Text style={[styles.cardBlockTitle, { marginBottom: 0 }]}>
-                    📄 {translate('Mô tả sự cố & Ảnh báo cáo ban đầu')}
+                    {translate('Mô tả sự cố & Ảnh báo cáo')}
                   </Text>
                   <Text style={{ fontSize: 12, fontWeight: '700', color: '#2563EB' }}>
                     {expandSceneDetails ? translate('Thu gọn ▲') : translate('Xem chi tiết ▼')}
@@ -530,7 +610,7 @@ export function TechnicianStepFlow({
               {/* Khu vực chính của Bước 3: Bằng chứng nghiệm thu & Ghi chú kết quả */}
               <View style={styles.proofGreenBorderCard}>
                 <Text style={styles.cardBlockTitle}>
-                  3️⃣ {translate('Cập nhật kết quả & Ảnh nghiệm thu sau sửa chữa *')}
+                  {translate('Cập nhật kết quả & Ảnh nghiệm thu sau sửa chữa *')}
                 </Text>
                 <Text style={{ fontSize: 12, color: '#475569', marginBottom: 8 }}>
                   {translate('Chụp ít nhất 1 ảnh nghiệm thu sau khi khắc phục xong sự cố để chuyển sang bước Hoàn thành.')}
@@ -586,14 +666,14 @@ export function TechnicianStepFlow({
                   onPress={() => setExpandAiSection((prev) => !prev)}
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
-                    <Text style={{ fontSize: 15 }}>🤖</Text>
+                    
                     <Text style={[styles.cardBlockTitle, { marginBottom: 0 }]}>
-                      {translate('Trợ lý AI kỹ thuật')}
+                      {translate('Khuyến nghị kỹ thuật (AI)')}
                     </Text>
                     {technicianGuidance?.isSafetyHazard && (
                       <View style={{ backgroundColor: '#FEE2E2', paddingHorizontal: 6, paddingVertical: 1.5, borderRadius: 4 }}>
                         <Text style={{ fontSize: 10, fontWeight: '700', color: '#DC2626' }}>
-                          🚨 {translate('Lưu ý an toàn')}
+                          {translate('Lưu ý an toàn lao động')}
                         </Text>
                       </View>
                     )}
@@ -639,8 +719,8 @@ export function TechnicianStepFlow({
                               }}
                             >
                               {technicianGuidance.isSafetyHazard
-                                ? `🚨 ${translate('CẢNH BÁO NGUY HIỂM TẠI HIỆN TRƯỜNG')}`
-                                : `⚠️ ${translate('Điều kiện dừng hoặc báo BMB')}`}
+                                ? translate('Cảnh báo an toàn hiện trường')
+                                : translate('Điều kiện dừng thi công hoặc báo BMB')}
                             </Text>
                             {technicianGuidance.hazardWarning ? (
                               <Text style={{ color: '#991B1B', fontSize: 11.5, marginBottom: 4 }}>
@@ -660,7 +740,7 @@ export function TechnicianStepFlow({
                           technicianGuidance.possibleCauses.length > 0 && (
                             <View style={{ gap: 4 }}>
                               <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#1E293B' }}>
-                                🔍 {translate('Nguyên nhân có thể xảy ra')}
+                                {translate('Nguyên nhân tiềm ẩn')}
                               </Text>
                               {technicianGuidance.possibleCauses.map((c: any, idx: number) => (
                                 <Text key={idx} style={{ fontSize: 12, color: '#334155' }}>
@@ -674,7 +754,7 @@ export function TechnicianStepFlow({
                           technicianGuidance.safeHandlingSteps.length > 0 && (
                             <View style={{ gap: 4 }}>
                               <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#1E293B' }}>
-                                🛡️ {translate('Các bước xử lý an toàn')}
+                                {translate('Quy trình xử lý an toàn')}
                               </Text>
                               {technicianGuidance.safeHandlingSteps.map((step: string, idx: number) => (
                                 <Text key={idx} style={{ fontSize: 12, color: '#334155' }}>
@@ -696,7 +776,7 @@ export function TechnicianStepFlow({
                   onPress={() => setExpandChecklistSection((prev) => !prev)}
                 >
                   <Text style={[styles.cardBlockTitle, { marginBottom: 0 }]}>
-                    📋 {translate('Checklist kiểm tra')} ({checkedCount}/{checklistList.length})
+                    {translate('Danh mục kiểm tra kỹ thuật')} ({checkedCount}/{checklistList.length})
                   </Text>
                   <Text style={{ fontSize: 12, fontWeight: '700', color: '#2563EB' }}>
                     {expandChecklistSection ? translate('Thu gọn ▲') : translate('Xem chi tiết ▼')}
@@ -757,7 +837,7 @@ export function TechnicianStepFlow({
                       technicianGuidance.estimatedMaterials.length > 0 && (
                         <View style={{ marginTop: 6, paddingTop: 6, borderTopWidth: 1, borderTopColor: '#F1F5F9' }}>
                           <Text style={{ fontSize: 12, fontWeight: '700', color: '#1E293B', marginBottom: 4 }}>
-                            🧰 {translate('Vật tư & Dụng cụ dự kiến:')}
+                            {translate('Vật tư & Dụng cụ dự kiến:')}
                           </Text>
                           {technicianGuidance.estimatedMaterials.map((m: any, idx: number) => (
                             <Text key={idx} style={{ fontSize: 12, color: '#334155' }}>
@@ -778,7 +858,7 @@ export function TechnicianStepFlow({
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     <Text style={[styles.cardBlockTitle, { marginBottom: 0 }]}>
-                      💰 {translate('Đề xuất vật tư & Chi phí')}
+                      {translate('Vật tư thay thế & Chi phí phát sinh')}
                     </Text>
                     {ticketCosts[activeTicket.id] && (
                       <View
@@ -831,7 +911,7 @@ export function TechnicianStepFlow({
                               • {it.materialName} ({it.quantity} {it.unit})
                             </Text>
                             <Text style={styles.bmbStatValue}>
-                              {Number(it.totalPrice || 0).toLocaleString('vi-VN')} đ
+                              {formatCurrency(it.totalPrice || 0, locale)}
                             </Text>
                           </View>
                         ))}
@@ -840,7 +920,7 @@ export function TechnicianStepFlow({
                             {translate('Tổng dự toán:')}
                           </Text>
                           <Text style={[styles.bmbStatValue, { fontWeight: '800', color: '#2563EB' }]}>
-                            {Number(ticketCosts[activeTicket.id].totalCost || 0).toLocaleString('vi-VN')} đ
+                            {formatCurrency(ticketCosts[activeTicket.id].totalCost || 0, locale)}
                           </Text>
                         </View>
                       </View>
@@ -872,7 +952,7 @@ export function TechnicianStepFlow({
                               style={styles.textInputField}
                               value={matUnitInput}
                               onChangeText={setMatUnitInput}
-                              placeholder="Cái"
+                              placeholder={translate('Cái')}
                               placeholderTextColor="#94A3B8"
                             />
                           </View>
@@ -908,7 +988,7 @@ export function TechnicianStepFlow({
                   onPress={() => setExpandTimelineSection((prev) => !prev)}
                 >
                   <Text style={[styles.cardBlockTitle, { marginBottom: 0 }]}>
-                    🕒 {translate('Hành trình & Mô tả sự cố')}
+                    {translate('Hành trình & Mô tả sự cố')}
                   </Text>
                   <Text style={{ fontSize: 12, fontWeight: '700', color: '#2563EB' }}>
                     {expandTimelineSection ? translate('Thu gọn ▲') : translate('Xem chi tiết ▼')}
@@ -948,11 +1028,11 @@ export function TechnicianStepFlow({
                       justifyContent: 'center',
                     }}
                   >
-                    <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '800' }}>✓</Text>
+                    <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }}>✓</Text>
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ fontSize: 16, fontWeight: '800', color: '#166534' }}>
-                      {translate('Đã hoàn thành sửa chữa')}
+                    <Text style={{ fontSize: 15, fontWeight: '600', color: '#166534' }}>
+                      {translate('Đã sửa xong')}
                     </Text>
                     <Text style={{ fontSize: 12, color: '#15803D', marginTop: 2 }}>
                       {activeTicket.status === 'CLOSED'
@@ -963,19 +1043,19 @@ export function TechnicianStepFlow({
                 </View>
 
                 <Text style={{ fontSize: 12.5, color: '#334155', marginTop: 4 }}>
-                  🕒 <Text style={{ fontWeight: '700' }}>{translate('Thời gian hoàn thành:')}</Text>{' '}
+                  <Text style={{ fontWeight: '700' }}>{translate('Thời gian sửa xong:')}</Text>{' '}
                   {formatDateTime(activeTicket.completedAt || activeTicket.updatedAt || new Date().toISOString())}
                 </Text>
                 {activeTicket.techRepairNote ? (
                   <Text style={{ fontSize: 12.5, color: '#334155', marginTop: 4 }}>
-                    📝 <Text style={{ fontWeight: '700' }}>{translate('Ghi chú xử lý:')}</Text> {activeTicket.techRepairNote}
+                    <Text style={{ fontWeight: '700' }}>{translate('Ghi chú xử lý:')}</Text> {activeTicket.techRepairNote}
                   </Text>
                 ) : null}
 
                 {allProofPhotos.length > 0 && (
                   <View style={{ marginTop: 12 }}>
                     <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#166534', marginBottom: 6 }}>
-                      📷 {translate('Ảnh nghiệm thu đã gửi')} ({allProofPhotos.length})
+                      {translate('Ảnh nghiệm thu đã gửi')} ({allProofPhotos.length})
                     </Text>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
                       {allProofPhotos.map((url: string, idx: number) => (
@@ -1003,7 +1083,7 @@ export function TechnicianStepFlow({
                   onPress={() => setExpandTimelineSection((prev) => !prev)}
                 >
                   <Text style={[styles.cardBlockTitle, { marginBottom: 0 }]}>
-                    🕒 {translate('Xem hành trình xử lý đầy đủ')}
+                    {translate('Xem hành trình xử lý đầy đủ')}
                   </Text>
                   <Text style={{ fontSize: 12, fontWeight: '700', color: '#2563EB' }}>
                     {expandTimelineSection ? translate('Thu gọn ▲') : translate('Xem chi tiết ▼')}
@@ -1032,7 +1112,7 @@ export function TechnicianStepFlow({
               <ActivityIndicator color="#FFFFFF" />
             ) : (
               <Text style={[styles.primaryActionBtnText, { fontSize: 14.5 }]}>
-                🛠️ {translate('Nhận việc')}
+                {translate('Nhận việc')}
               </Text>
             )}
           </TouchableOpacity>
@@ -1043,7 +1123,7 @@ export function TechnicianStepFlow({
             style={[
               styles.primaryActionBtn,
               { backgroundColor: '#0284C7', paddingVertical: 14 },
-              loading && { opacity: 0.6 },
+              (loading || techArrivalGpsStatus !== 'VALID' || !techArrivalPhotoUrl) && { opacity: 0.5 },
             ]}
             onPress={() => void onConfirmArrival(activeTicket)}
             disabled={loading}
@@ -1052,7 +1132,7 @@ export function TechnicianStepFlow({
               <ActivityIndicator color="#FFFFFF" />
             ) : (
               <Text style={[styles.primaryActionBtnText, { fontSize: 14.5 }]}>
-                📍 {translate('Tôi đã đến')}
+                {translate('Tôi đã đến hiện trường')}
               </Text>
             )}
           </TouchableOpacity>
@@ -1071,7 +1151,7 @@ export function TechnicianStepFlow({
               <ActivityIndicator color="#FFFFFF" />
             ) : (
               <Text style={styles.confirmCloseGreenText}>
-                ✓ {translate('Hoàn thành sửa chữa')}
+                {translate('Xác nhận đã sửa xong')}
               </Text>
             )}
           </TouchableOpacity>

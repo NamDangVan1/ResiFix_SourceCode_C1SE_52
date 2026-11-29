@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 /**
  * CẤU HÌNH ĐỊA CHỈ BACKEND CHUẨN CHO CẢ WEB & MOBILE
  */
-const DEV_LAN_IP = '192.168.1.225'; // IPv4 máy tính Windows chạy Backend (port 5000)
+const DEV_LAN_IP = '192.168.1.243'; // IPv4 máy tính Windows chạy Backend (port 5000)
 
 export const getApiBaseUrl = (): string => {
   if (Platform.OS === 'web') {

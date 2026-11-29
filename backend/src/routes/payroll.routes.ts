@@ -1,10 +1,11 @@
 import { Router, Response } from 'express';
-import { Role } from '@prisma/client';
+import { Role, NotificationType } from '@prisma/client';
 import { authenticateJWT, authorizeRoles, AuthRequest } from '../middlewares/auth.middleware';
 import { prisma } from '../db';
 import { DEFAULT_BUILDING_LOCATION } from '../config/building.config';
 import {
   AttendanceRecord,
+  AttendancePunctualityStatus,
   OvertimeRequest,
   ReconcileRequest,
   calculateDistanceMeters,
@@ -64,7 +65,7 @@ const timeToMinutes = (t: string): number => {
 // CÁC HÀM TIỆN ÍCH LƯU TRỮ VÀ GIẢI MÃ DỮ LIỆU ATTENDANCE VÀ OVERTIME QUA PRISMA
 // ============================================================================
 
-function unpackAttendanceLog(log: any): AttendanceRecord {
+export function unpackAttendanceLog(log: any): AttendanceRecord {
   let meta: any = {};
   if (log.anomalyNotes && typeof log.anomalyNotes === 'string') {
     const trimmed = log.anomalyNotes.trim();
@@ -164,7 +165,7 @@ function formatOvertime(o: any): OvertimeRequest {
   return {
     id: o.id,
     techId: o.technicianId || o.techId,
-    techName: o.technicianName || o.techName,
+    techName: o.technician?.fullName || o.technicianName || o.techName || 'KTV',
     date: o.date,
     fromTime: o.fromTime,
     toTime: o.toTime,
@@ -266,13 +267,108 @@ export interface PayrollBonusRecord {
   history: PayrollBonusHistoryItem[];
 }
 
-const PAYROLL_BONUSES_SETTING_KEY = 'payroll_bonuses';
-const FIXED_MONTHLY_BASE_SALARY = 5000000; // 5.000.000 VNĐ / tháng
-const FIXED_STANDARD_MONTHLY_HOURS = 180; // 180 giờ / tháng
-const FIXED_HOURLY_RATE = FIXED_MONTHLY_BASE_SALARY / FIXED_STANDARD_MONTHLY_HOURS; // ~27.777,78 VNĐ/giờ
-const ON_SITE_RESPONSE_THRESHOLD_MINUTES = 15; // Ngưỡng đến hiện trường 15 phút
+export const PAYROLL_BONUSES_SETTING_KEY = 'payroll_bonuses';
+export const PAYROLL_ADJUSTMENTS_SETTING_KEY = 'payroll_adjustments';
+export const FIXED_MONTHLY_BASE_SALARY = 5000000; // 5.000.000 VNĐ / tháng
+export const FIXED_STANDARD_MONTHLY_HOURS = 180; // 180 giờ tiêu chuẩn / tháng
+export const FIXED_HOURLY_RATE = FIXED_MONTHLY_BASE_SALARY / FIXED_STANDARD_MONTHLY_HOURS; // ~27.777,78 VNĐ/giờ
+export const FIXED_OT_MULTIPLIER = 1.5; // Hệ số tăng ca 150% quy định cho đồ án ResiFix
+export const FIXED_OT_HOURLY_RATE = FIXED_HOURLY_RATE * FIXED_OT_MULTIPLIER; // ~41.666,67 VNĐ/giờ
+export const ON_SITE_RESPONSE_THRESHOLD_MINUTES = 15; // Ngưỡng đến hiện trường 15 phút
 
-async function getPayrollBonusesMap(): Promise<Record<string, PayrollBonusRecord>> {
+export interface PayrollAdjustmentItem {
+  id: string;
+  month: string;
+  techId: string;
+  techName: string;
+  adjustmentType: 'REGULAR_HOURS' | 'OVERTIME_HOURS' | 'BONUS' | 'CORRECTION';
+  adjustmentTypeLabel: string;
+  deltaValue: number;
+  deltaAmount: number;
+  reason: string;
+  adjustedById: string;
+  adjustedByName: string;
+  adjustedAt: string;
+}
+
+export function getMonthLockDeadline(monthStr: string): Date {
+  const [yearStr, monthNumStr] = monthStr.split('-');
+  const year = parseInt(yearStr, 10);
+  const month = parseInt(monthNumStr, 10);
+  let nextYear = year;
+  let nextMonth = month + 1;
+  if (nextMonth > 12) {
+    nextMonth = 1;
+    nextYear += 1;
+  }
+  const nextMonthIso = `${nextYear}-${String(nextMonth).padStart(2, '0')}-01T00:00:00+07:00`;
+  return new Date(nextMonthIso);
+}
+
+export function isMonthEligibleForLock(monthStr: string, now: Date = new Date()): boolean {
+  const deadline = getMonthLockDeadline(monthStr);
+  return now.getTime() >= deadline.getTime();
+}
+
+export async function checkAndEnsureMonthLockStatus(targetMonth: string): Promise<{ isLocked: boolean; lockRecord: any | null; lockDeadlineIso: string }> {
+  const deadline = getMonthLockDeadline(targetMonth);
+  const lockDeadlineIso = deadline.toISOString();
+  let lock = await prisma.monthlyPayrollLock.findUnique({ where: { month: targetMonth } });
+  if (lock) {
+    return { isLocked: true, lockRecord: lock, lockDeadlineIso };
+  }
+
+  // Tự động khóa sổ nếu kỳ lương đã kết thúc (now >= 00:00:00 ngày đầu tháng kế tiếp theo Asia/Ho_Chi_Minh)
+  const now = new Date();
+  if (now.getTime() >= deadline.getTime()) {
+    try {
+      lock = await prisma.monthlyPayrollLock.upsert({
+        where: { month: targetMonth },
+        create: {
+          month: targetMonth,
+          totalPayout: BigInt(0),
+          lockedById: null,
+          lockedByName: 'Hệ thống tự động (Scheduler)',
+          lockedAt: deadline,
+          auditNote: `Hệ thống tự động khóa sổ kỳ lương tháng ${targetMonth} theo quy chế (hết hạn lúc 00:00:00 ngày ${deadline.toLocaleDateString('vi-VN')}).`,
+        },
+        update: {},
+      });
+      console.log(`[PAYROLL_AUTO_LOCK] Đã tự động khóa sổ kỳ lương tháng ${targetMonth}`);
+      return { isLocked: true, lockRecord: lock, lockDeadlineIso };
+    } catch (err) {
+      console.warn(`[PAYROLL_AUTO_LOCK_WARN]`, err);
+    }
+  }
+
+  return { isLocked: false, lockRecord: null, lockDeadlineIso };
+}
+
+export async function getPayrollAdjustmentsMap(): Promise<Record<string, PayrollAdjustmentItem[]>> {
+  try {
+    const setting = await prisma.systemSetting.findUnique({ where: { key: PAYROLL_ADJUSTMENTS_SETTING_KEY } });
+    if (setting?.value && typeof setting.value === 'object' && !Array.isArray(setting.value)) {
+      return setting.value as unknown as Record<string, PayrollAdjustmentItem[]>;
+    }
+  } catch (err) {
+    console.warn('[PAYROLL_ADJUSTMENTS_READ_WARN]', err);
+  }
+  return {};
+}
+
+export async function savePayrollAdjustment(item: PayrollAdjustmentItem): Promise<void> {
+  const map = await getPayrollAdjustmentsMap();
+  const key = `${item.month}__${item.techId}`;
+  if (!Array.isArray(map[key])) map[key] = [];
+  map[key].unshift(item);
+  await prisma.systemSetting.upsert({
+    where: { key: PAYROLL_ADJUSTMENTS_SETTING_KEY },
+    create: { key: PAYROLL_ADJUSTMENTS_SETTING_KEY, value: map as any },
+    update: { value: map as any },
+  });
+}
+
+export async function getPayrollBonusesMap(): Promise<Record<string, PayrollBonusRecord>> {
   try {
     const setting = await prisma.systemSetting.findUnique({ where: { key: PAYROLL_BONUSES_SETTING_KEY } });
     if (setting?.value && typeof setting.value === 'object' && !Array.isArray(setting.value)) {
@@ -307,33 +403,68 @@ function getVietnamMinutesOfDay(isoOrDate: string | Date): number {
   return timeToMinutes(timeStr);
 }
 
+function parseShiftTimestamps(logDate: string, shiftStartStr: string, shiftEndStr: string) {
+  const [sH = 7, sM = 0] = shiftStartStr.split(':').map(Number);
+  const [eH = 15, eM = 0] = shiftEndStr.split(':').map(Number);
+  const startIso = `${logDate}T${String(sH).padStart(2, '0')}:${String(sM).padStart(2, '0')}:00+07:00`;
+  const scheduledStart = new Date(startIso);
+
+  // Nếu giờ kết thúc <= giờ bắt đầu (hoặc ca qua đêm), ca kết thúc vào ngày hôm sau
+  let scheduledEnd: Date;
+  if (eH * 60 + eM <= sH * 60 + sM) {
+    const nextDayObj = new Date(`${logDate}T12:00:00+07:00`);
+    nextDayObj.setDate(nextDayObj.getDate() + 1);
+    const nextDayStr = nextDayObj.toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
+    scheduledEnd = new Date(`${nextDayStr}T${String(eH).padStart(2, '0')}:${String(eM).padStart(2, '0')}:00+07:00`);
+  } else {
+    scheduledEnd = new Date(`${logDate}T${String(eH).padStart(2, '0')}:${String(eM).padStart(2, '0')}:00+07:00`);
+  }
+
+  return { scheduledStart, scheduledEnd };
+}
+
 function enrichAttendanceShiftTiming(log: AttendanceRecord) {
   const shiftStartStr = log.shiftStartTime || (log.shiftScheduled ? log.shiftScheduled.split('-')[0]?.trim() : '07:00') || '07:00';
   const shiftEndStr = log.shiftEndTime || (log.shiftScheduled ? log.shiftScheduled.split('-')[1]?.trim() : '15:00') || '15:00';
-  const startMin = timeToMinutes(shiftStartStr);
-  const endMin = timeToMinutes(shiftEndStr);
-  const checkInMin = log.checkIn ? getVietnamMinutesOfDay(log.checkIn) : -1;
-  const checkOutMin = log.checkOut ? getVietnamMinutesOfDay(log.checkOut) : -1;
+  const logDate = log.date || (log.checkIn ? new Date(log.checkIn).toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }) : '2026-11-26');
+  
+  const { scheduledStart, scheduledEnd } = parseShiftTimestamps(logDate, shiftStartStr, shiftEndStr);
 
   let earlyArrivalMinutes = 0;
   let lateArrivalMinutes = log.lateMinutes || 0;
-  if (startMin >= 0 && checkInMin >= 0) {
-    const diffIn = checkInMin - startMin;
-    if (diffIn < 0) {
-      earlyArrivalMinutes = Math.abs(diffIn);
-    } else if (diffIn > 15 && lateArrivalMinutes === 0) {
-      lateArrivalMinutes = diffIn;
+  if (log.checkIn) {
+    const actualCheckIn = new Date(log.checkIn);
+    if (!isNaN(actualCheckIn.getTime()) && !isNaN(scheduledStart.getTime())) {
+      const diffIn = Math.round((actualCheckIn.getTime() - scheduledStart.getTime()) / 60000);
+      if (diffIn < -5) {
+        earlyArrivalMinutes = Math.abs(diffIn);
+        lateArrivalMinutes = 0;
+      } else if (diffIn > 15) {
+        lateArrivalMinutes = diffIn;
+        earlyArrivalMinutes = 0;
+      } else {
+        earlyArrivalMinutes = 0;
+        lateArrivalMinutes = 0;
+      }
     }
   }
 
   let earlyLeaveMinutes = log.earlyMinutes || 0;
   let lateCheckoutMinutes = 0;
-  if (endMin >= 0 && checkOutMin >= 0) {
-    const diffOut = checkOutMin - endMin;
-    if (diffOut < -15 && earlyLeaveMinutes === 0) {
-      earlyLeaveMinutes = Math.abs(diffOut);
-    } else if (diffOut > 0) {
-      lateCheckoutMinutes = diffOut;
+  if (log.checkOut) {
+    const actualCheckOut = new Date(log.checkOut);
+    if (!isNaN(actualCheckOut.getTime()) && !isNaN(scheduledEnd.getTime())) {
+      const diffOut = Math.round((actualCheckOut.getTime() - scheduledEnd.getTime()) / 60000);
+      if (diffOut < -15) {
+        earlyLeaveMinutes = Math.abs(diffOut);
+        lateCheckoutMinutes = 0;
+      } else if (diffOut > 15) {
+        lateCheckoutMinutes = diffOut;
+        earlyLeaveMinutes = 0;
+      } else {
+        earlyLeaveMinutes = 0;
+        lateCheckoutMinutes = 0;
+      }
     }
   }
 
@@ -352,22 +483,58 @@ function enrichAttendanceShiftTiming(log: AttendanceRecord) {
     ? `Về muộn ${lateCheckoutMinutes} phút`
     : 'Đúng giờ';
 
-  const gpsWithin = log.checkInGps ? (log.checkInGps.isWithinAllowedRadius ?? (log.checkInGps as any).isWithinRadius) !== false : false;
-  const gpsAcc = log.checkInGps ? Number(log.checkInGps.accuracy ?? (log.checkInGps as any).accuracyMeters ?? 10) : 999;
-  const gpsValid = Boolean(log.checkInGps && gpsWithin && gpsAcc <= 100);
+  // Đánh giá GPS độc lập cho cả Vào ca (Check-in) và Kết thúc ca (Check-out)
+  const checkInDist = Number(log.checkInGps?.distanceMeters ?? (log.checkInGps as any)?.distanceToBuildingMeters ?? 0);
+  const checkInWithin = log.checkInGps ? (log.checkInGps.isWithinAllowedRadius !== false && checkInDist <= 300) : false;
+  const checkInAcc = log.checkInGps ? Number(log.checkInGps.accuracy ?? (log.checkInGps as any)?.accuracyMeters ?? 10) : 999;
+  const checkInGpsValid = Boolean(log.checkInGps && checkInWithin && checkInAcc <= 100);
+
+  const checkOutDist = Number(log.checkOutGps?.distanceMeters ?? (log.checkOutGps as any)?.distanceToBuildingMeters ?? 0);
+  const checkOutWithin = log.checkOutGps ? (log.checkOutGps.isWithinAllowedRadius !== false && checkOutDist <= 300) : false;
+  const checkOutAcc = log.checkOutGps ? Number(log.checkOutGps.accuracy ?? (log.checkOutGps as any)?.accuracyMeters ?? 10) : 999;
+  const checkOutGpsValid = log.checkOut ? Boolean(log.checkOutGps && checkOutWithin && checkOutAcc <= 100) : true;
+
+  const gpsValid = checkInGpsValid && checkOutGpsValid;
   const gpsStatusLabel = !log.checkInGps
-    ? 'Thiếu dữ liệu GPS'
-    : !gpsWithin
-    ? `Ngoài bán kính (~${log.checkInGps.distanceMeters ?? 0}m)`
-    : gpsAcc > 100
-    ? `GPS sai số cao (±${gpsAcc}m)`
+    ? 'Thiếu dữ liệu GPS vào ca'
+    : !checkInWithin
+    ? `Vào ca ngoài bán kính (~${checkInDist}m)`
+    : checkInAcc > 100
+    ? `GPS vào ca sai số cao (±${checkInAcc}m)`
+    : log.checkOut && !log.checkOutGps
+    ? 'Thiếu dữ liệu GPS kết thúc ca'
+    : log.checkOut && !checkOutWithin
+    ? `Kết thúc ca ngoài bán kính (~${checkOutDist}m)`
+    : log.checkOut && checkOutAcc > 100
+    ? `GPS kết thúc ca sai số cao (±${checkOutAcc}m)`
     : 'GPS hợp lệ';
 
   const shiftStatus = !log.checkOut ? 'ON_DUTY' : 'COMPLETED';
-  const validWorkHours =
-    log.verificationStatus === 'REJECTED'
-      ? 0
-      : Math.round(Number(log.billableHours ?? log.workHours ?? 0) * 100) / 100;
+
+  // Giờ công hợp lệ: CHỈ công nhận khi ca đã kết thúc VÀ được VERIFIED hoặc APPROVED
+  const isApproved = log.verificationStatus === 'APPROVED';
+  const isVerified = log.verificationStatus === 'VERIFIED';
+  const validWorkHours = !log.checkOut
+    ? 0
+    : isApproved
+    ? Math.round(Number(log.billableHours ?? log.workHours ?? 0) * 100) / 100
+    : isVerified
+    ? Math.round(Number(log.workHours ?? 0) * 100) / 100
+    : 0;
+
+  const pendingReviewHours =
+    log.checkOut && (log.verificationStatus === 'PENDING_REVIEW' || log.verificationStatus === 'NEEDS_EXPLANATION')
+      ? Math.round(Number(log.workHours ?? 0) * 100) / 100
+      : 0;
+
+  let punctualityStatus: AttendancePunctualityStatus = 'ON_TIME';
+  if (lateArrivalMinutes > 0 && earlyLeaveMinutes > 0) {
+    punctualityStatus = 'LATE_AND_EARLY';
+  } else if (lateArrivalMinutes > 0) {
+    punctualityStatus = 'LATE';
+  } else if (earlyLeaveMinutes > 0) {
+    punctualityStatus = 'EARLY_LEAVE';
+  }
 
   return {
     earlyArrivalMinutes,
@@ -376,18 +543,73 @@ function enrichAttendanceShiftTiming(log: AttendanceRecord) {
     lateCheckoutMinutes,
     arrivalLabel,
     departureLabel,
+    checkInGpsValid,
+    checkOutGpsValid,
+    checkInDist,
+    checkOutDist,
     gpsValid,
     gpsStatusLabel,
     shiftStatus,
     validWorkHours,
+    pendingReviewHours,
+    punctualityStatus,
   };
 }
 
-async function computeTechnicianMonthlyPerformance(
+export function calculateShiftRegularAndOt(log: AttendanceRecord, approvedOts: any[] = []): { regularHours: number; otHours: number } {
+  if (!log.checkIn || !log.checkOut || (log.verificationStatus !== 'VERIFIED' && log.verificationStatus !== 'APPROVED')) {
+    return { regularHours: 0, otHours: 0 };
+  }
+
+  const shiftStartStr = log.shiftStartTime || (log.shiftScheduled ? log.shiftScheduled.split('-')[0]?.trim() : '07:00') || '07:00';
+  const shiftEndStr = log.shiftEndTime || (log.shiftScheduled ? log.shiftScheduled.split('-')[1]?.trim() : '15:00') || '15:00';
+  const { scheduledStart, scheduledEnd } = parseShiftTimestamps(log.date, shiftStartStr, shiftEndStr);
+
+  const actualStart = new Date(log.checkIn);
+  const actualEnd = new Date(log.checkOut);
+
+  // 1. Giờ công thường: Giao nhau giữa thời gian làm việc thực tế và ca trực phân công
+  let regularHours = 0;
+  if (log.billableHours !== undefined && log.billableHours !== null) {
+    regularHours = Number(log.billableHours);
+  } else {
+    const regStart = Math.max(actualStart.getTime(), scheduledStart.getTime());
+    const regEnd = Math.min(actualEnd.getTime(), scheduledEnd.getTime());
+    let regularMinutes = 0;
+    if (regEnd > regStart) {
+      regularMinutes = Math.round((regEnd - regStart) / 60000);
+    }
+    regularHours = Math.round((regularMinutes / 60) * 100) / 100;
+  }
+
+  // 2. Giờ tăng ca: Giao nhau giữa thời gian làm việc thực tế và khung giờ tăng ca đã duyệt
+  let shiftOtHours = 0;
+  for (const ot of approvedOts) {
+    if (ot.date !== log.date) continue;
+    const fromTimeStr = ot.fromTime || '17:30';
+    const toTimeStr = ot.toTime || '19:30';
+    const { scheduledStart: otStart, scheduledEnd: otEnd } = parseShiftTimestamps(ot.date, fromTimeStr, toTimeStr);
+
+    const actOtStart = Math.max(actualStart.getTime(), otStart.getTime());
+    const actOtEnd = Math.min(actualEnd.getTime(), otEnd.getTime());
+    if (actOtEnd > actOtStart) {
+      const otMins = Math.round((actOtEnd - actOtStart) / 60000);
+      const computedOtH = Math.round((otMins / 60) * 100) / 100;
+      const maxAllowed = Number(ot.approvedHours ?? ot.requestedHours ?? 0);
+      shiftOtHours += Math.min(computedOtH, maxAllowed);
+    }
+  }
+
+  return { regularHours, otHours: Math.round(shiftOtHours * 100) / 100 };
+}
+
+export async function computeTechnicianMonthlyPerformance(
   techId: string,
   targetMonth: string,
   monthLogs: AttendanceRecord[],
-  bonusRecord?: PayrollBonusRecord | null
+  bonusRecord?: PayrollBonusRecord | null,
+  approvedOts: any[] = [],
+  adjustments: PayrollAdjustmentItem[] = []
 ) {
   const verifiedLogs = monthLogs.filter(
     (a) => a.verificationStatus === 'VERIFIED' || a.verificationStatus === 'APPROVED'
@@ -397,10 +619,19 @@ async function computeTechnicianMonthlyPerformance(
   );
   const unclosedLogs = monthLogs.filter((a) => !a.checkOut);
 
-  // Nhóm 1: Giờ công (chỉ tính từ chấm công ca làm hợp lệ, không cộng trùng thời gian sự cố)
-  const validWorkHours = Math.round(
-    verifiedLogs.reduce((sum, a) => sum + Number(a.billableHours ?? a.workHours ?? 0), 0) * 100
-  ) / 100;
+  // Tính chi tiết giờ thường và giờ tăng ca hợp lệ từng ca
+  let validRegularHours = 0;
+  let validOtHours = 0;
+
+  for (const log of verifiedLogs) {
+    const shiftSplit = calculateShiftRegularAndOt(log, approvedOts);
+    validRegularHours += shiftSplit.regularHours;
+    validOtHours += shiftSplit.otHours;
+  }
+  validRegularHours = Math.round(validRegularHours * 100) / 100;
+  validOtHours = Math.round(validOtHours * 100) / 100;
+  const validWorkHours = Math.round((validRegularHours + validOtHours) * 100) / 100;
+
   const workDaysCount = new Set(verifiedLogs.map((a) => a.date)).size;
   const lateCheckInCount = monthLogs.filter(
     (a) => a.punctualityStatus === 'LATE' || a.punctualityStatus === 'LATE_AND_EARLY' || (a.lateMinutes || 0) > 0
@@ -450,12 +681,9 @@ async function computeTechnicianMonthlyPerformance(
         aiSuggestedPriority: true,
         assignedAt: true,
         acknowledgedAt: true,
-        startedAt: true,
-        resolvedAt: true,
-        closedAt: true,
+        completedAt: true,
         ratingStars: true,
         ratingComment: true,
-        ratedAt: true,
         createdAt: true,
       },
       orderBy: { createdAt: 'desc' },
@@ -582,7 +810,7 @@ async function computeTechnicianMonthlyPerformance(
         title: t.title,
         ratingStars: t.ratingStars,
         ratingComment: t.ratingComment || null,
-        ratedAt: t.ratedAt ? new Date(t.ratedAt).toISOString() : null,
+        ratedAt: t.completedAt ? new Date(t.completedAt).toISOString() : null,
       });
     }
   }
@@ -593,34 +821,52 @@ async function computeTechnicianMonthlyPerformance(
       ? Math.round((ratingsList.reduce((sum, r) => sum + r.ratingStars, 0) / totalRatingsCount) * 10) / 10
       : null;
 
-  // Công thức tính lương cố định (Phần G1):
-  // Lương cơ bản = 5.000.000 VNĐ / 180 giờ
-  // Lương theo giờ = (5.000.000 / 180) * Số giờ công hợp lệ
-  // Tổng lương = Lương theo giờ + Tiền thưởng BMB
-  const hourlySalary = Math.round(FIXED_HOURLY_RATE * validWorkHours);
+  // CÔNG THỨC TÍNH TIỀN LƯƠNG CHÍNH THỨC CỦA RESIFIX:
+  // 1. Lương giờ thường = validRegularHours × (5.000.000 / 180) [không làm tròn đơn giá trước khi nhân]
+  // 2. Lương tăng ca = validOtHours × (5.000.000 × 1.5 / 180) [hệ số 150%]
+  // 3. Tiền thưởng BMB = bonusAmount do BMB xét duyệt
+  // 4. Chênh lệch điều chỉnh = tổng deltaAmount của các khoản điều chỉnh hợp lệ
+  // 5. Tổng lương = regularSalary + otSalary + bmbBonus + netAdjustmentAmount
+  const regularSalary = Math.round(validRegularHours * (FIXED_MONTHLY_BASE_SALARY / FIXED_STANDARD_MONTHLY_HOURS));
+  const otSalary = Math.round(validOtHours * ((FIXED_MONTHLY_BASE_SALARY * FIXED_OT_MULTIPLIER) / FIXED_STANDARD_MONTHLY_HOURS));
   const bmbBonus = bonusRecord && typeof bonusRecord.bonusAmount === 'number' ? Math.max(0, Math.round(bonusRecord.bonusAmount)) : 0;
-  const totalSalary = hourlySalary + bmbBonus;
+  const netAdjustmentAmount = adjustments.reduce((sum, adj) => sum + Number(adj.deltaAmount || 0), 0);
+  const totalSalary = regularSalary + otSalary + bmbBonus + netAdjustmentAmount;
+
   const disputedHours = Math.round(
     disputedLogs.reduce((sum, a) => sum + Number(a.disputedHours || a.workHours || 0), 0) * 100
   ) / 100;
+  const disputedPayEstimated = Math.round(disputedHours * FIXED_HOURLY_RATE);
 
   return {
     baseSalaryFixed: FIXED_MONTHLY_BASE_SALARY,
     standardMonthlyHoursFixed: FIXED_STANDARD_MONTHLY_HOURS,
     hourlyRateFixed: Math.round(FIXED_HOURLY_RATE * 100) / 100,
+    otHourlyRateFixed: Math.round(FIXED_OT_HOURLY_RATE * 100) / 100,
+    otMultiplierFixed: FIXED_OT_MULTIPLIER,
+    validRegularHours,
+    regularSalary,
+    validOtHours,
+    otSalary,
     validWorkHours,
-    hourlySalary,
+    hourlySalary: regularSalary,
     bmbBonus,
     bmbBonusNote: bonusRecord?.note || '',
     bmbBonusUpdatedBy: bonusRecord?.updatedByName || null,
     bmbBonusUpdatedAt: bonusRecord?.updatedAt || null,
     bmbBonusHistory: bonusRecord?.history || [],
+    adjustments,
+    netAdjustmentAmount,
     totalSalary,
     disputedHours,
+    disputedPayEstimated,
     unclosedShiftsCount: unclosedLogs.length,
+    formulaDetail: `Lương thường: ${regularSalary.toLocaleString('vi-VN')}đ (${validRegularHours}h) + Tăng ca (150%): ${otSalary.toLocaleString('vi-VN')}đ (${validOtHours}h) + Thưởng BMB: ${bmbBonus.toLocaleString('vi-VN')}đ${netAdjustmentAmount !== 0 ? ` + Điều chỉnh: ${netAdjustmentAmount.toLocaleString('vi-VN')}đ` : ''} = ${totalSalary.toLocaleString('vi-VN')}đ`,
     performance: {
       workHoursGroup: {
         validWorkHours,
+        validRegularHours,
+        validOtHours,
         workDaysCount,
         scheduledLeaveDaysCount,
         lateCheckInCount,
@@ -629,6 +875,7 @@ async function computeTechnicianMonthlyPerformance(
         totalLogsCount: monthLogs.length,
         verifiedShiftsCount: verifiedLogs.length,
         disputedShiftsCount: disputedLogs.length,
+        disputedHours,
       },
       incidentsGroup: {
         totalAssignedTickets,
@@ -870,12 +1117,12 @@ router.post(
       if (onLeave) {
         res.status(400).json({
           success: false,
-          message: `Hôm nay (${todayDate}) bạn đang có lịch nghỉ phép đã được phê duyệt. Không thể thực hiện check-in!`,
+          message: `Hôm nay (${todayDate}) bạn đang có lịch nghỉ phép đã được phê duyệt. Không thể thực hiện bắt đầu ca!`,
         });
         return;
       }
 
-      // 3. Chống Check-in trùng (ca làm việc đang mở chưa check-out)
+      // 3. Chống bắt đầu ca trùng (ca làm việc đang mở chưa kết thúc)
       const activeSession = await prisma.attendanceLog.findFirst({
         where: { technicianId: techId, checkOut: null },
       });
@@ -883,7 +1130,7 @@ router.post(
         const unpackedActive = unpackAttendanceLog(activeSession);
         res.status(400).json({
           success: false,
-          message: `Bạn đang có ca làm việc chưa hoàn tất check-out (bắt đầu lúc ${new Date(activeSession.checkIn).toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })} ngày ${activeSession.date}). Vui lòng check-out trước khi bắt đầu ca mới!`,
+          message: `Bạn đang có ca làm việc chưa hoàn tất kết thúc ca (bắt đầu lúc ${new Date(activeSession.checkIn).toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })} ngày ${activeSession.date}). Vui lòng kết thúc ca trước khi bắt đầu ca mới!`,
           attendance: unpackedActive,
         });
         return;
@@ -1054,12 +1301,12 @@ router.post(
 
       res.status(200).json({
         success: true,
-        message: `Check-in ca ${sessionIndex} thành công! (${punctuality.punctualityStatus === 'LATE' ? `Ghi nhận vào muộn ${punctuality.lateMinutes} phút` : 'Đúng giờ'})`,
+        message: `Bắt đầu ca ${sessionIndex} thành công! (${punctuality.punctualityStatus === 'LATE' ? `Ghi nhận vào muộn ${punctuality.lateMinutes} phút` : 'Đúng giờ'})`,
         attendance: unpackAttendanceLog(created),
       });
     } catch (error) {
-      console.error('Lỗi khi check-in:', error);
-      res.status(500).json({ success: false, message: 'Lỗi máy chủ khi check-in.' });
+      console.error('Lỗi khi bắt đầu ca:', error);
+      res.status(500).json({ success: false, message: 'Lỗi máy chủ khi bắt đầu ca.' });
     }
   }
 );
@@ -1084,7 +1331,7 @@ router.post(
       if (!dbActive) {
         res.status(400).json({
           success: false,
-          message: 'Không tìm thấy ca làm việc nào đang mở cần check-out.',
+          message: 'Không tìm thấy ca làm việc nào đang mở cần kết thúc ca.',
         });
         return;
       }
@@ -1204,12 +1451,12 @@ router.post(
 
       res.status(200).json({
         success: true,
-        message: `Check-out thành công! Tổng thời gian làm việc: ${breakdown.totalHours} giờ (${breakdown.regularHours}h ngày, ${breakdown.nightHours}h đêm).`,
+        message: `Kết thúc ca thành công! Tổng thời gian làm việc: ${breakdown.totalHours} giờ (${breakdown.regularHours} giờ làm ban ngày, ${breakdown.nightHours} giờ làm ban đêm).`,
         attendance: unpackAttendanceLog(updated),
       });
     } catch (error) {
-      console.error('Lỗi khi check-out:', error);
-      res.status(500).json({ success: false, message: 'Lỗi máy chủ khi check-out.' });
+      console.error('Lỗi khi kết thúc ca:', error);
+      res.status(500).json({ success: false, message: 'Lỗi máy chủ khi kết thúc ca.' });
     }
   }
 );
@@ -1381,6 +1628,57 @@ router.get(
   }
 );
 
+// PATCH /api/payroll/my-overtime/:id/cancel - KTV hủy yêu cầu tăng ca khi chưa được duyệt (status === 'PENDING')
+router.patch(
+  '/my-overtime/:id/cancel',
+  authenticateJWT,
+  authorizeRoles(Role.TECHNICIAN),
+  async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+      const techId = req.user!.userId;
+      const otId = getParamAsString(req.params.id);
+
+      const target = await prisma.overtimeRequest.findUnique({
+        where: { id: otId },
+      });
+      if (!target) {
+        res.status(404).json({ success: false, message: 'Không tìm thấy yêu cầu tăng ca.' });
+        return;
+      }
+      if (target.technicianId !== techId) {
+        res.status(403).json({ success: false, message: 'Bạn không có quyền thao tác trên yêu cầu tăng ca này.' });
+        return;
+      }
+      if (target.status !== 'PENDING') {
+        res.status(400).json({
+          success: false,
+          message: `Không thể hủy yêu cầu đã được xử lý (Trạng thái hiện tại: ${target.status}).`,
+        });
+        return;
+      }
+
+      const updated = await prisma.overtimeRequest.update({
+        where: { id: otId },
+        data: {
+          status: 'CANCELLED',
+          reviewNote: 'Kỹ thuật viên đã tự hủy yêu cầu tăng ca này.',
+        },
+      });
+
+      console.log(`[OVERTIME] KTV (${req.user?.fullName}) đã HỦY yêu cầu tăng ca ${otId}`);
+
+      res.status(200).json({
+        success: true,
+        message: 'Đã hủy yêu cầu tăng ca thành công.',
+        overtime: formatOvertime(updated),
+      });
+    } catch (error) {
+      console.error('Lỗi khi hủy yêu cầu tăng ca:', error);
+      res.status(500).json({ success: false, message: 'Không thể hủy yêu cầu tăng ca.' });
+    }
+  }
+);
+
 // ============================================================================
 // 3. TÍNH LƯƠNG & PHIẾU LƯƠNG CỦA KỸ THUẬT VIÊN (LƯƠNG CƠ BẢN 5.000.000 VNĐ / 180 GIỜ + THƯỞNG BMB)
 // ============================================================================
@@ -1395,7 +1693,7 @@ router.get(
       const techId = req.user!.userId;
       const targetMonth = typeof req.query.month === 'string' && /^\d{4}-\d{2}$/.test(req.query.month)
         ? req.query.month
-        : new Date().toISOString().slice(0, 7);
+        : new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).slice(0, 7);
 
       // Các ca chấm công trong tháng từ PostgreSQL
       const dbLogs = await prisma.attendanceLog.findMany({
@@ -1404,25 +1702,28 @@ router.get(
       });
       const monthLogs = dbLogs.map(unpackAttendanceLog);
 
-      // Tăng ca đã phê duyệt (giữ để hiển thị lịch sử tham khảo; chưa cộng vào công thức lương hiện tại)
+      // Tăng ca đã phê duyệt trong tháng
       const dbOts = await prisma.overtimeRequest.findMany({
         where: { technicianId: techId, status: 'APPROVED', date: { startsWith: targetMonth } },
       });
       const approvedOts = dbOts.map(formatOvertime);
-      const totalOtHours = approvedOts.reduce((sum, o) => sum + (o.approvedHours ?? o.hours), 0);
 
       const bonusesMap = await getPayrollBonusesMap();
       const bonusRecord = bonusesMap[`${targetMonth}__${techId}`] || null;
+
+      const adjustmentsMap = await getPayrollAdjustmentsMap();
+      const techAdjustments = adjustmentsMap[`${targetMonth}__${techId}`] || [];
 
       const perfAndPay = await computeTechnicianMonthlyPerformance(
         techId,
         targetMonth,
         monthLogs,
-        bonusRecord
+        bonusRecord,
+        approvedOts,
+        techAdjustments
       );
 
-      const lock = await prisma.monthlyPayrollLock.findUnique({ where: { month: targetMonth } });
-      const isLocked = Boolean(lock);
+      const { isLocked, lockRecord, lockDeadlineIso } = await checkAndEnsureMonthLockStatus(targetMonth);
 
       res.status(200).json({
         success: true,
@@ -1431,26 +1732,33 @@ router.get(
           baseSalary: perfAndPay.baseSalaryFixed,
           standardMonthlyHours: perfAndPay.standardMonthlyHoursFixed,
           hourlyRate: perfAndPay.hourlyRateFixed,
+          otHourlyRate: perfAndPay.otHourlyRateFixed,
+          otMultiplier: perfAndPay.otMultiplierFixed,
           validWorkHours: perfAndPay.validWorkHours,
-          regularHours: perfAndPay.validWorkHours,
-          hourlySalary: perfAndPay.hourlySalary,
-          regularPay: perfAndPay.hourlySalary,
+          regularHours: perfAndPay.validRegularHours,
+          regularPay: perfAndPay.regularSalary,
+          hourlySalary: perfAndPay.regularSalary,
+          validOtHours: perfAndPay.validOtHours,
+          otPay: perfAndPay.otSalary,
           bmbBonus: perfAndPay.bmbBonus,
           bmbBonusNote: perfAndPay.bmbBonusNote,
           bmbBonusUpdatedBy: perfAndPay.bmbBonusUpdatedBy,
           bmbBonusUpdatedAt: perfAndPay.bmbBonusUpdatedAt,
           bmbBonusHistory: perfAndPay.bmbBonusHistory,
+          adjustments: techAdjustments,
+          netAdjustmentAmount: perfAndPay.netAdjustmentAmount,
           nightHours: 0,
           nightPay: 0,
-          approvedOtHours: totalOtHours,
-          otPay: 0,
+          approvedOtHours: perfAndPay.validOtHours,
           standardAllowance: 0,
           disputedHours: perfAndPay.disputedHours,
-          disputedPayEstimated: Math.round(perfAndPay.disputedHours * FIXED_HOURLY_RATE),
+          disputedPayEstimated: perfAndPay.disputedPayEstimated,
           deductions: 0,
           totalSalary: perfAndPay.totalSalary,
           isLocked,
-          formulaDetail: `Lương theo giờ = (5.000.000 / 180) × ${perfAndPay.validWorkHours}h = ${perfAndPay.hourlySalary.toLocaleString('vi-VN')}đ | Thưởng BMB: +${perfAndPay.bmbBonus.toLocaleString('vi-VN')}đ | Tổng lương = ${perfAndPay.totalSalary.toLocaleString('vi-VN')}đ`,
+          lockRecord,
+          lockDeadlineIso,
+          formulaDetail: perfAndPay.formulaDetail,
           overtimeDetails: approvedOts,
           attendanceLogsCount: monthLogs.length,
           verifiedShiftsCount: perfAndPay.performance.workHoursGroup.verifiedShiftsCount,
@@ -1838,10 +2146,14 @@ router.patch(
       let finalBillable = record.workHours || 0;
       if (action === 'APPROVE') {
         record.verificationStatus = 'APPROVED';
-        finalBillable =
-          typeof adjustedHours === 'number' && adjustedHours >= 0
-            ? Math.round(adjustedHours * 100) / 100
-            : record.workHours || 0;
+        let parsedAdjusted: number | null = null;
+        if (adjustedHours !== undefined && adjustedHours !== null && String(adjustedHours).trim() !== '') {
+          const num = typeof adjustedHours === 'number' ? adjustedHours : parseFloat(String(adjustedHours).replace(',', '.'));
+          if (!isNaN(num) && num >= 0 && num <= 24) {
+            parsedAdjusted = Math.round(num * 100) / 100;
+          }
+        }
+        finalBillable = parsedAdjusted !== null ? parsedAdjusted : (record.workHours || 0);
         record.billableHours = finalBillable;
         record.disputedHours = 0;
         record.reviewNote = reviewNote.trim();
@@ -1922,6 +2234,7 @@ router.get(
     try {
       const ots = await prisma.overtimeRequest.findMany({
         where: { technician: { isActive: true } },
+        include: { technician: { select: { fullName: true } } },
         orderBy: { createdAt: 'desc' },
       });
       res.status(200).json({
@@ -2023,7 +2336,7 @@ router.get(
     try {
       const targetMonth = typeof req.query.month === 'string' && /^\d{4}-\d{2}$/.test(req.query.month)
         ? req.query.month
-        : new Date().toISOString().slice(0, 7);
+        : new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).slice(0, 7);
 
       const technicians = await prisma.user.findMany({
         where: { role: Role.TECHNICIAN, isActive: true },
@@ -2031,8 +2344,7 @@ router.get(
       });
 
       const cfg = await getPayrollConfig();
-      const lock = await prisma.monthlyPayrollLock.findUnique({ where: { month: targetMonth } });
-      const isLocked = Boolean(lock);
+      const { isLocked, lockRecord, lockDeadlineIso } = await checkAndEnsureMonthLockStatus(targetMonth);
 
       const dbAllMonthLogs = await prisma.attendanceLog.findMany({
         where: { date: { startsWith: targetMonth } },
@@ -2046,19 +2358,23 @@ router.get(
       const allMonthOts = dbAllMonthOts.map(formatOvertime);
 
       const bonusesMap = await getPayrollBonusesMap();
+      const adjustmentsMap = await getPayrollAdjustmentsMap();
 
       const payrollList = await Promise.all(
         technicians.map(async (tech) => {
           const monthLogs = allMonthLogs.filter((a) => a.techId === tech.id);
           const approvedOts = allMonthOts.filter((o) => o.techId === tech.id);
-          const otHours = approvedOts.reduce((sum, o) => sum + (o.approvedHours ?? o.hours), 0);
 
           const bonusRecord = bonusesMap[`${targetMonth}__${tech.id}`] || null;
+          const techAdjustments = adjustmentsMap[`${targetMonth}__${tech.id}`] || [];
+
           const perfAndPay = await computeTechnicianMonthlyPerformance(
             tech.id,
             targetMonth,
             monthLogs,
-            bonusRecord
+            bonusRecord,
+            approvedOts,
+            techAdjustments
           );
 
           return {
@@ -2071,22 +2387,27 @@ router.get(
             baseSalary: perfAndPay.baseSalaryFixed,
             standardMonthlyHours: perfAndPay.standardMonthlyHoursFixed,
             hourlyRate: perfAndPay.hourlyRateFixed,
+            otHourlyRate: perfAndPay.otHourlyRateFixed,
+            otMultiplier: perfAndPay.otMultiplierFixed,
             validWorkHours: perfAndPay.validWorkHours,
-            regularHours: perfAndPay.validWorkHours,
-            hourlySalary: perfAndPay.hourlySalary,
-            regularPay: perfAndPay.hourlySalary,
+            regularHours: perfAndPay.validRegularHours,
+            regularPay: perfAndPay.regularSalary,
+            hourlySalary: perfAndPay.regularSalary,
+            otHours: perfAndPay.validOtHours,
+            otPay: perfAndPay.otSalary,
+            validOtHours: perfAndPay.validOtHours,
             bmbBonus: perfAndPay.bmbBonus,
             bmbBonusNote: perfAndPay.bmbBonusNote,
             bmbBonusUpdatedBy: perfAndPay.bmbBonusUpdatedBy,
             bmbBonusUpdatedAt: perfAndPay.bmbBonusUpdatedAt,
             bmbBonusHistory: perfAndPay.bmbBonusHistory,
+            adjustments: techAdjustments,
+            netAdjustmentAmount: perfAndPay.netAdjustmentAmount,
             nightHours: 0,
             nightPay: 0,
-            otHours: Math.round(otHours * 100) / 100,
-            otPay: 0,
             allowance: 0,
             disputedHours: perfAndPay.disputedHours,
-            disputedPayEstimated: Math.round(perfAndPay.disputedHours * FIXED_HOURLY_RATE),
+            disputedPayEstimated: perfAndPay.disputedPayEstimated,
             deductions: 0,
             totalSalary: perfAndPay.totalSalary,
             totalShiftsCount: monthLogs.length,
@@ -2107,11 +2428,15 @@ router.get(
               earlyMinutes: l.earlyMinutes,
               verificationStatus: l.verificationStatus,
             })),
-            formulaDetail: `Lương theo giờ = (5.000.000 / 180) × ${perfAndPay.validWorkHours}h = ${perfAndPay.hourlySalary.toLocaleString('vi-VN')}đ | Thưởng BMB: +${perfAndPay.bmbBonus.toLocaleString('vi-VN')}đ | Tổng lương = ${perfAndPay.totalSalary.toLocaleString('vi-VN')}đ`,
+            formulaDetail: perfAndPay.formulaDetail,
           };
         })
       );
 
+      const totalRegularPayout = payrollList.reduce((sum, p) => sum + p.regularPay, 0);
+      const totalOtPayout = payrollList.reduce((sum, p) => sum + p.otPay, 0);
+      const totalBonusPayout = payrollList.reduce((sum, p) => sum + p.bmbBonus, 0);
+      const totalAdjustmentPayout = payrollList.reduce((sum, p) => sum + p.netAdjustmentAmount, 0);
       const totalPayout = payrollList.reduce((sum, p) => sum + p.totalSalary, 0);
       const allReconciles = await getReconcileRequests();
       const monthReconciles = allReconciles.filter((r) => r.month === targetMonth);
@@ -2120,15 +2445,23 @@ router.get(
         success: true,
         month: targetMonth,
         isLocked,
+        lockRecord,
+        lockDeadlineIso,
         baseSalaryFixed: FIXED_MONTHLY_BASE_SALARY,
         standardMonthlyHoursFixed: FIXED_STANDARD_MONTHLY_HOURS,
         hourlyRateFixed: Math.round(FIXED_HOURLY_RATE * 100) / 100,
+        otHourlyRateFixed: Math.round(FIXED_OT_HOURLY_RATE * 100) / 100,
+        otMultiplierFixed: FIXED_OT_MULTIPLIER,
         config: {
           ...cfg,
           baseSalaryDefault: FIXED_MONTHLY_BASE_SALARY,
           standardMonthlyHours: FIXED_STANDARD_MONTHLY_HOURS,
           hourlyRateDefault: Math.round(FIXED_HOURLY_RATE),
         },
+        totalRegularPayout,
+        totalOtPayout,
+        totalBonusPayout,
+        totalAdjustmentPayout,
         totalPayout,
         payrolls: payrollList,
         reconcileRequests: monthReconciles,
@@ -2157,7 +2490,7 @@ router.patch(
       const targetMonth =
         typeof month === 'string' && /^\d{4}-\d{2}$/.test(month.trim())
           ? month.trim()
-          : new Date().toISOString().slice(0, 7);
+          : new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).slice(0, 7);
 
       const parsedBonus = Number(bonusAmount);
       if (bonusAmount === undefined || bonusAmount === null || bonusAmount === '' || isNaN(parsedBonus) || !isFinite(parsedBonus)) {
@@ -2182,11 +2515,11 @@ router.patch(
         return;
       }
 
-      const lock = await prisma.monthlyPayrollLock.findUnique({ where: { month: targetMonth } });
-      if (lock) {
+      const { isLocked } = await checkAndEnsureMonthLockStatus(targetMonth);
+      if (isLocked) {
         res.status(403).json({
           success: false,
-          message: `Bảng lương tháng ${targetMonth} đã được khóa sổ. Không thể chỉnh sửa tiền thưởng.`,
+          message: `Bảng lương tháng ${targetMonth} đã được khóa sổ. Để thêm hoặc sửa tiền thưởng cho kỳ đã khóa, vui lòng sử dụng tính năng Điều chỉnh lương đã khóa (Adjustment).`,
         });
         return;
       }
@@ -2239,6 +2572,18 @@ router.patch(
         `[AUDIT_BONUS] BMB (${bmbName}) đã cập nhật tiền thưởng tháng ${targetMonth} cho KTV ${tech.fullName}: ${cleanBonus.toLocaleString('vi-VN')} VNĐ. Ghi chú: ${cleanNote}`
       );
 
+      // Gửi thông báo cho Kỹ thuật viên
+      try {
+        await prisma.notification.create({
+          data: {
+            userId: tech.id,
+            type: NotificationType.STATUS_UPDATED,
+            title: 'Khen thưởng hiệu suất làm việc',
+            message: `Ban Quản Lý đã xét duyệt tiền thưởng tháng ${targetMonth}: +${cleanBonus.toLocaleString('vi-VN')} VNĐ. Ghi chú: ${cleanNote}`,
+          },
+        });
+      } catch {}
+
       res.status(200).json({
         success: true,
         message: `Đã lưu tiền thưởng ${cleanBonus.toLocaleString('vi-VN')} VNĐ cho KTV ${tech.fullName} (Tháng ${targetMonth}).`,
@@ -2251,6 +2596,131 @@ router.patch(
   }
 );
 
+// POST /api/payroll/admin/adjust-locked - BMB điều chỉnh lương cho kỳ đã khóa kèm lý do bắt buộc & lưu vết audit log
+router.post(
+  '/admin/adjust-locked',
+  authenticateJWT,
+  authorizeRoles(Role.BMB),
+  async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+      const { techId, month, adjustmentType, deltaValue, reason } = req.body || {};
+
+      if (!techId || typeof techId !== 'string' || !techId.trim()) {
+        res.status(400).json({ success: false, message: 'Thiếu mã kỹ thuật viên (techId).' });
+        return;
+      }
+
+      const targetMonth =
+        typeof month === 'string' && /^\d{4}-\d{2}$/.test(month.trim())
+          ? month.trim()
+          : new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).slice(0, 7);
+
+      const { isLocked } = await checkAndEnsureMonthLockStatus(targetMonth);
+      if (!isLocked) {
+        res.status(400).json({
+          success: false,
+          message: `Kỳ lương tháng ${targetMonth} hiện vẫn đang mở. Bạn có thể sử dụng chức năng Xét thưởng hoặc Duyệt chấm công trực tiếp thay vì điều chỉnh hồi tố.`,
+        });
+        return;
+      }
+
+      const validTypes = ['REGULAR_HOURS', 'OVERTIME_HOURS', 'BONUS', 'CORRECTION'];
+      if (!validTypes.includes(adjustmentType)) {
+        res.status(400).json({
+          success: false,
+          message: 'Loại điều chỉnh không hợp lệ. Vui lòng chọn: REGULAR_HOURS, OVERTIME_HOURS, BONUS, hoặc CORRECTION.',
+        });
+        return;
+      }
+
+      const numVal = Number(deltaValue);
+      if (deltaValue === undefined || deltaValue === null || isNaN(numVal) || !isFinite(numVal)) {
+        res.status(400).json({ success: false, message: 'Giá trị điều chỉnh không hợp lệ.' });
+        return;
+      }
+
+      if (typeof reason !== 'string' || reason.trim().length < 5) {
+        res.status(400).json({
+          success: false,
+          message: 'Bắt buộc nhập lý do điều chỉnh lương (tối thiểu 5 ký tự) để lưu vết kiểm toán và đối soát.',
+        });
+        return;
+      }
+
+      const tech = await prisma.user.findFirst({
+        where: { id: techId.trim(), role: Role.TECHNICIAN },
+        select: { id: true, fullName: true },
+      });
+      if (!tech) {
+        res.status(404).json({ success: false, message: 'Không tìm thấy kỹ thuật viên.' });
+        return;
+      }
+
+      let deltaAmount = 0;
+      let typeLabel = '';
+      if (adjustmentType === 'REGULAR_HOURS') {
+        typeLabel = 'Giờ công thường';
+        deltaAmount = Math.round(numVal * (FIXED_MONTHLY_BASE_SALARY / FIXED_STANDARD_MONTHLY_HOURS));
+      } else if (adjustmentType === 'OVERTIME_HOURS') {
+        typeLabel = 'Giờ tăng ca (150%)';
+        deltaAmount = Math.round(numVal * ((FIXED_MONTHLY_BASE_SALARY * FIXED_OT_MULTIPLIER) / FIXED_STANDARD_MONTHLY_HOURS));
+      } else if (adjustmentType === 'BONUS') {
+        typeLabel = 'Tiền thưởng bổ sung';
+        deltaAmount = Math.round(numVal);
+      } else {
+        typeLabel = 'Điều chỉnh sai lệch';
+        deltaAmount = Math.round(numVal);
+      }
+
+      const bmbId = req.user?.userId || 'bmb-admin';
+      const bmbName = req.user?.fullName || 'Ban Quản Lý (BMB)';
+      const nowIso = new Date().toISOString();
+
+      const adjustmentItem: PayrollAdjustmentItem = {
+        id: `adj-${Date.now()}`,
+        month: targetMonth,
+        techId: tech.id,
+        techName: tech.fullName,
+        adjustmentType,
+        adjustmentTypeLabel: typeLabel,
+        deltaValue: numVal,
+        deltaAmount,
+        reason: reason.trim(),
+        adjustedById: bmbId,
+        adjustedByName: bmbName,
+        adjustedAt: nowIso,
+      };
+
+      await savePayrollAdjustment(adjustmentItem);
+
+      console.log(
+        `[AUDIT_ADJUSTMENT] BMB (${bmbName}) đã ĐIỀU CHỈNH LƯƠNG tháng ${targetMonth} cho KTV ${tech.fullName}: ${typeLabel} (${numVal}) -> Chênh lệch: ${deltaAmount.toLocaleString('vi-VN')} VNĐ. Lý do: ${reason.trim()}`
+      );
+
+      // Gửi thông báo cho Kỹ thuật viên
+      try {
+        await prisma.notification.create({
+          data: {
+            userId: tech.id,
+            type: NotificationType.STATUS_UPDATED,
+            title: `Điều chỉnh bảng lương tháng ${targetMonth}`,
+            message: `Ban Quản Lý đã ghi nhận khoản điều chỉnh ${typeLabel}: ${deltaAmount >= 0 ? '+' : ''}${deltaAmount.toLocaleString('vi-VN')} VNĐ. Lý do: ${reason.trim()}`,
+          },
+        });
+      } catch {}
+
+      res.status(200).json({
+        success: true,
+        message: `Đã lưu điều chỉnh ${typeLabel} (${deltaAmount >= 0 ? '+' : ''}${deltaAmount.toLocaleString('vi-VN')} VNĐ) cho KTV ${tech.fullName}.`,
+        adjustment: adjustmentItem,
+      });
+    } catch (error) {
+      console.error('Lỗi khi điều chỉnh lương:', error);
+      res.status(500).json({ success: false, message: 'Lỗi máy chủ khi điều chỉnh lương.' });
+    }
+  }
+);
+
 // POST /api/payroll/admin/lock-month - BMB khóa bảng lương tháng (Audit log)
 router.post(
   '/admin/lock-month',
@@ -2259,7 +2729,7 @@ router.post(
   async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       const { month } = req.body || {};
-      const targetMonth = typeof month === 'string' && month ? month : new Date().toISOString().slice(0, 7);
+      const targetMonth = typeof month === 'string' && month ? month : new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).slice(0, 7);
 
       const existing = await prisma.monthlyPayrollLock.findUnique({
         where: { month: targetMonth },
@@ -2269,7 +2739,17 @@ router.post(
         return;
       }
 
-      await prisma.monthlyPayrollLock.create({
+      // Kiểm tra ranh giới thời gian: Kỳ lương chỉ được khóa sổ sau khi hết ngày cuối tháng (00:00:00 ngày 1 tháng sau)
+      if (!isMonthEligibleForLock(targetMonth)) {
+        const deadline = getMonthLockDeadline(targetMonth);
+        res.status(400).json({
+          success: false,
+          message: `Kỳ lương tháng ${targetMonth} hiện đang diễn ra và chỉ có thể khóa sổ sau 00:00:00 ngày ${deadline.toLocaleDateString('vi-VN')} theo giờ Việt Nam.`,
+        });
+        return;
+      }
+
+      const lockRecord = await prisma.monthlyPayrollLock.create({
         data: {
           month: targetMonth,
           totalPayout: BigInt(0),
@@ -2283,7 +2763,8 @@ router.post(
 
       res.status(200).json({
         success: true,
-        message: `Đã khóa bảng lương tháng ${targetMonth} thành công. Mọi điều chỉnh từ nay được ghi nhận vào kỳ kế tiếp.`,
+        message: `Đã khóa bảng lương tháng ${targetMonth} thành công. Mọi điều chỉnh từ nay được ghi nhận qua mục Điều chỉnh lương đã khóa.`,
+        lockRecord,
       });
     } catch (error) {
       console.error('Lỗi khi khóa bảng lương:', error);

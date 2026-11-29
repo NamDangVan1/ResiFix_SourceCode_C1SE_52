@@ -4,7 +4,7 @@ import crypto from 'crypto';
 import { Prisma, Role, TicketStatus } from '@prisma/client';
 import { authenticateJWT, authorizeRoles, AuthRequest } from '../middlewares/auth.middleware';
 import { prisma } from '../db';
-import { ResidencyRecord } from '../data/resifix_store';
+import { ResidencyRecord, generateOfficial75Apartments } from '../data/resifix_store';
 import { createAndSaveOtp } from '../services/otp.service';
 import { safeSendOtpEmail } from '../services/mail.service';
 
@@ -937,11 +937,12 @@ router.get(
         orderBy: [{ buildingBlock: 'asc' }, { floorNumber: 'asc' }, { apartmentCode: 'asc' }],
       });
 
-      // Gom nhóm căn hộ theo apartmentCode (75 phòng G101..G505, F101..F505, E101..E505)
+      // Gom nhóm căn hộ theo apartmentCode (75 phòng chuẩn G101..G505, F101..F505, E101..E505)
       const aptMap = new Map<string, any>();
 
-      // Nạp tất cả căn hộ từ DB
-      for (const a of rawApartments) {
+      // Nạp cấu trúc 75 phòng chuẩn của tòa nhà
+      const officialApts = generateOfficial75Apartments();
+      for (const a of officialApts) {
         const code = a.apartmentCode.toUpperCase();
         aptMap.set(code, {
           id: a.id,
@@ -954,6 +955,26 @@ router.get(
           buildingName,
           residents: [],
           representative: null,
+          owner: null,
+        });
+      }
+
+      // Nạp và ghi đè từ DB Neon nếu có bản ghi thực tế
+      for (const a of rawApartments) {
+        const code = a.apartmentCode.toUpperCase();
+        const existing = aptMap.get(code);
+        aptMap.set(code, {
+          id: a.id,
+          apartmentCode: code,
+          buildingBlock: a.buildingBlock || existing?.buildingBlock || 'Tòa G',
+          floorNumber: a.floorNumber || existing?.floorNumber || 1,
+          roomQrCode: a.roomQrCode || existing?.roomQrCode || `ROOM:${code}`,
+          status: existing?.status || 'VACANT',
+          buildingAddress,
+          buildingName,
+          residents: existing?.residents || [],
+          representative: existing?.representative || null,
+          owner: existing?.owner || null,
         });
       }
 
@@ -977,23 +998,38 @@ router.get(
             buildingName,
             residents: [],
             representative: null,
+            owner: null,
           });
         }
         const apt = aptMap.get(code);
         apt.status = 'OCCUPIED';
         const history = activeResidencies.find((h) => h.residentId === r.id);
-        const isRep = history?.isRepresentative ?? (apt.residents.length === 0);
+        const isRep = Boolean(history?.isRepresentative);
+        const role = history?.residencyRole || 'TENANT';
+        const moveInStr = history?.moveInDate
+          ? (history.moveInDate instanceof Date ? history.moveInDate.toISOString().slice(0, 10) : String(history.moveInDate).slice(0, 10))
+          : '2025-01-01';
         const rObj = {
           id: r.id,
           fullName: r.fullName,
           phone: r.phone,
           isRepresentative: isRep,
-          residencyRole: history?.residencyRole || (isRep ? 'OWNER' : 'TENANT'),
-          moveInDate: history?.moveInDate ? history.moveInDate.toISOString().slice(0, 10) : '2025-01-01',
+          residencyRole: role,
+          moveInDate: moveInStr,
         };
         apt.residents.push(rObj);
-        if (isRep || !apt.representative) {
+        if (role === 'OWNER' && !apt.owner) {
+          apt.owner = rObj;
+        }
+        if (isRep && !apt.representative) {
           apt.representative = rObj;
+        }
+      }
+
+      // Đại diện mặc định: Nếu chưa gán đại diện nhưng căn hộ có chủ sở hữu, ưu tiên chủ sở hữu làm đại diện
+      for (const apt of aptMap.values()) {
+        if (!apt.representative && apt.owner) {
+          apt.representative = apt.owner;
         }
       }
 
@@ -1028,6 +1064,13 @@ router.get(
       const userRole = req.user?.role;
       const userId = req.user?.userId;
 
+      // Tìm bản ghi căn hộ trong DB (nếu có)
+      const aptRecord = await prisma.apartment.findFirst({
+        where: { apartmentCode: { equals: apartmentCode, mode: 'insensitive' } },
+        select: { id: true, apartmentCode: true },
+      });
+      const aptId = aptRecord?.id;
+
       // 1. KIỂM TRA PHÂN QUYỀN RBAC PHÍA BACKEND
       if (userRole === Role.RESIDENT) {
         // Cư dân: Kiểm tra xem user có quan hệ cư trú hợp lệ với apartmentCode không
@@ -1049,13 +1092,16 @@ router.get(
         }
       } else if (userRole === Role.TECHNICIAN) {
         // Kỹ thuật viên: Chỉ truy cập nếu có ticket trong căn hộ được phân công cho KTV này
+        const whereTechConditions: any[] = [
+          { locationNote: { contains: apartmentCode, mode: 'insensitive' } },
+        ];
+        if (aptId) {
+          whereTechConditions.push({ apartmentId: aptId });
+        }
         const hasAssignedTicket = await prisma.incidentTicket.findFirst({
           where: {
             assignedTechId: userId,
-            OR: [
-              { locationNote: { contains: apartmentCode } },
-              { resident: { apartmentCode } },
-            ],
+            OR: whereTechConditions,
           },
           select: { id: true },
         });
@@ -1072,23 +1118,21 @@ router.get(
         return;
       }
 
-      // 2. TRUY VẤN LỊCH SỬ SỬA CHỮA (BẢO TOÀN LỊCH SỬ KHI CƯ DÂN CHUYỂN PHÒNG)
+      // 2. TRUY VẤN LỊCH SỬ SỬA CHỮA CỦA CĂN HỘ
+      // Chỉ lấy các sự cố thực sự xảy ra tại căn hộ này (apartmentId hoặc locationNote khớp mã căn hộ).
+      // TUYỆT ĐỐI KHÔNG lấy sự cố khu vực chung (thang máy, sảnh, hầm, hành lang) hoặc sự cố của căn hộ khác.
       const threeMonthsAgo = new Date();
       threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
 
-      // Thu thập ID của các cư dân từng sống tại căn hộ này từ lịch sử cư trú PostgreSQL
-      const pastResidencies = await prisma.residencyRecord.findMany({
-        where: { apartmentCode },
-        select: { residentId: true },
-      });
-      const pastResidentIds = pastResidencies.map((h) => h.residentId).filter(Boolean) as string[];
+      const whereConditions: any[] = [
+        { locationNote: { contains: apartmentCode, mode: 'insensitive' } },
+      ];
+      if (aptId) {
+        whereConditions.push({ apartmentId: aptId });
+      }
 
       const where: any = {
-        OR: [
-          { locationNote: { contains: apartmentCode } },
-          { residentId: { in: pastResidentIds } },
-          { resident: { apartmentCode } },
-        ],
+        OR: whereConditions,
       };
 
       if (!isFullHistory) {
@@ -1108,6 +1152,11 @@ router.get(
           locationNote: true,
           createdAt: true,
           completedAt: true,
+          areaId: true,
+          apartmentId: true,
+          area: {
+            select: { areaName: true, qrCode: true, locationLabel: true },
+          },
           assignedTech: {
             select: { fullName: true, phone: true },
           },
@@ -1118,9 +1167,45 @@ router.get(
         orderBy: { createdAt: 'desc' },
       });
 
+      // Lọc chuẩn xác phạm vi căn hộ: Loại trừ khu vực chung (thang máy, sảnh, hầm...)
+      // và đối soát ranh giới từ của mã căn hộ trong locationNote
+      const aptRegex = new RegExp(`(^|[^a-zA-Z0-9])${apartmentCode}([^a-zA-Z0-9]|$)`, 'i');
+      const inScopeTickets = rawTickets.filter((t) => {
+        // Nếu có apartmentId trỏ thẳng đến căn hộ này: hợp lệ
+        if (aptId && t.apartmentId === aptId) return true;
+
+        // Kiểm tra locationNote có chứa đúng mã căn hộ
+        const loc = t.locationNote || '';
+        if (!aptRegex.test(loc)) return false;
+
+        // Nếu ticket có gắn area: loại bỏ khu vực chung
+        if (t.area) {
+          const areaQr = (t.area.qrCode || '').toUpperCase();
+          const areaName = (t.area.areaName || '').toLowerCase();
+          const isCommonFacility =
+            areaQr.startsWith('ELV') ||
+            areaQr.startsWith('AC') ||
+            areaQr.startsWith('PK') ||
+            areaQr.startsWith('HL') ||
+            areaQr.startsWith('AREA-') ||
+            areaQr.startsWith('SANH-') ||
+            areaQr.startsWith('THUONG-') ||
+            areaQr.startsWith('CT-') ||
+            areaName.includes('thang máy') ||
+            areaName.includes('sảnh') ||
+            areaName.includes('thượng') ||
+            areaName.includes('cầu thang') ||
+            areaName.includes('hầm') ||
+            areaName.includes('hành lang');
+          if (isCommonFacility) return false;
+        }
+
+        return true;
+      });
+
       // 3. BẢO VỆ DỮ LIỆU CÁ NHÂN (DATA PRIVACY SANITIZATION)
       // Nếu là RESIDENT hoặc TECHNICIAN xem: KHÔNG trả số điện thoại của cư dân khác
-      const sanitizedTickets = rawTickets.map((t) => {
+      const sanitizedTickets = inScopeTickets.map((t) => {
         const isBmb = userRole === Role.BMB;
         const isSelf = t.resident?.id === userId;
         return {

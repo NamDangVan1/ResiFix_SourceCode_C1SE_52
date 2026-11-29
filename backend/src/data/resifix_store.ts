@@ -487,7 +487,8 @@ class StoreManager {
           !storeData.payrollConfig.buildingLocation.buildingAddress ||
           storeData.payrollConfig.buildingLocation.buildingAddress.includes('Nguyễn Hữu Thọ') ||
           storeData.payrollConfig.buildingLocation.latitude !== DEFAULT_BUILDING_LOCATION.latitude ||
-          storeData.payrollConfig.buildingLocation.longitude !== DEFAULT_BUILDING_LOCATION.longitude
+          storeData.payrollConfig.buildingLocation.longitude !== DEFAULT_BUILDING_LOCATION.longitude ||
+          storeData.payrollConfig.buildingLocation.allowedRadiusMeters !== DEFAULT_BUILDING_LOCATION.allowedRadiusMeters
         ) {
           storeData.payrollConfig.buildingLocation.buildingName = DEFAULT_BUILDING_LOCATION.buildingName;
           storeData.payrollConfig.buildingLocation.buildingAddress = DEFAULT_BUILDING_LOCATION.buildingAddress;

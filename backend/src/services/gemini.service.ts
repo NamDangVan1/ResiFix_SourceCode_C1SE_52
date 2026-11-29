@@ -6,6 +6,9 @@ export interface AiAnalysisResult {
   priority: PriorityLevel;
   summary: string;
   discrepancyNotes?: string | null;
+  reasoning?: string | null;
+  requiredSpecialty?: string | null;
+  safetyWarnings?: string | null;
   latencyMs: number;
   isValidJson: boolean;
   isFallbackManual: boolean;
@@ -134,10 +137,10 @@ async function fetchImageInlineData(url: string): Promise<InlineImageData | null
 }
 
 // Heuristic fallback is explicitly marked for manual review; it is not reported as Gemini output.
-function analyzeWithSmartFallback(
+export function analyzeWithSmartFallback(
   description: string,
-  latencyMs: number,
-  reason: string,
+  latencyMs: number = 0,
+  reason: string = 'fallback',
   discrepancyNotes?: string | null
 ): AiAnalysisResult {
   const lower = description.normalize('NFC').toLocaleLowerCase('vi').replace(/\s+/g, ' ');
@@ -166,15 +169,56 @@ function analyzeWithSmartFallback(
     discrepancyNotes
   );
 
+  const specialtyMap: Record<IncidentCategory, string> = {
+    [IncidentCategory.PLUMBING]: 'Điện - Nước',
+    [IncidentCategory.ELECTRICAL]: 'Điện & Chiếu sáng',
+    [IncidentCategory.HVAC]: 'Điều hòa & Thông gió',
+    [IncidentCategory.ELEVATOR]: 'Thang máy & Cơ khí',
+    [IncidentCategory.ACCESS_SECURITY]: 'Điện tử & An ninh',
+    [IncidentCategory.OTHER]: 'Bảo trì tổng quát',
+  };
+  const requiredSpecialty = specialtyMap[category] || 'Bảo trì tổng quát';
+
+  let reasoning = 'Đánh giá sơ bộ theo quy tắc hệ thống dựa trên từ khóa mô tả sự cố.';
+  if (priority === PriorityLevel.HIGH) {
+    reasoning = 'Phát hiện từ khóa nguy hiểm, chập cháy hoặc rủi ro an toàn nghiêm trọng, cần BMB ưu tiên duyệt xử lý sớm.';
+  } else if (priority === PriorityLevel.LOW) {
+    reasoning = 'Sự cố mức độ nhẹ, ít ảnh hưởng trực tiếp đến an toàn và sinh hoạt chung.';
+  } else {
+    reasoning = 'Sự cố làm gián đoạn tiện ích sinh hoạt nhưng chưa ghi nhận nguy cơ khẩn cấp.';
+  }
+
+  let safetyWarnings: string | null = validDiscrepancy || null;
+  if (/báo cáo giả|sự cố giả|giả mạo|chơi chơi|thử nghiệm|ma quái/i.test(lower)) {
+    safetyWarnings = 'Nội dung có dấu hiệu nghi vấn hoặc báo khống; cần BMB xác minh thực tế trước khi điều phối.';
+  } else if (category === IncidentCategory.ELECTRICAL) {
+    safetyWarnings = 'Lưu ý nguy cơ rò điện, chập mạch; khuyến nghị ngắt cầu dao/aptomat khu vực trước khi thao tác.';
+  } else if (category === IncidentCategory.PLUMBING) {
+    safetyWarnings = 'Khuyến nghị khóa van nước cục bộ để hạn chế thất thoát và ngăn ngập tràn sàn.';
+  } else if (category === IncidentCategory.ELEVATOR) {
+    safetyWarnings = 'Cần đặt rào chắn cảnh báo và tạm dừng hoạt động cabin thang để đảm bảo an toàn cư dân.';
+  } else if (priority === PriorityLevel.HIGH && !safetyWarnings) {
+    safetyWarnings = 'Cần kiểm tra an toàn tại chỗ trước khi cho phép cư dân tiếp cận khu vực sự cố.';
+  }
+
   return {
     category,
     priority,
     summary: finalSummary,
     discrepancyNotes: validDiscrepancy,
+    reasoning,
+    requiredSpecialty,
+    safetyWarnings,
     latencyMs,
     isValidJson: false,
     isFallbackManual: true,
-    rawResponse: { mode: 'SMART_FALLBACK_ASSISTANT', reason },
+    rawResponse: {
+      mode: 'SMART_FALLBACK_ASSISTANT',
+      reason,
+      reasoning,
+      requiredSpecialty,
+      safetyWarnings,
+    },
   };
 }
 
@@ -223,7 +267,13 @@ Quy tắc nghiệp vụ:
    - Nếu không có ảnh hoặc ảnh không đọc được, tiếp tục phân tích dựa trên mô tả và dữ liệu có thể sử dụng.
    - Không yêu cầu hay xử lý tọa độ GPS hay thông tin tài khoản của người dùng.
 4. Tóm tắt (summary):
-   - Một câu tiếng Việt ngắn gọn dưới 35 từ, nêu rõ tình trạng sự cố và điểm cần kiểm tra (nếu có).`;
+   - Một câu tiếng Việt ngắn gọn dưới 35 từ, nêu rõ tình trạng sự cố và điểm cần kiểm tra (nếu có).
+5. Lý do phân loại (reasoning):
+   - Giải thích ngắn gọn (dưới 40 từ) tại sao bạn chọn danh mục và mức độ ưu tiên này, dựa trên rủi ro an toàn, tài sản hoặc ảnh hưởng vận hành.
+6. Chuyên môn kỹ thuật viên cần thiết (requiredSpecialty):
+   - Chọn một trong các chuyên môn: 'Điện - Nước', 'Điện & Chiếu sáng', 'Thang máy & Cơ khí', 'Điều hòa & Thông gió', 'Điện tử & An ninh', 'Bảo trì tổng quát'.
+7. Lưu ý an toàn hoặc thông tin cần xác minh (safetyWarnings):
+   - Nêu ngắn gọn lưu ý an toàn khẩn cấp hoặc các điểm cần BMB kiểm tra trước khi phân công (ví dụ: nguy cơ điện giật, rò rỉ khí gas, ngập nước, cần ngắt cầu dao, hoặc nghi ngờ báo cáo giả). Nếu không có, để chuỗi rỗng.`;
 
   const genAI = new GoogleGenerativeAI(apiKey);
   const modelName = process.env.GEMINI_CLASSIFICATION_MODEL?.trim() || 'gemini-3.1-flash-lite';
@@ -253,6 +303,18 @@ Quy tắc nghiệp vụ:
             summary: {
               type: SchemaType.STRING,
               description: 'Tóm tắt ngắn gọn sự cố bằng tiếng Việt dưới 35 từ cho Ban quản lý tòa nhà, nêu điểm cần kiểm tra nếu có.',
+            },
+            reasoning: {
+              type: SchemaType.STRING,
+              description: 'Lý do phân loại danh mục và mức độ ưu tiên bằng tiếng Việt (dưới 40 từ).',
+            },
+            requiredSpecialty: {
+              type: SchemaType.STRING,
+              description: 'Chuyên môn kỹ thuật viên cần thiết phù hợp với sự cố.',
+            },
+            safetyWarnings: {
+              type: SchemaType.STRING,
+              description: 'Lưu ý an toàn hoặc thông tin cần BMB xác minh tại hiện trường. Để chuỗi rỗng nếu không có.',
             },
             discrepancyNotes: {
               type: SchemaType.STRING,
@@ -309,11 +371,34 @@ Quy tắc nghiệp vụ:
       throw new Error('Invalid Gemini response values.');
     }
 
+    const rawReasoning = typeof candidate.reasoning === 'string' && candidate.reasoning.trim().length > 0
+      ? candidate.reasoning.trim()
+      : 'Phân tích tự động dựa trên mô tả và rủi ro an toàn vận hành tòa nhà.';
+    const rawRequiredSpecialty = typeof candidate.requiredSpecialty === 'string' && candidate.requiredSpecialty.trim().length > 0
+      ? candidate.requiredSpecialty.trim()
+      : (candidate.category === IncidentCategory.PLUMBING
+        ? 'Điện - Nước'
+        : candidate.category === IncidentCategory.ELECTRICAL
+          ? 'Điện & Chiếu sáng'
+          : candidate.category === IncidentCategory.HVAC
+            ? 'Điều hòa & Thông gió'
+            : candidate.category === IncidentCategory.ELEVATOR
+              ? 'Thang máy & Cơ khí'
+              : candidate.category === IncidentCategory.ACCESS_SECURITY
+                ? 'Điện tử & An ninh'
+                : 'Bảo trì tổng quát');
+    const rawSafetyWarnings = typeof candidate.safetyWarnings === 'string' && candidate.safetyWarnings.trim().length > 0
+      ? candidate.safetyWarnings.trim()
+      : validDiscrepancyNotes || null;
+
     return {
       category: candidate.category as IncidentCategory,
       priority: candidate.priority as PriorityLevel,
       summary: finalSummary,
       discrepancyNotes: validDiscrepancyNotes,
+      reasoning: rawReasoning,
+      requiredSpecialty: rawRequiredSpecialty,
+      safetyWarnings: rawSafetyWarnings,
       latencyMs: Date.now() - startTime,
       isValidJson: true,
       isFallbackManual: false,
@@ -322,6 +407,9 @@ Quy tắc nghiệp vụ:
         category: candidate.category,
         priority: candidate.priority,
         summary: finalSummary,
+        reasoning: rawReasoning,
+        requiredSpecialty: rawRequiredSpecialty,
+        safetyWarnings: rawSafetyWarnings,
         discrepancyNotes: validDiscrepancyNotes,
         hasImages: finalHasImages,
       },

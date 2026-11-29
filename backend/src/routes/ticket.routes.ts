@@ -24,6 +24,7 @@ import { DEFAULT_BUILDING_LOCATION } from '../config/building.config';
 import {
   suggestTechniciansForTicket,
   recordTicketCoordinates,
+  DEFAULT_AREA_COORDINATES,
 } from '../services/technician_suggestion.service';
 import { buildIncidentTimeline } from '../services/incident_timeline.service';
 
@@ -49,9 +50,18 @@ export async function getBuildingLocationConfig(): Promise<{
         !isNaN(bLoc.longitude) &&
         bLoc.allowedRadiusMeters > 0
       ) {
+        const rawName = bLoc.buildingName;
+        const finalBuildingName =
+          !rawName || rawName.includes('SkyView') ? DEFAULT_BUILDING_LOCATION.buildingName : rawName;
+        const rawAddr = bLoc.buildingAddress;
+        const finalBuildingAddr =
+          !rawAddr || rawAddr.includes('SkyView') || !rawAddr.includes('Hoàng Minh Thảo')
+            ? DEFAULT_BUILDING_LOCATION.buildingAddress
+            : rawAddr;
+
         return {
-          buildingName: bLoc.buildingName || DEFAULT_BUILDING_LOCATION.buildingName,
-          buildingAddress: bLoc.buildingAddress || DEFAULT_BUILDING_LOCATION.buildingAddress,
+          buildingName: finalBuildingName,
+          buildingAddress: finalBuildingAddr,
           latitude: bLoc.latitude,
           longitude: bLoc.longitude,
           allowedRadiusMeters: bLoc.allowedRadiusMeters,
@@ -349,98 +359,254 @@ const DEFAULT_BUILDING_ASSETS: Record<
   string,
   { areaName: string; assetName: string; category: IncidentCategory; locationLabel: string; buildingBlock: string; floorNumber: string }
 > = {
+  // ============================================================================
+  // DANH MỤC 18 MÃ QR KHU VỰC CHUNG (ĐẠI HỌC DUY TÂN - 120 HOÀNG MINH THẢO - 3 TÒA E, F, G)
+  // ============================================================================
+
+  // --- TÒA E (6 MÃ) ---
+  'SANH-E-T1': {
+    areaName: 'Sảnh tầng 1 – Tòa E',
+    assetName: 'Sảnh tầng 1 – Tòa E',
+    category: IncidentCategory.OTHER,
+    locationLabel: 'Sảnh tầng 1 - Tòa E - Cơ sở 120 Hoàng Minh Thảo',
+    buildingBlock: 'Tòa E',
+    floorNumber: 'Tầng 1',
+  },
+  'THUONG-E': {
+    areaName: 'Tầng thượng – Tòa E',
+    assetName: 'Tầng thượng – Tòa E',
+    category: IncidentCategory.OTHER,
+    locationLabel: 'Tầng thượng - Tòa E - Cơ sở 120 Hoàng Minh Thảo',
+    buildingBlock: 'Tòa E',
+    floorNumber: 'Tầng thượng',
+  },
+  'CT-E-01': {
+    areaName: 'Cầu thang số 1 – Tòa E',
+    assetName: 'Cầu thang số 1 – Tòa E',
+    category: IncidentCategory.OTHER,
+    locationLabel: 'Cầu thang số 1 - Tòa E - Cơ sở 120 Hoàng Minh Thảo',
+    buildingBlock: 'Tòa E',
+    floorNumber: 'Khu vực cầu thang',
+  },
+  'CT-E-02': {
+    areaName: 'Cầu thang số 2 – Tòa E',
+    assetName: 'Cầu thang số 2 – Tòa E',
+    category: IncidentCategory.OTHER,
+    locationLabel: 'Cầu thang số 2 - Tòa E - Cơ sở 120 Hoàng Minh Thảo',
+    buildingBlock: 'Tòa E',
+    floorNumber: 'Khu vực cầu thang',
+  },
+  'CT-E-03': {
+    areaName: 'Cầu thang số 3 – Tòa E',
+    assetName: 'Cầu thang số 3 – Tòa E',
+    category: IncidentCategory.OTHER,
+    locationLabel: 'Cầu thang số 3 - Tòa E - Cơ sở 120 Hoàng Minh Thảo',
+    buildingBlock: 'Tòa E',
+    floorNumber: 'Khu vực cầu thang',
+  },
+  'CT-E-04': {
+    areaName: 'Cầu thang số 4 – Tòa E',
+    assetName: 'Cầu thang số 4 – Tòa E',
+    category: IncidentCategory.OTHER,
+    locationLabel: 'Cầu thang số 4 - Tòa E - Cơ sở 120 Hoàng Minh Thảo',
+    buildingBlock: 'Tòa E',
+    floorNumber: 'Khu vực cầu thang',
+  },
+
+  // --- TÒA F (6 MÃ) ---
+  'SANH-F-T1': {
+    areaName: 'Sảnh tầng 1 – Tòa F',
+    assetName: 'Sảnh tầng 1 – Tòa F',
+    category: IncidentCategory.OTHER,
+    locationLabel: 'Sảnh tầng 1 - Tòa F - Cơ sở 120 Hoàng Minh Thảo',
+    buildingBlock: 'Tòa F',
+    floorNumber: 'Tầng 1',
+  },
+  'THUONG-F': {
+    areaName: 'Tầng thượng – Tòa F',
+    assetName: 'Tầng thượng – Tòa F',
+    category: IncidentCategory.OTHER,
+    locationLabel: 'Tầng thượng - Tòa F - Cơ sở 120 Hoàng Minh Thảo',
+    buildingBlock: 'Tòa F',
+    floorNumber: 'Tầng thượng',
+  },
+  'CT-F-01': {
+    areaName: 'Cầu thang số 1 – Tòa F',
+    assetName: 'Cầu thang số 1 – Tòa F',
+    category: IncidentCategory.OTHER,
+    locationLabel: 'Cầu thang số 1 - Tòa F - Cơ sở 120 Hoàng Minh Thảo',
+    buildingBlock: 'Tòa F',
+    floorNumber: 'Khu vực cầu thang',
+  },
+  'CT-F-02': {
+    areaName: 'Cầu thang số 2 – Tòa F',
+    assetName: 'Cầu thang số 2 – Tòa F',
+    category: IncidentCategory.OTHER,
+    locationLabel: 'Cầu thang số 2 - Tòa F - Cơ sở 120 Hoàng Minh Thảo',
+    buildingBlock: 'Tòa F',
+    floorNumber: 'Khu vực cầu thang',
+  },
+  'CT-F-03': {
+    areaName: 'Cầu thang số 3 – Tòa F',
+    assetName: 'Cầu thang số 3 – Tòa F',
+    category: IncidentCategory.OTHER,
+    locationLabel: 'Cầu thang số 3 - Tòa F - Cơ sở 120 Hoàng Minh Thảo',
+    buildingBlock: 'Tòa F',
+    floorNumber: 'Khu vực cầu thang',
+  },
+  'CT-F-04': {
+    areaName: 'Cầu thang số 4 – Tòa F',
+    assetName: 'Cầu thang số 4 – Tòa F',
+    category: IncidentCategory.OTHER,
+    locationLabel: 'Cầu thang số 4 - Tòa F - Cơ sở 120 Hoàng Minh Thảo',
+    buildingBlock: 'Tòa F',
+    floorNumber: 'Khu vực cầu thang',
+  },
+
+  // --- TÒA G (6 MÃ) ---
+  'SANH-G-T1': {
+    areaName: 'Sảnh tầng 1 – Tòa G',
+    assetName: 'Sảnh tầng 1 – Tòa G',
+    category: IncidentCategory.OTHER,
+    locationLabel: 'Sảnh tầng 1 - Tòa G - Cơ sở 120 Hoàng Minh Thảo',
+    buildingBlock: 'Tòa G',
+    floorNumber: 'Tầng 1',
+  },
+  'THUONG-G': {
+    areaName: 'Tầng thượng – Tòa G',
+    assetName: 'Tầng thượng – Tòa G',
+    category: IncidentCategory.OTHER,
+    locationLabel: 'Tầng thượng - Tòa G - Cơ sở 120 Hoàng Minh Thảo',
+    buildingBlock: 'Tòa G',
+    floorNumber: 'Tầng thượng',
+  },
+  'CT-G-01': {
+    areaName: 'Cầu thang số 1 – Tòa G',
+    assetName: 'Cầu thang số 1 – Tòa G',
+    category: IncidentCategory.OTHER,
+    locationLabel: 'Cầu thang số 1 - Tòa G - Cơ sở 120 Hoàng Minh Thảo',
+    buildingBlock: 'Tòa G',
+    floorNumber: 'Khu vực cầu thang',
+  },
+  'CT-G-02': {
+    areaName: 'Cầu thang số 2 – Tòa G',
+    assetName: 'Cầu thang số 2 – Tòa G',
+    category: IncidentCategory.OTHER,
+    locationLabel: 'Cầu thang số 2 - Tòa G - Cơ sở 120 Hoàng Minh Thảo',
+    buildingBlock: 'Tòa G',
+    floorNumber: 'Khu vực cầu thang',
+  },
+  'CT-G-03': {
+    areaName: 'Cầu thang số 3 – Tòa G',
+    assetName: 'Cầu thang số 3 – Tòa G',
+    category: IncidentCategory.OTHER,
+    locationLabel: 'Cầu thang số 3 - Tòa G - Cơ sở 120 Hoàng Minh Thảo',
+    buildingBlock: 'Tòa G',
+    floorNumber: 'Khu vực cầu thang',
+  },
+  'CT-G-04': {
+    areaName: 'Cầu thang số 4 – Tòa G',
+    assetName: 'Cầu thang số 4 – Tòa G',
+    category: IncidentCategory.OTHER,
+    locationLabel: 'Cầu thang số 4 - Tòa G - Cơ sở 120 Hoàng Minh Thảo',
+    buildingBlock: 'Tòa G',
+    floorNumber: 'Khu vực cầu thang',
+  },
+
+  // --- CÁC MÃ DÙNG THỰC TẾ & THỬ NGHIỆM KHÁC ---
   'HL-B12': {
     areaName: 'Hành lang khu B',
     assetName: 'Hành lang khu B',
     category: IncidentCategory.ELECTRICAL,
-    locationLabel: 'Hành lang khu B - Tầng 12 - Tòa S1',
-    buildingBlock: 'Tòa S1',
-    floorNumber: 'Tầng 12',
+    locationLabel: 'Hành lang khu B - Tầng 2 - Cơ sở 120 Hoàng Minh Thảo',
+    buildingBlock: 'Cơ sở 120 Hoàng Minh Thảo',
+    floorNumber: 'Tầng 2',
   },
   'AREA-HL-B': {
     areaName: 'Hành lang khu B',
     assetName: 'Hành lang khu B',
     category: IncidentCategory.OTHER,
-    locationLabel: 'Hành lang khu B - Tầng 12 - Tòa S1',
-    buildingBlock: 'Tòa S1',
-    floorNumber: 'Tầng 12',
+    locationLabel: 'Hành lang khu B - Tầng 2 - Cơ sở 120 Hoàng Minh Thảo',
+    buildingBlock: 'Cơ sở 120 Hoàng Minh Thảo',
+    floorNumber: 'Tầng 2',
   },
   'AC-B02': {
     areaName: 'Sảnh tầng 1',
     assetName: 'Sảnh tầng 1',
     category: IncidentCategory.HVAC,
-    locationLabel: 'Sảnh tầng 1 - Tòa S1',
-    buildingBlock: 'Tòa S1',
+    locationLabel: 'Sảnh tầng 1 - Cơ sở 120 Hoàng Minh Thảo',
+    buildingBlock: 'Cơ sở 120 Hoàng Minh Thảo',
     floorNumber: 'Tầng 1',
   },
   'AREA-SANH-T1': {
     areaName: 'Sảnh tầng 1',
     assetName: 'Sảnh tầng 1',
     category: IncidentCategory.OTHER,
-    locationLabel: 'Sảnh tầng 1 - Tòa S1',
-    buildingBlock: 'Tòa S1',
+    locationLabel: 'Sảnh tầng 1 - Cơ sở 120 Hoàng Minh Thảo',
+    buildingBlock: 'Cơ sở 120 Hoàng Minh Thảo',
     floorNumber: 'Tầng 1',
   },
   'PK-B1-02': {
     areaName: 'Hầm gửi xe B1',
     assetName: 'Hầm gửi xe B1',
     category: IncidentCategory.ACCESS_SECURITY,
-    locationLabel: 'Hầm gửi xe B1 - Tòa S1',
-    buildingBlock: 'Tòa S1',
+    locationLabel: 'Hầm gửi xe B1 - Cơ sở 120 Hoàng Minh Thảo',
+    buildingBlock: 'Cơ sở 120 Hoàng Minh Thảo',
     floorNumber: 'Hầm B1',
   },
   'AREA-HAM-B1': {
     areaName: 'Hầm gửi xe B1',
     assetName: 'Hầm gửi xe B1',
     category: IncidentCategory.OTHER,
-    locationLabel: 'Hầm gửi xe B1 - Tòa S1',
-    buildingBlock: 'Tòa S1',
+    locationLabel: 'Hầm gửi xe B1 - Cơ sở 120 Hoàng Minh Thảo',
+    buildingBlock: 'Cơ sở 120 Hoàng Minh Thảo',
     floorNumber: 'Hầm B1',
   },
   'ELV-02': {
     areaName: 'Khu vực Thang máy Tầng 1',
     assetName: 'Khu vực Thang máy Tầng 1',
     category: IncidentCategory.ELEVATOR,
-    locationLabel: 'Sảnh thang máy Tầng 1 - Tòa S1',
-    buildingBlock: 'Tòa S1',
+    locationLabel: 'Sảnh thang máy Tầng 1 - Cơ sở 120 Hoàng Minh Thảo',
+    buildingBlock: 'Cơ sở 120 Hoàng Minh Thảo',
     floorNumber: 'Tầng 1',
   },
   'WP-1204': {
-    areaName: 'Căn hộ A-1204',
-    assetName: 'Căn hộ A-1204',
+    areaName: 'Căn hộ E-204',
+    assetName: 'Căn hộ E-204',
     category: IncidentCategory.PLUMBING,
-    locationLabel: 'Căn hộ A-1204 - Tầng 12 - Tòa S1',
-    buildingBlock: 'Tòa S1',
-    floorNumber: 'Tầng 12',
+    locationLabel: 'Căn hộ E-204 - Tầng 2 - Tòa E',
+    buildingBlock: 'Tòa E',
+    floorNumber: 'Tầng 2',
   },
   'AREA-CH-A1204': {
-    areaName: 'Căn hộ A-1204',
-    assetName: 'Căn hộ A-1204',
+    areaName: 'Căn hộ E-204',
+    assetName: 'Căn hộ E-204',
     category: IncidentCategory.OTHER,
-    locationLabel: 'Căn hộ A-1204 - Tầng 12 - Tòa S1',
-    buildingBlock: 'Tòa S1',
-    floorNumber: 'Tầng 12',
+    locationLabel: 'Căn hộ E-204 - Tầng 2 - Tòa E',
+    buildingBlock: 'Tòa E',
+    floorNumber: 'Tầng 2',
   },
 };
 
 // ============================================================================
-async function findActiveArea(qrCode: string) {
-  const def = DEFAULT_BUILDING_ASSETS[qrCode];
-  if (!def) return prisma.buildingArea.findFirst({ where: { qrCode, isActive: true } });
-
-  const area = await prisma.buildingArea.upsert({
-    where: { qrCode },
-    update: {},
-    create: {
-      qrCode,
-      areaName: def.areaName,
-      category: def.category,
-      locationLabel: def.locationLabel,
-      buildingBlock: def.buildingBlock,
-      floor: def.floorNumber,
-    },
-  });
-  return area.isActive ? area : null;
+// Tra cứu khu vực dùng chung từ Database (READ-ONLY 100%, tuyệt đối không tự ý upsert hoặc bật isActive)
+// ============================================================================
+async function findActiveArea(qrCode: string): Promise<any | null> {
+  const cleanCode = qrCode.trim().toUpperCase();
+  try {
+    const area = await prisma.buildingArea.findUnique({
+      where: { qrCode: cleanCode },
+    });
+    if (area) {
+      return area;
+    }
+    return await prisma.buildingArea.findFirst({
+      where: { qrCode: { equals: cleanCode, mode: 'insensitive' } },
+    });
+  } catch (err) {
+    console.warn('[BUILDING_AREA_READ_WARN]', err);
+    return null;
+  }
 }
 
 export interface GuestVerificationRecord {
@@ -520,6 +686,8 @@ async function resolveUniversalResiFixQr(rawInput: string): Promise<{
   valid: boolean;
   qrType?: 'COMMON_AREA' | 'APARTMENT';
   cleanQr: string;
+  code?: string;
+  message?: string;
   area?: any;
   apartment?: {
     id: string;
@@ -528,21 +696,52 @@ async function resolveUniversalResiFixQr(rawInput: string): Promise<{
     floorNumber: number;
     roomQrCode: string;
   };
+  isCatalogPreview?: boolean;
 }> {
   const cleanQr = parseRawQrInput(rawInput);
   if (!cleanQr || cleanQr.length > 128) {
-    return { valid: false, cleanQr };
+    return { valid: false, cleanQr, code: 'INVALID_FORMAT' };
   }
 
-  // 1. Kiểm tra trong Khu vực dùng chung (BuildingArea)
+  // 1. Kiểm tra trong Khu vực dùng chung (BuildingArea trong Database)
   if (!cleanQr.startsWith('ROOM:')) {
     const area = await findActiveArea(cleanQr);
-    if (area && area.isActive) {
+    if (area) {
+      if (area.isActive === false) {
+        return {
+          valid: false,
+          cleanQr,
+          code: 'AREA_INACTIVE',
+          message: `Khu vực [${area.areaName}] (${area.qrCode}) hiện đang bị tạm khóa hoặc bảo trì.`,
+        };
+      }
       return {
         valid: true,
         qrType: 'COMMON_AREA',
         cleanQr: area.qrCode,
         area,
+      };
+    }
+
+    // Nếu chưa có trong DB nhưng thuộc danh mục chuẩn DEFAULT_BUILDING_ASSETS:
+    const def = DEFAULT_BUILDING_ASSETS[cleanQr];
+    if (def) {
+      return {
+        valid: true,
+        qrType: 'COMMON_AREA',
+        cleanQr,
+        isCatalogPreview: true,
+        area: {
+          id: null,
+          qrCode: cleanQr,
+          areaName: def.areaName,
+          category: def.category,
+          locationLabel: def.locationLabel,
+          buildingBlock: def.buildingBlock,
+          floor: def.floorNumber,
+          isActive: true,
+          isPendingDbRegistration: true,
+        },
       };
     }
   }
@@ -643,9 +842,13 @@ router.get('/anonymous/qr/:qrCode', async (req: AuthRequest, res: Response): Pro
     const resolved = await resolveUniversalResiFixQr(rawParam);
 
     if (!resolved.valid) {
-      res.status(404).json({
+      const statusCode = resolved.code === 'AREA_INACTIVE' ? 403 : 404;
+      res.status(statusCode).json({
         success: false,
-        message: `Mã QR [${resolved.cleanQr || rawParam}] không hợp lệ hoặc không thuộc hệ thống ResiFix. Vui lòng quét đúng mã QR khu vực hoặc căn hộ do tòa nhà phát hành.`,
+        code: resolved.code || 'QR_NOT_FOUND',
+        message:
+          resolved.message ||
+          `Mã QR [${resolved.cleanQr || rawParam}] không hợp lệ hoặc không thuộc hệ thống ResiFix. Vui lòng quét đúng mã QR khu vực hoặc căn hộ do tòa nhà phát hành.`,
       });
       return;
     }
@@ -707,6 +910,106 @@ router.get('/anonymous/qr/:qrCode', async (req: AuthRequest, res: Response): Pro
   } catch (error: any) {
     console.error('Lỗi khi tra cứu mã QR ẩn danh:', error?.message || error);
     res.status(500).json({ success: false, message: 'Lỗi máy chủ khi tra cứu mã QR khu vực.' });
+  }
+});
+
+// ============================================================================
+// 0.15. POST /api/tickets/anonymous/verify-location - Xác minh GPS khách vãng lai (Không trả tọa độ thô)
+// ============================================================================
+router.post('/anonymous/verify-location', async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const { qrCode, latitude, longitude, accuracy, timestamp } = body;
+
+    if (!qrCode || typeof qrCode !== 'string') {
+      res.status(400).json({ success: false, code: 'QR_REQUIRED', message: 'Mã QR là bắt buộc.' });
+      return;
+    }
+
+    if (typeof latitude !== 'number' || typeof longitude !== 'number' || isNaN(latitude) || isNaN(longitude)) {
+      res.status(400).json({
+        success: false,
+        code: 'GPS_REQUIRED',
+        message: 'Chưa thể xác minh vị trí. Vui lòng bật định vị và cấp quyền truy cập vị trí.',
+      });
+      return;
+    }
+
+    const accuracyNum = typeof accuracy === 'number' && !isNaN(accuracy) ? Math.round(accuracy) : null;
+    if (accuracyNum === null || accuracyNum > 50) {
+      res.status(200).json({
+        success: true,
+        valid: false,
+        code: 'GPS_ACCURACY_POOR',
+        accuracy: accuracyNum ?? 999,
+        message: 'Tín hiệu GPS chưa đủ chính xác. Vui lòng thử lại ở khu vực thoáng hơn.',
+      });
+      return;
+    }
+
+    if (typeof timestamp === 'number' && Date.now() - timestamp > 5 * 60 * 1000) {
+      res.status(200).json({
+        success: true,
+        valid: false,
+        code: 'GPS_STALE',
+        accuracy: accuracyNum,
+        message: 'Dữ liệu GPS đã quá cũ. Vui lòng thử định vị lại.',
+      });
+      return;
+    }
+
+    const resolved = await resolveUniversalResiFixQr(qrCode);
+    if (!resolved.valid) {
+      res.status(404).json({ success: false, code: 'QR_INVALID', message: 'Mã QR không hợp lệ.' });
+      return;
+    }
+
+    // Tọa độ tham chiếu chuẩn của QR hoặc tòa nhà
+    const cleanQr = (resolved.cleanQr || qrCode).toUpperCase();
+    const areaCoords = DEFAULT_AREA_COORDINATES[cleanQr] || (resolved.area ? DEFAULT_AREA_COORDINATES[resolved.area.qrCode] : null);
+    const buildingConfig = await getBuildingLocationConfig();
+
+    const targetLat = areaCoords?.latitude ?? buildingConfig.latitude;
+    const targetLon = areaCoords?.longitude ?? buildingConfig.longitude;
+
+    if (targetLat == null || targetLon == null || !buildingConfig.hasBoundaryConfig) {
+      res.status(200).json({
+        success: true,
+        valid: false,
+        code: 'NO_BOUNDARY_CONFIG',
+        accuracy: accuracyNum,
+        message: 'Không thể xác minh khu vực của mã QR này.',
+      });
+      return;
+    }
+
+    const distMeters = Math.round(calculateDistanceMeters(latitude, longitude, targetLat, targetLon));
+    const allowedGuestRadius = 200; // Bán kính chuẩn 200m cho khách vãng lai tại cơ sở 120 Hoàng Minh Thảo
+
+    if (distMeters > allowedGuestRadius) {
+      res.status(200).json({
+        success: true,
+        valid: false,
+        code: 'OUT_OF_BOUNDS',
+        accuracy: accuracyNum,
+        distanceMeters: distMeters,
+        allowedRadiusMeters: allowedGuestRadius,
+        message: `Bạn đang cách khu vực cho phép ${distMeters}m. Chỉ có thể gửi báo cáo trong phạm vi 200m.`,
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      valid: true,
+      code: 'LOCATION_VALID',
+      accuracy: accuracyNum,
+      distanceMeters: distMeters,
+      allowedRadiusMeters: allowedGuestRadius,
+      message: 'Bạn đang ở trong khu vực cho phép.',
+    });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: 'Lỗi xác minh vị trí.' });
   }
 });
 
@@ -828,35 +1131,81 @@ router.post('/anonymous', async (req: AuthRequest, res: Response): Promise<void>
       return;
     }
 
-    // Backend tự tra cứu và xác thực ranh giới địa lý tòa nhà (không tin giá trị client tự khai)
+    // Backend tự tra cứu và xác thực ranh giới địa lý tòa nhà / khu vực (không tin giá trị client tự khai)
+    const cleanQr = (resolved.cleanQr || qrCode).toUpperCase();
+    const areaCoords = DEFAULT_AREA_COORDINATES[cleanQr] || (resolved.area ? DEFAULT_AREA_COORDINATES[resolved.area.qrCode] : null);
     const buildingConfig = await getBuildingLocationConfig();
-    const verification = evaluateAnonymousLocation(locationCoords, buildingConfig);
-    const distMeters =
-      buildingConfig.hasBoundaryConfig && buildingConfig.latitude != null && buildingConfig.longitude != null
-        ? Math.round(
-            calculateDistanceMeters(
-              locationCoords.latitude,
-              locationCoords.longitude,
-              buildingConfig.latitude,
-              buildingConfig.longitude
-            )
-          )
-        : null;
+
+    const targetLat = areaCoords?.latitude ?? buildingConfig.latitude;
+    const targetLon = areaCoords?.longitude ?? buildingConfig.longitude;
+
+    if (targetLat == null || targetLon == null || !buildingConfig.hasBoundaryConfig) {
+      res.status(400).json({
+        success: false,
+        code: 'NO_BOUNDARY_CONFIG',
+        message: 'Không thể xác minh khu vực của mã QR này.',
+      });
+      return;
+    }
+
     const accuracyMeters =
       typeof locationCoords.accuracy === 'number' && !isNaN(locationCoords.accuracy)
         ? Math.round(locationCoords.accuracy)
         : null;
 
-    const anomalyFlags: string[] = [];
-    if (accuracyMeters !== null && accuracyMeters > 100) {
-      anomalyFlags.push(`Sai số GPS cao (±${accuracyMeters}m)`);
+    if (accuracyMeters === null || accuracyMeters > 50) {
+      res.status(400).json({
+        success: false,
+        code: 'GPS_ACCURACY_POOR',
+        message:
+          accuracyMeters !== null
+            ? `Tín hiệu GPS chưa đủ chính xác (sai số ±${accuracyMeters}m vượt ngưỡng 50m). Vui lòng thử lại ở khu vực thoáng hơn.`
+            : 'Thiếu thông số độ chính xác của GPS. Vui lòng thử định vị lại.',
+      });
+      return;
     }
+
     if (
-      distMeters !== null &&
-      buildingConfig.allowedRadiusMeters != null &&
-      distMeters > buildingConfig.allowedRadiusMeters
+      typeof locationCoords.timestamp === 'number' &&
+      !isNaN(locationCoords.timestamp) &&
+      Date.now() - locationCoords.timestamp > 5 * 60 * 1000
     ) {
-      anomalyFlags.push(`Vị trí cách tòa nhà ~${distMeters}m (vượt bán kính ${buildingConfig.allowedRadiusMeters}m)`);
+      res.status(400).json({
+        success: false,
+        code: 'GPS_STALE',
+        message: 'Dữ liệu GPS đã quá cũ. Vui lòng thử định vị lại.',
+      });
+      return;
+    }
+
+    const distMeters = Math.round(
+      calculateDistanceMeters(
+        locationCoords.latitude,
+        locationCoords.longitude,
+        targetLat,
+        targetLon
+      )
+    );
+    const allowedGuestRadius = 200; // Bán kính chuẩn 200m cho khách vãng lai tại cơ sở 120 Hoàng Minh Thảo
+
+    if (distMeters > allowedGuestRadius) {
+      res.status(400).json({
+        success: false,
+        code: 'GEOFENCE_VIOLATION',
+        message: `Bạn đang ở ngoài phạm vi cho phép (cách ${distMeters}m > 200m). Chỉ có thể gửi báo cáo trong bán kính 200m quanh khu vực cho phép.`,
+      });
+      return;
+    }
+
+    const verification: LocationVerificationResult = {
+      status: 'VERIFIED',
+      label: 'Đã xác minh vị trí',
+      reason: `Thiết bị nằm trong phạm vi cơ sở 120 Hoàng Minh Thảo (bán kính cho phép ${allowedGuestRadius}m, sai số ±${accuracyMeters || 10}m).`,
+    };
+
+    const anomalyFlags: string[] = [];
+    if (accuracyMeters !== null && accuracyMeters > 50) {
+      anomalyFlags.push(`Sai số GPS cao (±${accuracyMeters}m)`);
     }
 
     const cleanDesc = description.trim();
@@ -882,6 +1231,34 @@ router.post('/anonymous', async (req: AuthRequest, res: Response): Promise<void>
     let ticketCode = createTicketCode();
     let newTicket;
 
+    // Bắt buộc xác thực quan hệ cơ sở dữ liệu: Không bỏ areaId = null để né Foreign Key
+    let targetAreaId: string | null = null;
+    if (!isAptQr) {
+      const dbArea = await prisma.buildingArea.findUnique({
+        where: { qrCode: targetQrCode },
+      });
+
+      if (!dbArea) {
+        res.status(400).json({
+          success: false,
+          code: 'AREA_NOT_REGISTERED',
+          message: `Khu vực sự cố [${targetQrCode}] chưa được phê duyệt/đăng ký trong cơ sở dữ liệu tòa nhà. Không thể tạo phiếu sự cố. Vui lòng liên hệ BMB phê duyệt đăng ký khu vực.`,
+        });
+        return;
+      }
+
+      if (dbArea.isActive === false) {
+        res.status(400).json({
+          success: false,
+          code: 'AREA_INACTIVE',
+          message: `Khu vực [${dbArea.areaName}] (${targetQrCode}) hiện đang bị tạm khóa hoặc bảo trì. Không thể tiếp nhận báo cáo sự cố mới.`,
+        });
+        return;
+      }
+
+      targetAreaId = dbArea.id;
+    }
+
     for (let attempt = 0; attempt < 5; attempt += 1) {
       try {
         newTicket = await prisma.incidentTicket.create({
@@ -891,7 +1268,7 @@ router.post('/anonymous', async (req: AuthRequest, res: Response): Promise<void>
             description: cleanDesc,
             isVoiceInput: isVoiceInput === true,
             locationNote: finalLocation,
-            areaId: !isAptQr && resolved.area ? resolved.area.id : null,
+            areaId: targetAreaId,
             isQrScannedByRes: true,
             isAnonymous: true,
             locationVerificationStatus: verification.status,
@@ -1327,9 +1704,51 @@ router.get(
       const area = await findActiveArea(qrCode);
 
       if (!area) {
+        // Kiểm tra xem có trong DEFAULT_BUILDING_ASSETS để preview không
+        const def = DEFAULT_BUILDING_ASSETS[qrCode];
+        if (def) {
+          res.status(200).json({
+            success: true,
+            message: `Đã nhận diện từ mã QR: ${def.areaName}`,
+            area: {
+              id: null,
+              qrCode,
+              areaName: def.areaName,
+              category: def.category,
+              locationLabel: def.locationLabel,
+              buildingBlock: def.buildingBlock,
+              floor: def.floorNumber,
+              isActive: true,
+              isPendingDbRegistration: true,
+            },
+            asset: {
+              id: null,
+              qrCode,
+              assetName: def.areaName,
+              areaName: def.areaName,
+              category: def.category,
+              locationLabel: def.locationLabel,
+              buildingBlock: def.buildingBlock,
+              floor: def.floorNumber,
+              isActive: true,
+            },
+          });
+          return;
+        }
+
         res.status(404).json({
           success: false,
+          code: 'QR_NOT_FOUND',
           message: `Không tìm thấy phòng hoặc khu vực nào khớp với mã QR [${qrCode}]. Vui lòng nhập vị trí thủ công!`,
+        });
+        return;
+      }
+
+      if (area.isActive === false) {
+        res.status(403).json({
+          success: false,
+          code: 'AREA_INACTIVE',
+          message: `Khu vực [${area.areaName}] (${qrCode}) hiện đang bị tạm khóa hoặc bảo trì.`,
         });
         return;
       }
@@ -1996,11 +2415,26 @@ router.post(
           roomApartmentCode = roomCode;
         } else {
           // 2. Tra cứu trong BuildingArea (khu vực chung)
-          area = await findActiveArea(cleanQr);
-          if (!area) {
-            res.status(404).json({ success: false, message: 'Không tìm thấy phòng hoặc khu vực đang hoạt động với mã QR này.' });
+          const dbArea = await prisma.buildingArea.findUnique({
+            where: { qrCode: cleanQr },
+          });
+          if (!dbArea) {
+            res.status(400).json({
+              success: false,
+              code: 'AREA_NOT_REGISTERED',
+              message: `Khu vực [${cleanQr}] chưa được đăng ký trong cơ sở dữ liệu tòa nhà. Vui lòng liên hệ BMB để kích hoạt khu vực này.`,
+            });
             return;
           }
+          if (dbArea.isActive === false) {
+            res.status(403).json({
+              success: false,
+              code: 'AREA_INACTIVE',
+              message: `Khu vực [${dbArea.areaName}] (${cleanQr}) hiện đang bị tạm khóa hoặc bảo trì. Không thể gửi báo cáo sự cố.`,
+            });
+            return;
+          }
+          area = dbArea;
         }
       }
 
@@ -2050,7 +2484,7 @@ router.post(
               description: cleanDesc,
               isVoiceInput: isVoiceInput === true,
               locationNote: finalLocation,
-              areaId: area?.id || null,
+              areaId: area ? area.id : null,
               isQrScannedByRes: Boolean(area || isRoomTicket),
               aiStatus: AI_STATUS.ANALYZING,
               aiSummary: 'Đang phân tích hình ảnh và mô tả bằng AI...',
@@ -2194,7 +2628,24 @@ const handleApproveAssignTicket = async (req: AuthRequest, res: Response): Promi
       return;
     }
     if (ticket.status !== TicketStatus.PENDING) {
-      res.status(409).json({ success: false, message: 'Sự cố đã được xử lý hoặc phân công trước đó.' });
+      const fullAssignedTicket = await prisma.incidentTicket.findUnique({
+        where: { id: ticketId },
+        select: {
+          ...INCIDENT_TICKET_BASE_SELECT,
+          assignedTech: { select: { fullName: true, specialtyLabel: true } },
+          media: true,
+          statusLogs: {
+            include: { changedBy: { select: { fullName: true } } },
+            orderBy: { createdAt: 'asc' },
+          },
+        },
+      });
+      res.status(409).json({
+        success: false,
+        code: 'ALREADY_ASSIGNED',
+        message: 'Sự cố đã được xử lý hoặc phân công trước đó.',
+        ticket: fullAssignedTicket || ticket,
+      });
       return;
     }
     if (ticket.isAnonymous) {
@@ -2564,8 +3015,228 @@ router.patch(
 );
 
 // ============================================================================
+// HÀM TRA CỨU TỌA ĐỘ THAM CHIẾU CHO TICKET (ĐỐI CHIẾU GPS KTV ĐẾN HIỆN TRƯỜNG)
+// ============================================================================
+export async function resolveTicketTargetCoords(ticket: {
+  locationNote?: string | null;
+  areaId?: string | null;
+  apartmentId?: string | null;
+  area?: { qrCode?: string | null; buildingBlock?: string | null; locationLabel?: string | null; areaName?: string | null } | null;
+  apartment?: { apartmentCode?: string | null; buildingBlock?: string | null } | null;
+}): Promise<{
+  valid: boolean;
+  latitude?: number;
+  longitude?: number;
+  allowedRadiusMeters: number;
+  locationName: string;
+  code?: string;
+  message?: string;
+}> {
+  const buildingConfig = await getBuildingLocationConfig();
+  const allowedRadius = 200; // Chuẩn bán kính 200 mét tại cơ sở 120 Hoàng Minh Thảo
+
+  // 1. Nếu ticket có area và qrCode
+  if (ticket.area?.qrCode) {
+    const cleanQr = ticket.area.qrCode.trim().toUpperCase();
+    const areaCoords = DEFAULT_AREA_COORDINATES[cleanQr];
+    if (areaCoords) {
+      return {
+        valid: true,
+        latitude: areaCoords.latitude,
+        longitude: areaCoords.longitude,
+        allowedRadiusMeters: allowedRadius,
+        locationName: ticket.area.locationLabel || ticket.area.areaName || cleanQr,
+      };
+    }
+  }
+
+  // 2. Tra cứu trong locationNote xem có mã QR đã biết (ELV-02, AC-B02, HL-B12, PK-B1-02, WP-1204, v.v.)
+  if (ticket.locationNote) {
+    const noteUpper = ticket.locationNote.toUpperCase();
+    for (const [code, coords] of Object.entries(DEFAULT_AREA_COORDINATES)) {
+      if (noteUpper.includes(code)) {
+        return {
+          valid: true,
+          latitude: coords.latitude,
+          longitude: coords.longitude,
+          allowedRadiusMeters: allowedRadius,
+          locationName: ticket.locationNote,
+        };
+      }
+    }
+  }
+
+  // 3. Nếu là Căn hộ thuộc cơ sở 120 Hoàng Minh Thảo (khối E, F, G)
+  if (
+    ticket.apartment?.apartmentCode ||
+    (ticket.locationNote && /(?:căn hộ|phòng)\s*[EFG]\d+/i.test(ticket.locationNote))
+  ) {
+    if (buildingConfig.hasBoundaryConfig && buildingConfig.latitude != null && buildingConfig.longitude != null) {
+      return {
+        valid: true,
+        latitude: buildingConfig.latitude,
+        longitude: buildingConfig.longitude,
+        allowedRadiusMeters: allowedRadius,
+        locationName: buildingConfig.buildingAddress || buildingConfig.buildingName,
+      };
+    }
+  }
+
+  // 4. Nếu là khu vực chung thuộc cơ sở 120 Hoàng Minh Thảo (hoặc map tương thích Tòa S1 mẫu của cơ sở)
+  if (
+    ticket.locationNote &&
+    (ticket.locationNote.includes('120 Hoàng Minh Thảo') ||
+      ticket.locationNote.includes('Duy Tân') ||
+      ticket.locationNote.includes('Tòa S1') ||
+      ticket.area?.buildingBlock?.includes('Tòa S1') ||
+      ticket.area?.buildingBlock?.includes('120 Hoàng Minh Thảo') ||
+      ticket.area?.buildingBlock?.includes('Duy Tân'))
+  ) {
+    if (buildingConfig.hasBoundaryConfig && buildingConfig.latitude != null && buildingConfig.longitude != null) {
+      return {
+        valid: true,
+        latitude: buildingConfig.latitude,
+        longitude: buildingConfig.longitude,
+        allowedRadiusMeters: allowedRadius,
+        locationName: buildingConfig.buildingAddress || buildingConfig.buildingName,
+      };
+    }
+  }
+
+  // 5. Nếu sự cố ở cơ sở/khu vực khác chưa cấu hình hoặc không có tọa độ tin cậy
+  return {
+    valid: false,
+    allowedRadiusMeters: allowedRadius,
+    locationName: ticket.locationNote || 'Chưa xác định',
+    code: 'NO_BOUNDARY_CONFIG',
+    message: 'Chưa thể xác minh vị trí của sự cố này.',
+  };
+}
+
+// ============================================================================
+// 6a-0. POST /api/tickets/:id/verify-arrival-location - KTV xác minh GPS trước khi chụp ảnh hiện trường
+// ============================================================================
+router.post(
+  '/:id/verify-arrival-location',
+  authenticateJWT,
+  authorizeRoles(Role.TECHNICIAN),
+  async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+      const ticketId = getParamAsString(req.params.id);
+      const body = req.body && typeof req.body === 'object' ? req.body : {};
+      const { latitude, longitude, accuracy, timestamp } = body;
+
+      if (
+        typeof latitude !== 'number' ||
+        typeof longitude !== 'number' ||
+        isNaN(latitude) ||
+        isNaN(longitude)
+      ) {
+        res.status(400).json({
+          success: false,
+          valid: false,
+          code: 'GPS_REQUIRED',
+          message: 'Bạn cần bật định vị để xác nhận đã đến hiện trường.',
+        });
+        return;
+      }
+
+      const accuracyNum = typeof accuracy === 'number' && !isNaN(accuracy) ? Math.round(accuracy) : null;
+      if (accuracyNum !== null && accuracyNum > 50) {
+        res.status(200).json({
+          success: true,
+          valid: false,
+          code: 'GPS_ACCURACY_POOR',
+          accuracy: accuracyNum,
+          message: 'Vị trí hiện tại chưa đủ chính xác. Vui lòng thử định vị lại.',
+        });
+        return;
+      }
+
+      if (typeof timestamp === 'number' && Date.now() - timestamp > 5 * 60 * 1000) {
+        res.status(200).json({
+          success: true,
+          valid: false,
+          code: 'GPS_TIMESTAMP_EXPIRED',
+          message: 'Tọa độ định vị đã hết hạn. Vui lòng thử định vị lại.',
+        });
+        return;
+      }
+
+      const ticket = await prisma.incidentTicket.findUnique({
+        where: { id: ticketId },
+        select: {
+          id: true,
+          ticketCode: true,
+          title: true,
+          locationNote: true,
+          assignedTechId: true,
+          status: true,
+          areaId: true,
+          apartmentId: true,
+          area: {
+            select: { id: true, qrCode: true, areaName: true, buildingBlock: true, locationLabel: true },
+          },
+          apartment: {
+            select: { id: true, apartmentCode: true, buildingBlock: true },
+          },
+        },
+      });
+
+      if (!ticket) {
+        res.status(404).json({ success: false, message: 'Không tìm thấy sự cố.' });
+        return;
+      }
+      if (ticket.assignedTechId !== req.user!.userId) {
+        res.status(403).json({ success: false, message: 'Bạn không được phân công xử lý sự cố này!' });
+        return;
+      }
+
+      const targetCoords = await resolveTicketTargetCoords(ticket);
+      if (!targetCoords.valid || targetCoords.latitude == null || targetCoords.longitude == null) {
+        res.status(200).json({
+          success: true,
+          valid: false,
+          code: 'NO_BOUNDARY_CONFIG',
+          message: 'Chưa thể xác minh vị trí của sự cố này.',
+        });
+        return;
+      }
+
+      const distMeters = Math.round(
+        calculateDistanceMeters(latitude, longitude, targetCoords.latitude, targetCoords.longitude)
+      );
+
+      if (distMeters > targetCoords.allowedRadiusMeters) {
+        res.status(200).json({
+          success: true,
+          valid: false,
+          code: 'OUT_OF_BOUNDS',
+          distanceMeters: distMeters,
+          allowedRadiusMeters: targetCoords.allowedRadiusMeters,
+          message: 'Bạn chưa ở trong phạm vi xác nhận hiện trường. Vui lòng di chuyển đến đúng khu vực sự cố.',
+        });
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        valid: true,
+        code: 'LOCATION_VALID',
+        distanceMeters: distMeters,
+        allowedRadiusMeters: targetCoords.allowedRadiusMeters,
+        message: 'Vị trí hợp lệ tại hiện trường. Bạn có thể chụp ảnh để xác nhận đã đến.',
+      });
+    } catch (error) {
+      console.error('Lỗi khi xác minh vị trí đến hiện trường:', error);
+      res.status(500).json({ success: false, message: 'Lỗi máy chủ khi xác minh vị trí hiện trường.' });
+    }
+  }
+);
+
+// ============================================================================
 // 6a. PATCH /api/tickets/:id/arrive - KTV bấm "Tôi đã đến" tại hiện trường (Bước 2 -> Bước 3)
-// Xác nhận GPS + ảnh chụp Camera tại hiện trường và lưu thời điểm đến thực tế (tính phản hồi 15 phút)
+// BẮT BUỘC: GPS hợp lệ (bán kính 200m, accuracy <= 50m) + ảnh chụp Camera tại hiện trường
 // ============================================================================
 router.patch(
   '/:id/arrive',
@@ -2585,6 +3256,48 @@ router.patch(
         return;
       }
 
+      // Bắt buộc GPS hợp lệ từ thiết bị
+      if (
+        !locationCoords ||
+        typeof locationCoords.latitude !== 'number' ||
+        typeof locationCoords.longitude !== 'number' ||
+        isNaN(locationCoords.latitude) ||
+        isNaN(locationCoords.longitude)
+      ) {
+        res.status(400).json({
+          success: false,
+          code: 'GPS_REQUIRED',
+          message: 'Bạn cần bật định vị để xác nhận đã đến hiện trường.',
+        });
+        return;
+      }
+
+      const accuracyNum =
+        typeof locationCoords.accuracy === 'number' && !isNaN(locationCoords.accuracy)
+          ? Math.round(locationCoords.accuracy)
+          : null;
+
+      if (accuracyNum !== null && accuracyNum > 50) {
+        res.status(400).json({
+          success: false,
+          code: 'GPS_ACCURACY_POOR',
+          message: 'Vị trí hiện tại chưa đủ chính xác. Vui lòng thử định vị lại.',
+        });
+        return;
+      }
+
+      if (
+        typeof locationCoords.timestamp === 'number' &&
+        Date.now() - locationCoords.timestamp > 5 * 60 * 1000
+      ) {
+        res.status(400).json({
+          success: false,
+          code: 'GPS_TIMESTAMP_EXPIRED',
+          message: 'Tọa độ định vị đã hết hạn. Vui lòng thử định vị lại.',
+        });
+        return;
+      }
+
       const ticket = await prisma.incidentTicket.findUnique({
         where: { id: ticketId },
         select: {
@@ -2597,6 +3310,14 @@ router.patch(
           status: true,
           bmbApprovedAt: true,
           acknowledgedAt: true,
+          areaId: true,
+          apartmentId: true,
+          area: {
+            select: { id: true, qrCode: true, areaName: true, buildingBlock: true, locationLabel: true },
+          },
+          apartment: {
+            select: { id: true, apartmentCode: true, buildingBlock: true },
+          },
           statusLogs: {
             select: { id: true, title: true, note: true, createdAt: true },
             orderBy: { createdAt: 'asc' },
@@ -2617,22 +3338,42 @@ router.patch(
         return;
       }
 
+      // Backend đối chiếu Geofence với vị trí thực tế của sự cố
+      const targetCoords = await resolveTicketTargetCoords(ticket);
+      if (!targetCoords.valid || targetCoords.latitude == null || targetCoords.longitude == null) {
+        res.status(400).json({
+          success: false,
+          code: 'NO_BOUNDARY_CONFIG',
+          message: 'Chưa thể xác minh vị trí của sự cố này.',
+        });
+        return;
+      }
+
+      const distMeters = Math.round(
+        calculateDistanceMeters(
+          locationCoords.latitude,
+          locationCoords.longitude,
+          targetCoords.latitude,
+          targetCoords.longitude
+        )
+      );
+
+      if (distMeters > targetCoords.allowedRadiusMeters) {
+        res.status(400).json({
+          success: false,
+          code: 'OUT_OF_BOUNDS',
+          message: 'Bạn chưa ở trong phạm vi xác nhận hiện trường. Vui lòng di chuyển đến đúng khu vực sự cố.',
+        });
+        return;
+      }
+
       const alreadyArrived = Array.isArray(ticket.statusLogs) && ticket.statusLogs.some(
         (l) => String(l.title || '').includes('đến hiện trường') || String(l.note || '').includes('[ĐẾN HIỆN TRƯỜNG]')
       );
 
       const arrivalTime = new Date();
-      let gpsSummary = '';
-      if (
-        locationCoords &&
-        typeof locationCoords.latitude === 'number' &&
-        typeof locationCoords.longitude === 'number' &&
-        !isNaN(locationCoords.latitude) &&
-        !isNaN(locationCoords.longitude)
-      ) {
-        const accText = typeof locationCoords.accuracy === 'number' ? `, ±${Math.round(locationCoords.accuracy)}m` : '';
-        gpsSummary = ` (GPS: ${locationCoords.latitude.toFixed(5)}, ${locationCoords.longitude.toFixed(5)}${accText})`;
-      }
+      const accText = accuracyNum !== null ? `, ±${accuracyNum}m` : '';
+      const gpsSummary = ` (GPS: Đã xác minh tại hiện trường${accText})`;
 
       const assignedTimeMs = ticket.bmbApprovedAt ? new Date(ticket.bmbApprovedAt).getTime() : null;
       let responseText = '';
