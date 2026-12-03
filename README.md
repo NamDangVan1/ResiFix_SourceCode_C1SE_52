@@ -1,19 +1,77 @@
-# ResiFix - Danh mục Mã QR Khu vực / Vị trí Tòa nhà (C1SE.52)
+1. Tòa E – 6 mã QR
 
-Hệ thống quét mã QR tự động nhận diện **Khu vực / Vị trí** (Location Note) trong tòa nhà để cư dân báo cáo sự cố nhanh chóng mà không bị gán cứng vào thiết bị cụ thể:
+1. Sảnh tầng 1 – Tòa E (SANH-E-T1)
 
-### 1. Hành lang khu B - Tầng 12 (HL-B12):
-👉 https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=HL-B12
+👉 https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=SANH-E-T1
 
-### 2. Sảnh tầng 1 - Tòa S1 (AC-B02):
-👉 https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=AC-B02
+2. Tầng thượng – Tòa E (THUONG-E)
 
-### 3. Hầm gửi xe B1 (PK-B1-02):
-👉 https://api.qrserver.com/v1/crea
-te-qr-code/?size=300x300&data=PK-B1-02
+👉 https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=THUONG-E
 
-### 4. Khu vực Thang máy - Sảnh Tầng 1 (ELV-02):
-👉 https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=ELV-02
+3. Cầu thang số 1 – Tòa E (CT-E-01)
 
-### 5. Căn hộ A-1204 - Tầng 12 (WP-1204):
-👉 https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=WP-1204
+👉 https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=CT-E-01
+
+4. Cầu thang số 2 – Tòa E (CT-E-02)
+
+👉 https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=CT-E-02
+
+5. Cầu thang số 3 – Tòa E (CT-E-03)
+
+👉 https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=CT-E-03
+
+6. Cầu thang số 4 – Tòa E (CT-E-04)
+
+👉 https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=CT-E-04
+
+2. Tòa F – 6 mã QR
+
+3. Sảnh tầng 1 – Tòa F (SANH-F-T1)
+
+👉 https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=SANH-F-T1
+
+8. Tầng thượng – Tòa F (THUONG-F)
+
+👉 https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=THUONG-F
+
+9. Cầu thang số 1 – Tòa F (CT-F-01)
+
+👉 https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=CT-F-01
+
+10. Cầu thang số 2 – Tòa F (CT-F-02)
+
+👉 https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=CT-F-02
+
+11. Cầu thang số 3 – Tòa F (CT-F-03)
+
+👉 https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=CT-F-03
+
+12. Cầu thang số 4 – Tòa F (CT-F-04)
+
+👉 https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=CT-F-04
+
+3. Tòa G – 6 mã QR
+
+4. Sảnh tầng 1 – Tòa G (SANH-G-T1)
+
+👉 https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=SANH-G-T1
+
+14. Tầng thượng – Tòa G (THUONG-G)
+
+👉 https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=THUONG-G
+
+15. Cầu thang số 1 – Tòa G (CT-G-01)
+
+👉 https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=CT-G-01
+
+16. Cầu thang số 2 – Tòa G (CT-G-02)
+
+👉 https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=CT-G-02
+
+17. Cầu thang số 3 – Tòa G (CT-G-03)
+
+👉 https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=CT-G-03
+
+18. Cầu thang số 4 – Tòa G (CT-G-04)
+
+👉 https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=CT-G-04

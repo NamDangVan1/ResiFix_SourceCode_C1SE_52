@@ -17,9 +17,9 @@ export const CATEGORY_SHORT_VN: Record<string, string> = {
 };
 
 export const PRIORITY_VN: Record<string, string> = {
-  HIGH: '🔥 Cao - Khẩn cấp',
-  MEDIUM: '⚡ Trung bình',
-  LOW: '🟢 Thấp',
+  HIGH: 'Cao - Khẩn cấp',
+  MEDIUM: 'Trung bình',
+  LOW: 'Thấp',
 };
 
 export const CATEGORIES_LIST = ['PLUMBING', 'ELECTRICAL', 'ELEVATOR', 'HVAC', 'ACCESS_SECURITY', 'OTHER'];

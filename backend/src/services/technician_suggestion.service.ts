@@ -134,15 +134,46 @@ const areaCoordinatesRegistry = new Map<string, GeoCoordinates>();
 const ticketCoordinatesRegistry = new Map<string, GeoCoordinates>();
 
 export const DEFAULT_AREA_COORDINATES: Record<string, GeoCoordinates> = {
-  'AREA-SANH-T1': { latitude: 10.7324, longitude: 106.6992 },
-  'AC-B02': { latitude: 10.7324, longitude: 106.6992 },
-  'ELV-02': { latitude: 10.7325, longitude: 106.6993 },
-  'HL-B12': { latitude: 10.7328, longitude: 106.6995 },
-  'AREA-HL-B': { latitude: 10.7328, longitude: 106.6995 },
-  'PK-B1-02': { latitude: 10.732, longitude: 106.699 },
-  'AREA-HAM-B1': { latitude: 10.732, longitude: 106.699 },
-  'WP-1204': { latitude: 10.7327, longitude: 106.6994 },
-  'AREA-CH-A1204': { latitude: 10.7327, longitude: 106.6994 },
+  // ============================================================================
+  // TỌA ĐỘ 18 MÃ QR KHU VỰC CHUNG (ĐẠI HỌC DUY TÂN - 120 HOÀNG MINH THẢO - 3 TÒA E, F, G)
+  // Tọa độ tham chiếu chuẩn của cơ sở: 16.0494, 108.15923 (Bán kính Geofence tối đa: 200m)
+  // QR xác định khu vực cụ thể; GPS xác minh thiết bị có mặt trong khuôn viên trường
+  // ============================================================================
+
+  // --- TÒA E (6 MÃ) ---
+  'SANH-E-T1': { latitude: 16.0494, longitude: 108.15923 },
+  'THUONG-E': { latitude: 16.0494, longitude: 108.15923 },
+  'CT-E-01': { latitude: 16.0494, longitude: 108.15923 },
+  'CT-E-02': { latitude: 16.0494, longitude: 108.15923 },
+  'CT-E-03': { latitude: 16.0494, longitude: 108.15923 },
+  'CT-E-04': { latitude: 16.0494, longitude: 108.15923 },
+
+  // --- TÒA F (6 MÃ) ---
+  'SANH-F-T1': { latitude: 16.0494, longitude: 108.15923 },
+  'THUONG-F': { latitude: 16.0494, longitude: 108.15923 },
+  'CT-F-01': { latitude: 16.0494, longitude: 108.15923 },
+  'CT-F-02': { latitude: 16.0494, longitude: 108.15923 },
+  'CT-F-03': { latitude: 16.0494, longitude: 108.15923 },
+  'CT-F-04': { latitude: 16.0494, longitude: 108.15923 },
+
+  // --- TÒA G (6 MÃ) ---
+  'SANH-G-T1': { latitude: 16.0494, longitude: 108.15923 },
+  'THUONG-G': { latitude: 16.0494, longitude: 108.15923 },
+  'CT-G-01': { latitude: 16.0494, longitude: 108.15923 },
+  'CT-G-02': { latitude: 16.0494, longitude: 108.15923 },
+  'CT-G-03': { latitude: 16.0494, longitude: 108.15923 },
+  'CT-G-04': { latitude: 16.0494, longitude: 108.15923 },
+
+  // --- CÁC MÃ DÙNG CHO DỮ LIỆU LỊCH SỬ (ĐỒNG NHẤT CƠ SỞ 120 HOÀNG MINH THẢO) ---
+  'AREA-SANH-T1': { latitude: 16.0494, longitude: 108.15923 },
+  'AC-B02': { latitude: 16.0494, longitude: 108.15923 },
+  'ELV-02': { latitude: 16.0494, longitude: 108.15923 },
+  'HL-B12': { latitude: 16.0494, longitude: 108.15923 },
+  'AREA-HL-B': { latitude: 16.0494, longitude: 108.15923 },
+  'PK-B1-02': { latitude: 16.0494, longitude: 108.15923 },
+  'AREA-HAM-B1': { latitude: 16.0494, longitude: 108.15923 },
+  'WP-1204': { latitude: 16.0494, longitude: 108.15923 },
+  'AREA-CH-A1204': { latitude: 16.0494, longitude: 108.15923 },
 };
 
 // Khởi tạo tọa độ khu vực mặc định
@@ -447,7 +478,7 @@ export async function suggestTechniciansForTicket(
       success: true,
       category: effectiveCategory,
       suggestedTechnicians: [],
-      message: 'Không có kỹ thuật viên phù hợp với chuyên môn này đang trong ca trực.',
+      message: 'Hệ thống chưa có kỹ thuật viên có chuyên môn này đang hoạt động.',
     };
   }
 
@@ -497,7 +528,7 @@ export async function suggestTechniciansForTicket(
       success: true,
       category: effectiveCategory,
       suggestedTechnicians: [],
-      message: 'Không có kỹ thuật viên phù hợp với chuyên môn này đang trong ca trực.',
+      message: 'Kỹ thuật viên phù hợp chuyên môn hiện đang ngoài ca trực, chưa check-in hoặc đang nghỉ phép.',
     };
   }
 

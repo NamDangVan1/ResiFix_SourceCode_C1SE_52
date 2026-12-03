@@ -12,6 +12,7 @@ import {
   UiView as View,
   useUiPreferences,
 } from './UiPreferences';
+import { formatFriendlyLocationName } from './friendlyFormatters';
 
 interface QrScannerModalProps {
   visible: boolean;
@@ -21,11 +22,34 @@ interface QrScannerModalProps {
 }
 
 const SAMPLE_QR_CODES = [
-  { code: 'HL-B12', name: 'Hành lang khu B (Tầng 12)' },
-  { code: 'AC-B02', name: 'Sảnh tầng 1 (Tòa S1)' },
-  { code: 'PK-B1-02', name: 'Hầm gửi xe B1' },
-  { code: 'ELV-02', name: 'Khu vực Thang máy Tầng 1' },
-  { code: 'WP-1204', name: 'Căn hộ A-1204 (Tầng 12)' },
+  // Tòa E (6 mã)
+  { code: 'SANH-E-T1', name: 'Sảnh T1 (Tòa E)' },
+  { code: 'THUONG-E', name: 'Tầng thượng (Tòa E)' },
+  { code: 'CT-E-01', name: 'Cầu thang 1 (Tòa E)' },
+  { code: 'CT-E-02', name: 'Cầu thang 2 (Tòa E)' },
+  { code: 'CT-E-03', name: 'Cầu thang 3 (Tòa E)' },
+  { code: 'CT-E-04', name: 'Cầu thang 4 (Tòa E)' },
+
+  // Tòa F (6 mã)
+  { code: 'SANH-F-T1', name: 'Sảnh T1 (Tòa F)' },
+  { code: 'THUONG-F', name: 'Tầng thượng (Tòa F)' },
+  { code: 'CT-F-01', name: 'Cầu thang 1 (Tòa F)' },
+  { code: 'CT-F-02', name: 'Cầu thang 2 (Tòa F)' },
+  { code: 'CT-F-03', name: 'Cầu thang 3 (Tòa F)' },
+  { code: 'CT-F-04', name: 'Cầu thang 4 (Tòa F)' },
+
+  // Tòa G (6 mã)
+  { code: 'SANH-G-T1', name: 'Sảnh T1 (Tòa G)' },
+  { code: 'THUONG-G', name: 'Tầng thượng (Tòa G)' },
+  { code: 'CT-G-01', name: 'Cầu thang 1 (Tòa G)' },
+  { code: 'CT-G-02', name: 'Cầu thang 2 (Tòa G)' },
+  { code: 'CT-G-03', name: 'Cầu thang 3 (Tòa G)' },
+  { code: 'CT-G-04', name: 'Cầu thang 4 (Tòa G)' },
+
+  // Căn hộ hợp lệ
+  { code: 'ROOM:E101', name: 'Căn hộ E101 (Tòa E)' },
+  { code: 'ROOM:F203', name: 'Căn hộ F203 (Tòa F)' },
+  { code: 'ROOM:G505', name: 'Căn hộ G505 (Tòa G)' },
 ];
 
 export default function QrScannerModal({
@@ -34,7 +58,7 @@ export default function QrScannerModal({
   onScannedCode,
   roleTitle = 'Quét mã QR Khu vực / Vị trí (FR05)',
 }: QrScannerModalProps) {
-  const { t } = useUiPreferences();
+  const { t, locale } = useUiPreferences();
   const [permission, requestPermission] = useCameraPermissions();
   const [scanned, setScanned] = useState(false);
   const [manualCode, setManualCode] = useState('');
@@ -74,21 +98,38 @@ export default function QrScannerModal({
     if (scanned || !data) return;
     setScanned(true);
 
-    let cleanCode = data.trim().toUpperCase();
+    let cleanCode = data.replace(/[\u200B-\u200D\uFEFF]/g, '').trim().toUpperCase();
     try {
       if (cleanCode.startsWith('{')) {
         const parsed = JSON.parse(data);
-        if (parsed.qrCode) cleanCode = String(parsed.qrCode).toUpperCase();
-      } else if (cleanCode.includes('/')) {
-        const parts = cleanCode.split('/');
-        cleanCode = parts[parts.length - 1];
+        if (parsed.qrCode) cleanCode = String(parsed.qrCode).trim().toUpperCase();
+      } else {
+        const queryMatch = data.match(/[?&](?:data|qrcode|code)=([^&#]+)/i);
+        if (queryMatch?.[1]) {
+          cleanCode = decodeURIComponent(queryMatch[1]).trim().toUpperCase();
+        } else if (/^https?:\/\//i.test(data)) {
+          const parsedUrl = new URL(data);
+          const fromParam =
+            parsedUrl.searchParams.get('data') ||
+            parsedUrl.searchParams.get('qrCode') ||
+            parsedUrl.searchParams.get('code');
+          if (fromParam) {
+            cleanCode = fromParam.trim().toUpperCase();
+          } else {
+            const parts = parsedUrl.pathname.split('/').filter(Boolean);
+            cleanCode = (parts[parts.length - 1] || cleanCode).trim().toUpperCase();
+          }
+        } else if (cleanCode.includes('/')) {
+          const parts = cleanCode.split('/').filter(Boolean);
+          cleanCode = (parts[parts.length - 1] || cleanCode).trim().toUpperCase();
+        }
       }
     } catch {
       // Giữ nguyên chuỗi gốc
     }
 
     onScannedCode(cleanCode);
-      onClose();
+    onClose();
   };
 
   return (
@@ -103,7 +144,7 @@ export default function QrScannerModal({
           {/* Header Modal */}
           <View style={styles.headerRow}>
             <View style={{ flex: 1, paddingRight: 8 }}>
-              <Text style={styles.headerTitle}>📷 {t(roleTitle)}</Text>
+              <Text style={styles.headerTitle}>{t(roleTitle)}</Text>
               <Text style={styles.headerSub}>
                 {t("Hướng camera vào tem QR dán tại khu vực để tự động điền vị trí")}</Text>
             </View>
@@ -121,7 +162,7 @@ export default function QrScannerModal({
               </View>
             ) : !permission.granted ? (
               <View style={styles.centerBox}>
-                <Text style={{ fontSize: 34, marginBottom: 8 }}>🔒</Text>
+                
                 <Text style={styles.permissionText}>
                   {t("Ứng dụng cần quyền truy cập Camera để quét mã QR khu vực (FR05).")}</Text>
                 <TouchableOpacity
@@ -166,7 +207,7 @@ export default function QrScannerModal({
                     style={styles.camSmallBtn}
                     onPress={() => setCameraKey((prev) => prev + 1)}
                   >
-                    <Text style={styles.camSmallBtnText}>{t("🔄 Làm mới Cam")}</Text>
+                    <Text style={styles.camSmallBtnText}>{t("Làm mới Camera")}</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={styles.camSmallBtn}
@@ -174,7 +215,7 @@ export default function QrScannerModal({
                       setFacing((prev) => (prev === 'back' ? 'front' : 'back'))
                     }
                   >
-                    <Text style={styles.camSmallBtnText}>{t("🔁 Đổi Cam")}</Text>
+                    <Text style={styles.camSmallBtnText}>{t("Đổi Camera")}</Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -182,11 +223,11 @@ export default function QrScannerModal({
           </View>
 
           {/* Ô nhập mã thủ công nếu tem QR bị mờ rách */}
-          <Text style={styles.sectionLabel}>{t("Hoặc nhập mã khu vực nếu tem QR bị mờ:")}</Text>
+          <Text style={styles.sectionLabel}>{t("Hoặc nhập vị trí nếu tem QR bị mờ:")}</Text>
           <View style={styles.manualRow}>
             <TextInput
               style={styles.manualInput}
-              placeholder={t("VD: HL-B12, AC-B02, AREA-SANH-T1...")}
+              placeholder={t("VD: Sảnh tầng 1, Cầu thang số 4, Căn hộ F203...")}
               placeholderTextColor="#94A3B8"
               value={manualCode}
               onChangeText={setManualCode}
@@ -207,7 +248,7 @@ export default function QrScannerModal({
 
           {/* Danh sách mã QR mẫu trong Database để bấm test nhanh khi thuyết trình */}
           <Text style={styles.sectionLabel}>
-            {t("⚡ Chọn nhanh mã QR khu vực mẫu (Dùng khi Demo):")}</Text>
+            {t("Chọn nhanh khu vực mẫu (Dùng khi Demo):")}</Text>
           <View style={styles.quickChipsWrap}>
             {SAMPLE_QR_CODES.map((item) => (
               <TouchableOpacity
@@ -218,8 +259,7 @@ export default function QrScannerModal({
                   onClose();
                 }}
               >
-                <Text style={styles.quickQrCode}>{item.code}</Text>
-                <Text style={styles.quickQrName}>{item.name}</Text>
+                <Text style={styles.quickQrName}>{formatFriendlyLocationName(item.name, locale)}</Text>
               </TouchableOpacity>
             ))}
           </View>

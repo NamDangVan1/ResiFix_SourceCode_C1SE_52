@@ -8,10 +8,11 @@ import payrollRoutes from './payroll.routes';
 import scheduleRoutes from './schedule.routes';
 import costRoutes from './cost.routes';
 import slaRoutes from './sla.routes';
+import aiRoutes from './ai.routes';
 
 const apiRouter = Router();
 
-// Gắn kết 9 phân hệ API chính thức của ResiFix
+// Gắn kết 10 phân hệ API chính thức của ResiFix
 apiRouter.use('/auth', authRoutes);
 apiRouter.use('/tickets', ticketRoutes);
 apiRouter.use('/notifications', notificationRoutes);
@@ -21,6 +22,7 @@ apiRouter.use('/payroll', payrollRoutes);
 apiRouter.use('/schedule', scheduleRoutes);
 apiRouter.use('/costs', costRoutes);
 apiRouter.use('/sla', slaRoutes);
+apiRouter.use('/ai', aiRoutes);
 
 export {
   authRoutes,
@@ -32,6 +34,7 @@ export {
   scheduleRoutes,
   costRoutes,
   slaRoutes,
+  aiRoutes,
 };
 
 export default apiRouter;

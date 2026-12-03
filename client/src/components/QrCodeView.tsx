@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { View, StyleSheet, Platform } from 'react-native';
+import type { AppLocale } from '../i18n/translations';
 // @ts-ignore
 import { toQR } from 'toqr';
 
@@ -114,8 +115,18 @@ export function generateQrSvg(value: string, quietZone: number = 2): string {
 /**
  * In mã QR căn hộ dạng thẻ tem dán chính thức
  */
-export function printQrCode(roomCode: string, locationStr: string, buildingAddress: string): void {
+export function printQrCode(roomCode: string, locationStr: string, buildingAddress: string, locale: AppLocale = 'vi'): void {
   if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+
+  const isEn = locale === 'en';
+  const pageTitle = isEn ? `QR Code - Apartment ${roomCode}` : `Mã QR - Căn hộ ${roomCode}`;
+  const roomTitle = isEn ? `APARTMENT ${roomCode}` : `CĂN HỘ ${roomCode}`;
+  const instruction = isEn
+    ? `Open <strong>ResiFix</strong> app &gt; Select <strong>Scan QR code</strong><br>to automatically identify the apartment and report issues.`
+    : `Mở ứng dụng <strong>ResiFix</strong> &gt; Chọn <strong>Quét mã QR</strong><br>để tự động nhận diện phòng và báo cáo sự cố.`;
+  const footer = isEn
+    ? `Official Apartment QR Code • Building Management BMB`
+    : `Mã QR chính thức thuộc sở hữu căn hộ • BQL Tòa nhà BMB`;
 
   const svg = generateQrSvg(`ROOM:${roomCode}`, 3);
   const printWindow = window.open('', '_blank');
@@ -126,11 +137,11 @@ export function printQrCode(roomCode: string, locationStr: string, buildingAddre
 <html>
 <head>
   <meta charset="utf-8">
-  <title>Mã QR - Căn hộ ${roomCode}</title>
+  <title>${pageTitle}</title>
   <style>
     @page { size: auto; margin: 10mm; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -211,13 +222,13 @@ export function printQrCode(roomCode: string, locationStr: string, buildingAddre
 </head>
 <body>
   <div class="print-card">
-    <div class="brand">🏢 RESIFIX SMART BUILDING</div>
-    <div class="room-title">CĂN HỘ ${roomCode}</div>
+    <div class="brand">RESIFIX SMART BUILDING</div>
+    <div class="room-title">${roomTitle}</div>
     <div class="location-text">${locationStr}<br><strong>${buildingAddress}</strong></div>
     <div class="qr-container">${svg}</div>
     <div class="code-badge">ROOM:${roomCode}</div>
-    <p class="instruction">Mở ứng dụng <strong>ResiFix</strong> &gt; Chọn <strong>Quét mã QR</strong><br>để tự động nhận diện phòng và báo cáo sự cố.</p>
-    <div class="footer">Mã QR chính thức thuộc sở hữu căn hộ • BQL Tòa nhà BMB</div>
+    <p class="instruction">${instruction}</p>
+    <div class="footer">${footer}</div>
   </div>
   <script>
     window.onload = function() {
