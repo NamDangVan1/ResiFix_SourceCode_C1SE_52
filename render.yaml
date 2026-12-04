@@ -1,0 +1,67 @@
+# Render Blueprint cho môi trường STAGING của ResiFix
+# Lưu ý:
+# - Mặc định dùng plan: free theo chính sách chưa bật dịch vụ trả phí khi chưa được duyệt.
+# - Trên Render Free: Web Service tự sleep sau 15 phút không có traffic (tạm dừng SLA/AI worker)
+#   và cổng SMTP 25/465/587 bị chặn khi gửi mail OTP trực tiếp qua Gmail SMTP.
+# - Khi được duyệt nâng cấp lên gói Starter (Always-On), đổi `plan: free` -> `plan: starter` cho backend.
+
+services:
+  - type: web
+    name: resifix-staging-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "24"
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_CLASSIFICATION_MODEL
+        value: gemini-3.1-flash-lite
+      - key: GEMINI_CHAT_MODEL
+        value: gemini-3.1-flash-lite
+      - key: GEMINI_TRANSCRIPTION_MODEL
+        value: gemini-3.1-flash-lite
+      - key: GEMINI_TECHNICIAN_GUIDANCE_MODEL
+        value: gemini-3.1-flash-lite
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_APP_PASSWORD
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+
+  - type: web
+    name: resifix-staging-web
+    runtime: static
+    rootDir: client
+    buildCommand: npm ci --include=dev && npx expo export --platform web
+    staticPublishPath: dist
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: EXPO_PUBLIC_API_URL
+        sync: false
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

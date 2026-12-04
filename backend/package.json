@@ -9,6 +9,8 @@
     "build": "npx prisma generate && tsc",
     "start": "node dist/index.js",
     "seed": "ts-node prisma/seed.ts",
+    "seed:staging": "ts-node prisma/seed_staging.ts",
+    "test:staging-e2e": "ts-node src/scripts/test_staging_e2e.ts",
     "test:verify-db": "ts-node src/scripts/verify_test_db_connection.ts",
     "test:reconcile-schema": "ts-node src/scripts/reconcile_test_schema.ts",
     "test:migrate-dryrun": "ts-node src/scripts/migrate_store_to_neon.ts",

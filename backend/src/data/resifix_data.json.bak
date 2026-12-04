@@ -746,11 +746,11 @@
       "2026-09-03"
     ],
     "buildingLocation": {
-      "buildingName": "Khu Tòa Nhà ResiFix - Đại học Duy Tân",
-      "buildingAddress": "Đại học Duy Tân, Hòa Khánh Nam, Đà Nẵng",
-      "latitude": 16.0592,
-      "longitude": 108.1472,
-      "allowedRadiusMeters": 300,
+      "buildingName": "Đại học Duy Tân",
+      "buildingAddress": "120 Hoàng Minh Thảo, Đà Nẵng",
+      "latitude": 16.0494,
+      "longitude": 108.15923,
+      "allowedRadiusMeters": 200,
       "isConfirmed": true,
       "configAuditLogs": []
     }
@@ -904,24 +904,17 @@
   "lockedMonths": [],
   "activeNonces": [
     {
-      "nonce": "12b1fa715f3a9cfa3d0046b4848299dd",
+      "nonce": "095e4be13d3f932ac542cbf6e4adb0f2",
       "techId": "622b32f6-09ef-4123-b25f-c302fbd7a881",
-      "createdAt": 1795530520328,
-      "expiresAt": 1795530700328,
+      "createdAt": 1796370276633,
+      "expiresAt": 1796370456633,
       "used": false
     },
     {
-      "nonce": "d2c98c551abc422a3b4f1ed08760849e",
+      "nonce": "7d406536b86ed0c2e889f6519a87ddec",
       "techId": "622b32f6-09ef-4123-b25f-c302fbd7a881",
-      "createdAt": 1795530577098,
-      "expiresAt": 1795530757098,
-      "used": false
-    },
-    {
-      "nonce": "822f1424a63ef6acc2b00e4f1ec725b4",
-      "techId": "622b32f6-09ef-4123-b25f-c302fbd7a881",
-      "createdAt": 1795530630956,
-      "expiresAt": 1795530810956,
+      "createdAt": 1796370305478,
+      "expiresAt": 1796370485478,
       "used": false
     }
   ],

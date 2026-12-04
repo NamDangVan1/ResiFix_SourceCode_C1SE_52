@@ -747,10 +747,10 @@
     ],
     "buildingLocation": {
       "buildingName": "Đại học Duy Tân",
-      "buildingAddress": "120 Hoàng Minh Thảo, Hòa Khánh Nam, Đà Nẵng, Việt Nam",
-      "latitude": 16.0492916,
-      "longitude": 108.1600966,
-      "allowedRadiusMeters": 300,
+      "buildingAddress": "120 Hoàng Minh Thảo, Đà Nẵng",
+      "latitude": 16.0494,
+      "longitude": 108.15923,
+      "allowedRadiusMeters": 200,
       "isConfirmed": true,
       "configAuditLogs": []
     }
@@ -904,45 +904,10 @@
   "lockedMonths": [],
   "activeNonces": [
     {
-      "nonce": "0ad24a81ca647cb4182b71adb1d13c66",
-      "techId": "64c86f88-4d40-4b76-9c4e-69f2724db737",
-      "createdAt": 1795633104685,
-      "expiresAt": 1795633284685,
-      "used": false
-    },
-    {
-      "nonce": "25f37574347e6a823af9e80cf0e0a4e5",
-      "techId": "64c86f88-4d40-4b76-9c4e-69f2724db737",
-      "createdAt": 1795633106829,
-      "expiresAt": 1795633286829,
-      "used": false
-    },
-    {
-      "nonce": "32a399b2c87062d18b94935a0f640498",
-      "techId": "64c86f88-4d40-4b76-9c4e-69f2724db737",
-      "createdAt": 1795633108008,
-      "expiresAt": 1795633288008,
-      "used": false
-    },
-    {
-      "nonce": "6f2bd13529fdcb64796fbe116a2091fc",
-      "techId": "64c86f88-4d40-4b76-9c4e-69f2724db737",
-      "createdAt": 1795633108927,
-      "expiresAt": 1795633288927,
-      "used": false
-    },
-    {
-      "nonce": "212c6690a4614caeafa1449cc2d54094",
-      "techId": "64c86f88-4d40-4b76-9c4e-69f2724db737",
-      "createdAt": 1795633110511,
-      "expiresAt": 1795633290511,
-      "used": false
-    },
-    {
-      "nonce": "ea99eab5397b3c3e788d847fb2d7cb5f",
-      "techId": "64c86f88-4d40-4b76-9c4e-69f2724db737",
-      "createdAt": 1795633115445,
-      "expiresAt": 1795633295445,
+      "nonce": "095e4be13d3f932ac542cbf6e4adb0f2",
+      "techId": "622b32f6-09ef-4123-b25f-c302fbd7a881",
+      "createdAt": 1796370276633,
+      "expiresAt": 1796370456633,
       "used": false
     }
   ],
