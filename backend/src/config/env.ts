@@ -15,6 +15,7 @@ const isTestMode =
 
 const PROD_ENDPOINT_KEY = 'ao4yq1h0';
 const TEST_ENDPOINT_KEY = 'ao4iuzkq';
+const ALLOWED_TEST_ENDPOINT_KEYS = [TEST_ENDPOINT_KEY, 'old-sound', 'ep-little-mouse-aow87sxy'];
 
 // Tìm thư mục gốc backend (chứa package.json, .env, .env.test)
 const backendRoot = path.resolve(__dirname, '../../');
@@ -67,9 +68,9 @@ if (isTestMode) {
   }
 
   // 6. XÁC MINH TEST: Hostname phải khớp nhánh Neon TEST an toàn
-  if (!hostname.includes(TEST_ENDPOINT_KEY) && !hostname.includes('old-sound')) {
+  if (!ALLOWED_TEST_ENDPOINT_KEYS.some((key) => hostname.includes(key))) {
     console.error('\n❌ [FATAL_ENV_GUARD] KHÔNG XÁC MINH ĐƯỢC DATABASE TEST!');
-    console.error(`   Hostname: [${hostname}] không khớp với nhánh Neon TEST được phê duyệt (${TEST_ENDPOINT_KEY}).`);
+    console.error(`   Hostname: [${hostname}] không khớp với nhánh Neon TEST được phê duyệt (${ALLOWED_TEST_ENDPOINT_KEYS.join(', ')}).`);
     console.error('   Hệ thống TỪ CHỐI KHỞI ĐỘNG.\n');
     process.exit(1);
   }

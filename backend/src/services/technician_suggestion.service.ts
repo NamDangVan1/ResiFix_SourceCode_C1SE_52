@@ -1,6 +1,11 @@
 import { IncidentCategory, PriorityLevel, Role, TicketStatus, Prisma } from '@prisma/client';
 import { prisma } from '../config/database';
 import { calculateDistanceMeters, resiFixStore } from '../data/resifix_store';
+import {
+  evaluateTechniciansDispatchEligibility,
+  isCurrentlyInShiftTime,
+  isWithinOfficialShiftInterval,
+} from './technician_eligibility.service';
 
 // ============================================================================
 // HẰNG SỐ CẤU HÌNH GỢI Ý KỸ THUẬT VIÊN
@@ -31,40 +36,11 @@ export const isPriorityLevel = (value: unknown): value is PriorityLevel =>
   typeof value === 'string' && Object.values(PriorityLevel).includes(value as PriorityLevel);
 
 /**
- * Kiểm tra xem thời điểm đối soát có nằm trong khung giờ ca trực hay không (Asia/Ho_Chi_Minh).
+ * Kiểm tra xem thời điểm đối soát có nằm trong khung giờ ca trực [start, end) hay không (Asia/Ho_Chi_Minh).
  * Cho phép truyền refDate để kiểm thử giả lập thời gian.
  */
-export const isCurrentlyInShift = (shiftName?: string | null, refDate: Date = new Date()): boolean => {
-  if (!shiftName) return false;
-  const match = shiftName.match(/(\d{1,2}):(\d{2})\s*[-–—]\s*(\d{1,2}):(\d{2})/);
-  if (!match) return false;
-
-  const startHour = parseInt(match[1], 10);
-  const startMin = parseInt(match[2], 10);
-  const endHour = parseInt(match[3], 10);
-  const endMin = parseInt(match[4], 10);
-
-  const startMinutes = startHour * 60 + startMin;
-  const endMinutes = endHour * 60 + endMin;
-
-  const vnTimeStr = refDate.toLocaleTimeString('en-GB', {
-    timeZone: 'Asia/Ho_Chi_Minh',
-    hour12: false,
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-  const [currH, currM] = vnTimeStr.split(':').map(Number);
-  const currentMinutes = currH * 60 + currM;
-
-  if (startMinutes < endMinutes) {
-    return currentMinutes >= startMinutes && currentMinutes <= endMinutes;
-  }
-  if (startMinutes > endMinutes) {
-    // Ca trực đêm qua ngày (ví dụ 22:00 - 06:00)
-    return currentMinutes >= startMinutes || currentMinutes <= endMinutes;
-  }
-  return false;
-};
+export const isCurrentlyInShift = (shiftName?: string | null, refDate: Date = new Date()): boolean =>
+  isCurrentlyInShiftTime(shiftName, refDate);
 
 export async function isTechOnApprovedLeaveDb(techId: string, date: string): Promise<boolean> {
   try {
@@ -303,20 +279,28 @@ export function evaluateTechnicianEligibility(
     isOnDuty: boolean;
     shiftName?: string | null;
   },
-  todayLogs: Array<{ technicianId: string; checkOut?: Date | string | null }>,
+  attendanceLogs: Array<{
+    technicianId: string;
+    checkOut?: Date | string | null;
+    date?: string | null;
+    shiftScheduled?: string | null;
+  }>,
   approvedLeaveTechIds: Set<string>,
   refDate: Date = new Date()
 ): boolean {
   if (!tech.isActive) return false;
   if (!tech.isOnDuty) return false;
-  if (!isCurrentlyInShift(tech.shiftName, refDate)) return false;
   if (approvedLeaveTechIds.has(tech.id)) return false;
 
-  const techLogs = todayLogs.filter((a) => a.technicianId === tech.id);
+  const techLogs = attendanceLogs.filter((a) => a.technicianId === tech.id);
   const activeAttendance = techLogs.find((a) => !a.checkOut);
   if (!activeAttendance) return false;
 
-  return true;
+  const effectiveShiftName = activeAttendance.shiftScheduled || tech.shiftName;
+  if (activeAttendance.date && /^\d{4}-\d{2}-\d{2}$/.test(activeAttendance.date)) {
+    return isWithinOfficialShiftInterval(activeAttendance.date, effectiveShiftName, refDate);
+  }
+  return isCurrentlyInShift(effectiveShiftName, refDate);
 }
 
 /**
@@ -482,46 +466,24 @@ export async function suggestTechniciansForTicket(
     };
   }
 
-  // 3. Kiểm tra điều kiện nghiệp vụ: ca trực, chấm công, nghỉ phép
-  const todayVn = refDate.toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
-  const [todayLogs, approvedLeaves] = await Promise.all([
-    db.attendanceLog.findMany({ where: { date: todayVn } }),
-    db.shiftScheduleRequest.findMany({
-      where: {
-        type: 'LEAVE',
-        status: 'APPROVED',
-        date: { lte: todayVn },
-        OR: [{ endDate: null, date: todayVn }, { endDate: { gte: todayVn } }],
-      },
-      select: { techId: true },
-    }),
-  ]);
-  const approvedLeaveTechIds = new Set<string>(approvedLeaves.map((l: any) => String(l.techId)));
+  // 3. Kiểm tra điều kiện nghiệp vụ thống nhất: phiên đang mở (mọi ngày ca), giờ ca chính thức (kể cả ca đổi/qua đêm), nghỉ phép theo ngày ca
+  const eligibilityMap = await evaluateTechniciansDispatchEligibility(technicians as any[], refDate, db);
 
   const eligibleCandidates: CandidateTechnician[] = (technicians as any[])
-    .filter((tech: any) =>
-      evaluateTechnicianEligibility(
-        {
-          id: tech.id,
-          isActive: tech.isActive,
-          isOnDuty: tech.isOnDuty,
-          shiftName: tech.shiftName,
-        },
-        todayLogs,
-        approvedLeaveTechIds,
-        refDate
-      )
-    )
-    .map((tech: any) => ({
-      id: tech.id,
-      fullName: tech.fullName,
-      specialty: tech.specialty,
-      specialtyLabel: tech.specialtyLabel,
-      shiftName: tech.shiftName,
-      isOnDuty: tech.isOnDuty,
-      isActive: tech.isActive,
-      activeTicketsCount: Array.isArray(tech.assignedTickets) ? tech.assignedTickets.length : 0,
-    }));
+    .filter((tech: any) => Boolean(eligibilityMap.get(tech.id)?.isEligibleForAssignment))
+    .map((tech: any) => {
+      const elig = eligibilityMap.get(tech.id);
+      return {
+        id: tech.id,
+        fullName: tech.fullName,
+        specialty: tech.specialty,
+        specialtyLabel: tech.specialtyLabel,
+        shiftName: elig?.activeShiftName || tech.shiftName,
+        isOnDuty: tech.isOnDuty,
+        isActive: tech.isActive,
+        activeTicketsCount: Array.isArray(tech.assignedTickets) ? tech.assignedTickets.length : 0,
+      };
+    });
 
   if (eligibleCandidates.length === 0) {
     return {

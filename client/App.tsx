@@ -204,10 +204,10 @@ const isCurrentlyInShift = (shiftName?: string | null): boolean => {
   const currentMinutes = currH * 60 + currM;
 
   if (startMinutes < endMinutes) {
-    return currentMinutes >= startMinutes && currentMinutes <= endMinutes;
+    return currentMinutes >= startMinutes && currentMinutes < endMinutes;
   }
   if (startMinutes > endMinutes) {
-    return currentMinutes >= startMinutes || currentMinutes <= endMinutes;
+    return currentMinutes >= startMinutes || currentMinutes < endMinutes;
   }
   return false;
 };
@@ -673,6 +673,7 @@ function AppContent() {
   const [techCheckInModal, setTechCheckInModal] = useState<{ visible: boolean; mode: 'CHECK_IN' | 'CHECK_OUT' }>({ visible: false, mode: 'CHECK_IN' });
   const [techPhotoUri, setTechPhotoUri] = useState<string | null>(null);
   const [techCheckInNotes, setTechCheckInNotes] = useState('');
+  const [techCheckInError, setTechCheckInError] = useState<string | null>(null);
   const [techExplanationModal, setTechExplanationModal] = useState<{ visible: boolean; log: any | null }>({ visible: false, log: null });
   const [techExplanationInput, setTechExplanationInput] = useState('');
 
@@ -1583,7 +1584,7 @@ function AppContent() {
           if (techRes.ok && techData?.success && Array.isArray(techData.technicians)) {
             const techList = techData.technicians;
             setTechnicians(techList);
-            const firstDuty = techList.find((t: any) => t.isOnDuty) || techList[0];
+            const firstDuty = techList.find((t: any) => Boolean(t.isEligibleForAssignment ?? t.isOnDuty)) || techList[0];
             if (firstDuty) {
               setBmbTechId((current) => techList.some((item: any) => item.id === current) ? current : firstDuty.id);
               setBmbAssignTargetTech((current: any) => techList.find((item: any) => item.id === current?.id) || firstDuty);
@@ -2660,6 +2661,7 @@ function AppContent() {
   const executeTechAttendance = async (mode: 'CHECK_IN' | 'CHECK_OUT') => {
     try {
       setLoading(true);
+      setTechCheckInError(null);
 
       // 1. Lấy single-use attendance nonce từ server để chống replay attack
       let nonce: string | undefined;
@@ -2702,17 +2704,22 @@ function AppContent() {
         body: JSON.stringify(payload),
       });
       const data = await res.json().catch(() => ({}));
-      if (data?.success) {
+      if (res.ok && data?.success) {
+        setTechCheckInError(null);
         showToast(data.message || (mode === 'CHECK_IN' ? translate('Bắt đầu ca thành công!') : translate('Kết thúc ca thành công!')));
         setTechCheckInModal({ visible: false, mode: 'CHECK_IN' });
         setTechPhotoUri(null);
         setTechCheckInNotes('');
         await fetchAllData();
       } else {
-        showToast(data?.message || (mode === 'CHECK_IN' ? translate('Lỗi khi bắt đầu ca.') : translate('Lỗi khi kết thúc ca.')));
+        const apiErrorMessage = data?.message || (mode === 'CHECK_IN' ? translate('Lỗi khi bắt đầu ca.') : translate('Lỗi khi kết thúc ca.'));
+        setTechCheckInError(apiErrorMessage);
+        showToast(apiErrorMessage);
       }
     } catch {
-      showToast(translate('Không kết nối được Backend. Vui lòng thử lại.'));
+      const networkErr = translate('Không kết nối được Backend. Vui lòng thử lại.');
+      setTechCheckInError(networkErr);
+      showToast(networkErr);
     } finally {
       setLoading(false);
     }
@@ -2778,12 +2785,14 @@ function AppContent() {
   const handleTechCheckIn = async () => {
     setTechPhotoUri(null);
     setTechCheckInNotes('');
+    setTechCheckInError(null);
     setTechCheckInModal({ visible: true, mode: 'CHECK_IN' });
   };
 
   const handleTechCheckOut = async () => {
     setTechPhotoUri(null);
     setTechCheckInNotes('');
+    setTechCheckInError(null);
     setTechCheckInModal({ visible: true, mode: 'CHECK_OUT' });
   };
 
@@ -3577,7 +3586,10 @@ function AppContent() {
       visible={techCheckInModal.visible}
       transparent
       animationType="fade"
-      onRequestClose={() => setTechCheckInModal((m) => ({ ...m, visible: false }))}
+      onRequestClose={() => {
+        setTechCheckInError(null);
+        setTechCheckInModal((m) => ({ ...m, visible: false }));
+      }}
     >
       <View style={styles.technicianModalOverlay}>
         <AnimatedModalContent visible={techCheckInModal.visible} style={[styles.technicianModalCard, { width: 480 }]}>
@@ -3635,10 +3647,21 @@ function AppContent() {
             </Text>
           </View>
 
+          {techCheckInError && (
+            <View style={{ backgroundColor: '#FEF2F2', borderRadius: 8, padding: 10, marginVertical: 6, borderWidth: 1, borderColor: '#FCA5A5' }}>
+              <Text style={{ fontSize: 12.5, color: '#B91C1C', fontWeight: '600', lineHeight: 18 }}>
+                {techCheckInError}
+              </Text>
+            </View>
+          )}
+
           <View style={styles.technicianModalActions}>
             <TouchableOpacity
               style={styles.technicianCancelButton}
-              onPress={() => setTechCheckInModal((m) => ({ ...m, visible: false }))}
+              onPress={() => {
+                setTechCheckInError(null);
+                setTechCheckInModal((m) => ({ ...m, visible: false }));
+              }}
             >
               <Text style={styles.technicianCancelButtonText}>{translate('Hủy')}</Text>
             </TouchableOpacity>
@@ -4316,6 +4339,7 @@ function AppContent() {
 
 
   const handleBmbLockMonth = async () => {
+    const targetMonth = (bmbPayrollSummary?.month || bmbPayrollMonth || new Date().toISOString().slice(0, 7)).trim();
     try {
       setLoading(true);
       const res = await fetch(`${API_BASE_URL}/payroll/admin/lock-month`, {
@@ -4325,14 +4349,17 @@ function AppContent() {
           Authorization: `Bearer ${token}`,
           'bypass-tunnel-reminder': 'true',
         },
-        body: JSON.stringify({}),
+        body: JSON.stringify({ month: targetMonth }),
       });
       const data = await res.json().catch(() => ({}));
-      if (data?.success) {
-        showToast(translate('Đã khóa bảng lương tháng thành công!'));
-        await fetchAllData();
+      if (res.ok && data?.success) {
+        showToast(data.message || translate('Đã khóa bảng lương tháng thành công!'));
+        await fetchBmbPayrollSummary(targetMonth);
       } else {
         showToast(data?.message || translate('Lỗi khi khóa bảng lương.'));
+        if (res.status === 409) {
+          await fetchBmbPayrollSummary(targetMonth);
+        }
       }
     } catch {
       showToast(translate('Không kết nối được Backend. Vui lòng thử lại.'));
@@ -6607,14 +6634,8 @@ function AppContent() {
     }
 
     const targetTech = technicians.find((t) => t.id === targetTechId);
-    if (
-      targetTech &&
-      (targetTech.isEligibleForAssignment === false ||
-        !targetTech.isOnDuty ||
-        targetTech.isCheckedOut ||
-        !targetTech.isCheckedIn ||
-        targetTech.onLeave)
-    ) {
+    const isTargetTechEligible = targetTech ? Boolean(targetTech.isEligibleForAssignment ?? targetTech.isOnDuty) : true;
+    if (targetTech && !isTargetTechEligible) {
       showToast(translate('Kỹ thuật viên đã kết thúc ca hoặc không còn trực. Vui lòng chọn kỹ thuật viên khác.'));
       return;
     }
@@ -6672,6 +6693,9 @@ function AppContent() {
         await fetchAllData();
       } else {
         showToast(data.message ? translate(data.message) : translate('Lỗi khi giao việc'));
+        if (res.status === 409) {
+          await fetchAllData();
+        }
       }
     } catch {
       showToast(translate('Lỗi mạng hoặc không thể kết nối khi giao việc. Vui lòng kiểm tra lại.'));
@@ -10841,12 +10865,12 @@ function AppContent() {
   const bmbInProgressCount = tickets.filter((t) => t.status === 'IN_PROGRESS').length;
   const bmbCompletedCount = tickets.filter((t) => t.status === 'COMPLETED').length;
   const bmbClosedCount = tickets.filter((t) => t.status === 'CLOSED').length;
-  const onDutyTechnicianCount = technicians.filter((tech) => tech.isOnDuty).length;
+  const onDutyTechnicianCount = technicians.filter((tech) => Boolean(tech.isEligibleForAssignment ?? tech.isOnDuty)).length;
   const openTechnicianWorkCount = tickets.filter(
     (ticket) => (ticket.status === 'ASSIGNED' || ticket.status === 'IN_PROGRESS') && ticket.assignedTechId
   ).length;
   const availableTechnicianCount = technicians.filter(
-    (tech) => tech.isOnDuty && (tech.assignedTickets?.length ?? 0) === 0
+    (tech) => Boolean(tech.isEligibleForAssignment ?? tech.isOnDuty) && (tech.assignedTickets?.length ?? 0) === 0
   ).length;
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
@@ -12236,14 +12260,7 @@ function AppContent() {
                           </Text>
                           {(() => {
                             const selTech = technicians.find((x) => x.id === bmbTechId) || technicians[0];
-                            const isSelTechEligible = Boolean(
-                              selTech &&
-                              selTech.isEligibleForAssignment !== false &&
-                              selTech.isOnDuty &&
-                              selTech.isCheckedIn &&
-                              !selTech.isCheckedOut &&
-                              !selTech.onLeave
-                            );
+                            const isSelTechEligible = Boolean(selTech && (selTech.isEligibleForAssignment ?? selTech.isOnDuty));
                             const isManuallySelected = suggestedTechnicians.length === 0 || !suggestedTechnicians.some((t: any) => t.id === bmbTechId);
                             return (
                               <>
@@ -12262,7 +12279,7 @@ function AppContent() {
                                 >
                                   <Text style={[styles.bmbDropdownValue, !isSelTechEligible && { color: '#DC2626' }]}>
                                     {selTech?.fullName || (technicians.length > 0 ? technicians[0]?.fullName : translate('Chưa có KTV'))}{' '}
-                                    ({selTech?.shiftName || 'Ca sáng'})
+                                    ({selTech?.activeShiftName || selTech?.shiftName || 'Ca sáng'})
                                     {!isSelTechEligible ? ' [Ngoài ca / Đã kết thúc]' : isManuallySelected ? ' [Phân công thủ công BMB]' : ' [Đang trực]'}
                                   </Text>
                                   <Text style={{ color: !isSelTechEligible ? '#DC2626' : '#64748B' }}>⌄</Text>
@@ -12424,7 +12441,8 @@ function AppContent() {
                                 {tech.fullName} ({tech.phone})
                               </Text>
                               {(() => {
-                                const isEligible = tech.isEligibleForAssignment !== false && tech.isOnDuty && tech.isCheckedIn && !tech.isCheckedOut && !tech.onLeave;
+                                const isEligible = Boolean(tech.isEligibleForAssignment ?? tech.isOnDuty);
+                                const isTechOnLeave = Boolean(tech.isOnLeave || tech.onLeave);
                                 return (
                                   <View
                                     style={[
@@ -12444,7 +12462,7 @@ function AppContent() {
                                     >
                                       {isEligible
                                         ? translate('Đang trực')
-                                        : tech.onLeave
+                                        : isTechOnLeave
                                           ? translate('Nghỉ phép')
                                           : tech.isCheckedOut
                                             ? translate('Đã kết thúc ca')
@@ -12478,7 +12496,7 @@ function AppContent() {
 
                               <View style={[styles.rowBetween, { marginTop: 12, gap: 10 }]}>
                                 {(() => {
-                                  const isEligible = tech.isEligibleForAssignment !== false && tech.isOnDuty && tech.isCheckedIn && !tech.isCheckedOut && !tech.onLeave;
+                                  const isEligible = Boolean(tech.isEligibleForAssignment ?? tech.isOnDuty);
                                   return (
                                     <TouchableOpacity
                                       style={[
@@ -12638,27 +12656,42 @@ function AppContent() {
                       placeholderTextColor="#94A3B8"
                     />
 
-                    <TouchableOpacity
-                      style={[
-                        styles.bmbWebLoginBtn,
-                        { marginTop: 14 },
-                        (isDispatching || loading || pendingTicketsForRadio.length === 0 || !bmbAssignTargetTech?.id || !bmbRadioTicketId) && { opacity: 0.6 },
-                      ]}
-                      onPress={() =>
-                        handleBmbDispatch(
-                          bmbRadioTicketId,
-                          bmbAssignTargetTech?.id || bmbTechId
-                        )
-                      }
-                      disabled={isDispatching || loading || pendingTicketsForRadio.length === 0 || !bmbAssignTargetTech?.id || !bmbRadioTicketId}
-                    >
-                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-                        {isDispatching && <ActivityIndicator size="small" color="#FFFFFF" />}
-                        <Text style={styles.bmbWebLoginBtnText}>
-                          {isDispatching ? translate("Đang giao việc...") : translate("Xác nhận giao việc")}
-                        </Text>
-                      </View>
-                    </TouchableOpacity>
+                    {(() => {
+                      const isTargetEligible = Boolean(
+                        bmbAssignTargetTech && (bmbAssignTargetTech.isEligibleForAssignment ?? bmbAssignTargetTech.isOnDuty)
+                      );
+                      const isConfirmDisabled =
+                        isDispatching ||
+                        loading ||
+                        pendingTicketsForRadio.length === 0 ||
+                        !bmbAssignTargetTech?.id ||
+                        !bmbRadioTicketId ||
+                        !isTargetEligible;
+                      return (
+                        <TouchableOpacity
+                          style={[
+                            styles.bmbWebLoginBtn,
+                            { marginTop: 14 },
+                            isConfirmDisabled && { opacity: 0.6 },
+                            !isTargetEligible && { backgroundColor: '#94A3B8' },
+                          ]}
+                          onPress={() =>
+                            handleBmbDispatch(
+                              bmbRadioTicketId,
+                              bmbAssignTargetTech?.id || bmbTechId
+                            )
+                          }
+                          disabled={isConfirmDisabled}
+                        >
+                          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                            {isDispatching && <ActivityIndicator size="small" color="#FFFFFF" />}
+                            <Text style={styles.bmbWebLoginBtnText}>
+                              {isDispatching ? translate("Đang giao việc...") : translate("Xác nhận giao việc")}
+                            </Text>
+                          </View>
+                        </TouchableOpacity>
+                      );
+                    })()}
                   </View>
 
                   {/* Khối dưới: Việc đang làm của KTV */}

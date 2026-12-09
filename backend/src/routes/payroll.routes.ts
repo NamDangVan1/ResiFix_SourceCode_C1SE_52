@@ -311,23 +311,168 @@ export function isMonthEligibleForLock(monthStr: string, now: Date = new Date())
   return now.getTime() >= deadline.getTime();
 }
 
-export async function checkAndEnsureMonthLockStatus(targetMonth: string): Promise<{ isLocked: boolean; lockRecord: any | null; lockDeadlineIso: string }> {
+export interface SerializedMonthlyPayrollLock {
+  id: string;
+  month: string;
+  totalPayout: string;
+  lockedById: string | null;
+  lockedByName: string;
+  lockedAt: string;
+  auditNote: string | null;
+}
+
+export function serializePayrollLockRecord(lock: any | null | undefined): SerializedMonthlyPayrollLock | null {
+  if (!lock) return null;
+  return {
+    id: lock.id,
+    month: lock.month,
+    totalPayout:
+      typeof lock.totalPayout === 'bigint'
+        ? lock.totalPayout.toString()
+        : String(lock.totalPayout ?? 0),
+    lockedById: lock.lockedById ?? null,
+    lockedByName: lock.lockedByName,
+    lockedAt: lock.lockedAt instanceof Date ? lock.lockedAt.toISOString() : String(lock.lockedAt),
+    auditNote: lock.auditNote ?? null,
+  };
+}
+
+export async function computeMonthlyPayrollSummaryData(targetMonth: string) {
+  const technicians = await prisma.user.findMany({
+    where: { role: Role.TECHNICIAN, isActive: true },
+    select: { id: true, fullName: true, phone: true, specialtyLabel: true, shiftName: true, buildingBlock: true },
+  });
+
+  const dbAllMonthLogs = await prisma.attendanceLog.findMany({
+    where: { date: { startsWith: targetMonth } },
+    orderBy: { checkIn: 'desc' },
+  });
+  const allMonthLogs = dbAllMonthLogs.map(unpackAttendanceLog);
+
+  const dbAllMonthOts = await prisma.overtimeRequest.findMany({
+    where: { status: 'APPROVED', date: { startsWith: targetMonth } },
+  });
+  const allMonthOts = dbAllMonthOts.map(formatOvertime);
+
+  const bonusesMap = await getPayrollBonusesMap();
+  const adjustmentsMap = await getPayrollAdjustmentsMap();
+
+  const payrollList = await Promise.all(
+    technicians.map(async (tech) => {
+      const monthLogs = allMonthLogs.filter((a) => a.techId === tech.id);
+      const approvedOts = allMonthOts.filter((o) => o.techId === tech.id);
+
+      const bonusRecord = bonusesMap[`${targetMonth}__${tech.id}`] || null;
+      const techAdjustments = adjustmentsMap[`${targetMonth}__${tech.id}`] || [];
+
+      const perfAndPay = await computeTechnicianMonthlyPerformance(
+        tech.id,
+        targetMonth,
+        monthLogs,
+        bonusRecord,
+        approvedOts,
+        techAdjustments
+      );
+
+      return {
+        techId: tech.id,
+        fullName: tech.fullName,
+        phone: tech.phone,
+        specialtyLabel: tech.specialtyLabel || 'Đa năng',
+        shiftName: tech.shiftName || '07:00 - 15:00',
+        buildingBlock: tech.buildingBlock || 'Tòa S1',
+        baseSalary: perfAndPay.baseSalaryFixed,
+        standardMonthlyHours: perfAndPay.standardMonthlyHoursFixed,
+        hourlyRate: perfAndPay.hourlyRateFixed,
+        otHourlyRate: perfAndPay.otHourlyRateFixed,
+        otMultiplier: perfAndPay.otMultiplierFixed,
+        validWorkHours: perfAndPay.validWorkHours,
+        regularHours: perfAndPay.validRegularHours,
+        regularPay: perfAndPay.regularSalary,
+        hourlySalary: perfAndPay.regularSalary,
+        otHours: perfAndPay.validOtHours,
+        otPay: perfAndPay.otSalary,
+        validOtHours: perfAndPay.validOtHours,
+        bmbBonus: perfAndPay.bmbBonus,
+        bmbBonusNote: perfAndPay.bmbBonusNote,
+        bmbBonusUpdatedBy: perfAndPay.bmbBonusUpdatedBy,
+        bmbBonusUpdatedAt: perfAndPay.bmbBonusUpdatedAt,
+        bmbBonusHistory: perfAndPay.bmbBonusHistory,
+        adjustments: techAdjustments,
+        netAdjustmentAmount: perfAndPay.netAdjustmentAmount,
+        nightHours: 0,
+        nightPay: 0,
+        allowance: 0,
+        disputedHours: perfAndPay.disputedHours,
+        disputedPayEstimated: perfAndPay.disputedPayEstimated,
+        deductions: 0,
+        totalSalary: perfAndPay.totalSalary,
+        totalShiftsCount: monthLogs.length,
+        verifiedShiftsCount: perfAndPay.performance.workHoursGroup.verifiedShiftsCount,
+        disputedShiftsCount: perfAndPay.performance.workHoursGroup.disputedShiftsCount,
+        unclosedShiftsCount: perfAndPay.unclosedShiftsCount,
+        performance: perfAndPay.performance,
+        attendanceLogs: monthLogs.map((l) => ({
+          id: l.id,
+          date: l.date,
+          shiftScheduled: l.shiftScheduled,
+          checkIn: l.checkIn,
+          checkOut: l.checkOut,
+          workHours: l.workHours,
+          billableHours: l.billableHours,
+          punctualityStatus: l.punctualityStatus,
+          lateMinutes: l.lateMinutes,
+          earlyMinutes: l.earlyMinutes,
+          verificationStatus: l.verificationStatus,
+        })),
+        formulaDetail: perfAndPay.formulaDetail,
+      };
+    })
+  );
+
+  const totalRegularPayout = payrollList.reduce((sum, p) => sum + p.regularPay, 0);
+  const totalOtPayout = payrollList.reduce((sum, p) => sum + p.otPay, 0);
+  const totalBonusPayout = payrollList.reduce((sum, p) => sum + p.bmbBonus, 0);
+  const totalAdjustmentPayout = payrollList.reduce((sum, p) => sum + p.netAdjustmentAmount, 0);
+  const totalPayoutBigInt = payrollList.reduce((sum, p) => sum + BigInt(Math.round(p.totalSalary)), BigInt(0));
+  const totalPayout = payrollList.reduce((sum, p) => sum + p.totalSalary, 0);
+
+  return {
+    payrollList,
+    totalRegularPayout,
+    totalOtPayout,
+    totalBonusPayout,
+    totalAdjustmentPayout,
+    totalPayout,
+    totalPayoutBigInt,
+  };
+}
+
+export async function checkAndEnsureMonthLockStatus(
+  targetMonth: string,
+  precomputedTotalPayoutBigInt?: bigint
+): Promise<{ isLocked: boolean; lockRecord: SerializedMonthlyPayrollLock | null; lockDeadlineIso: string }> {
   const deadline = getMonthLockDeadline(targetMonth);
   const lockDeadlineIso = deadline.toISOString();
   let lock = await prisma.monthlyPayrollLock.findUnique({ where: { month: targetMonth } });
   if (lock) {
-    return { isLocked: true, lockRecord: lock, lockDeadlineIso };
+    return { isLocked: true, lockRecord: serializePayrollLockRecord(lock), lockDeadlineIso };
   }
 
   // Tự động khóa sổ nếu kỳ lương đã kết thúc (now >= 00:00:00 ngày đầu tháng kế tiếp theo Asia/Ho_Chi_Minh)
   const now = new Date();
   if (now.getTime() >= deadline.getTime()) {
     try {
+      const computedTotalPayoutBigInt =
+        precomputedTotalPayoutBigInt !== undefined
+          ? precomputedTotalPayoutBigInt
+          : (await computeMonthlyPayrollSummaryData(targetMonth)).totalPayoutBigInt;
+
       lock = await prisma.monthlyPayrollLock.upsert({
         where: { month: targetMonth },
         create: {
           month: targetMonth,
-          totalPayout: BigInt(0),
+          totalPayout: computedTotalPayoutBigInt,
           lockedById: null,
           lockedByName: 'Hệ thống tự động (Scheduler)',
           lockedAt: deadline,
@@ -336,8 +481,14 @@ export async function checkAndEnsureMonthLockStatus(targetMonth: string): Promis
         update: {},
       });
       console.log(`[PAYROLL_AUTO_LOCK] Đã tự động khóa sổ kỳ lương tháng ${targetMonth}`);
-      return { isLocked: true, lockRecord: lock, lockDeadlineIso };
-    } catch (err) {
+      return { isLocked: true, lockRecord: serializePayrollLockRecord(lock), lockDeadlineIso };
+    } catch (err: any) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+        const racedLock = await prisma.monthlyPayrollLock.findUnique({ where: { month: targetMonth } });
+        if (racedLock) {
+          return { isLocked: true, lockRecord: serializePayrollLockRecord(racedLock), lockDeadlineIso };
+        }
+      }
       console.warn(`[PAYROLL_AUTO_LOCK_WARN]`, err);
     }
   }
@@ -422,6 +573,264 @@ function parseShiftTimestamps(logDate: string, shiftStartStr: string, shiftEndSt
   }
 
   return { scheduledStart, scheduledEnd };
+}
+
+export const CHECK_IN_EARLY_WINDOW_MINUTES = 15;
+const CHECK_IN_EARLY_WINDOW_MS = CHECK_IN_EARLY_WINDOW_MINUTES * 60 * 1000;
+
+export interface ParsedShiftBounds {
+  startH: number;
+  startM: number;
+  endH: number;
+  endM: number;
+  startLabel: string;
+  endLabel: string;
+  isOvernight: boolean;
+}
+
+export interface ResolvedShiftWindow {
+  shiftDate: string;
+  shiftName: string;
+  startLabel: string;
+  endLabel: string;
+  isOvernight: boolean;
+  isSwapped: boolean;
+  shiftStart: Date;
+  windowStart: Date;
+  shiftEnd: Date;
+  earliestCheckInDate: string;
+  earliestCheckInTime: string;
+}
+
+export type CheckInWindowEvaluation =
+  | { allowed: true; shift: ResolvedShiftWindow }
+  | {
+      allowed: false;
+      code: 'SHIFT_NOT_CONFIGURED' | 'CHECK_IN_TOO_EARLY' | 'SHIFT_ALREADY_ENDED';
+      message: string;
+      shift?: ResolvedShiftWindow;
+    };
+
+function formatVietnamDate(date: Date): string {
+  return date.toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
+}
+
+function formatVietnamHHmm(date: Date): string {
+  return date.toLocaleTimeString('en-GB', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    hour12: false,
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function shiftDateString(dateStr: string, offsetDays: number): string {
+  const d = new Date(`${dateStr}T12:00:00+07:00`);
+  d.setDate(d.getDate() + offsetDays);
+  return formatVietnamDate(d);
+}
+
+export function parseValidShiftBounds(shiftName?: string | null): ParsedShiftBounds | null {
+  if (!shiftName || typeof shiftName !== 'string') return null;
+  const match = shiftName.match(/(\d{1,2}):(\d{2})\s*[-–—]\s*(\d{1,2}):(\d{2})/);
+  if (!match) return null;
+
+  const startH = parseInt(match[1], 10);
+  const startM = parseInt(match[2], 10);
+  const endH = parseInt(match[3], 10);
+  const endM = parseInt(match[4], 10);
+
+  if (
+    isNaN(startH) || isNaN(startM) || isNaN(endH) || isNaN(endM) ||
+    startH < 0 || startH > 23 || startM < 0 || startM > 59 ||
+    endH < 0 || endH > 23 || endM < 0 || endM > 59
+  ) {
+    return null;
+  }
+
+  if (startH === endH && startM === endM) {
+    return null;
+  }
+
+  const startLabel = `${String(startH).padStart(2, '0')}:${String(startM).padStart(2, '0')}`;
+  const endLabel = `${String(endH).padStart(2, '0')}:${String(endM).padStart(2, '0')}`;
+  const isOvernight = endH * 60 + endM <= startH * 60 + startM;
+
+  return { startH, startM, endH, endM, startLabel, endLabel, isOvernight };
+}
+
+function buildShiftWindow(shiftDate: string, shiftName: string | null | undefined, isSwapped: boolean): ResolvedShiftWindow | null {
+  const bounds = parseValidShiftBounds(shiftName);
+  if (!bounds) return null;
+
+  const { scheduledStart: shiftStart, scheduledEnd: shiftEnd } = parseShiftTimestamps(
+    shiftDate,
+    bounds.startLabel,
+    bounds.endLabel
+  );
+  if (isNaN(shiftStart.getTime()) || isNaN(shiftEnd.getTime())) {
+    return null;
+  }
+
+  const windowStart = new Date(shiftStart.getTime() - CHECK_IN_EARLY_WINDOW_MS);
+  return {
+    shiftDate,
+    shiftName: String(shiftName).trim(),
+    startLabel: bounds.startLabel,
+    endLabel: bounds.endLabel,
+    isOvernight: bounds.isOvernight,
+    isSwapped,
+    shiftStart,
+    windowStart,
+    shiftEnd,
+    earliestCheckInDate: formatVietnamDate(windowStart),
+    earliestCheckInTime: formatVietnamHHmm(windowStart),
+  };
+}
+
+function formatEarliestCheckInLabel(shift: ResolvedShiftWindow): string {
+  return shift.earliestCheckInDate !== shift.shiftDate
+    ? `${shift.earliestCheckInTime} ngày ${shift.earliestCheckInDate}`
+    : shift.earliestCheckInTime;
+}
+
+async function resolveTechCheckInWindow(
+  techId: string,
+  baseShiftName: string | null | undefined,
+  now: Date
+): Promise<CheckInWindowEvaluation> {
+  const todayDate = formatVietnamDate(now);
+  const yesterdayDate = shiftDateString(todayDate, -1);
+  const tomorrowDate = shiftDateString(todayDate, 1);
+  const candidateDates = [yesterdayDate, todayDate, tomorrowDate];
+
+  const approvedSwaps = await prisma.shiftScheduleRequest.findMany({
+    where: {
+      type: 'SHIFT_SWAP',
+      status: 'APPROVED',
+      date: { in: candidateDates },
+      OR: [{ techId }, { targetTechId: techId }],
+    },
+    include: {
+      tech: { select: { shiftName: true } },
+    },
+    orderBy: [{ reviewedAt: 'desc' }, { createdAt: 'desc' }],
+  });
+
+  const resolveForDate = (dateStr: string): ResolvedShiftWindow | null => {
+    const swap = approvedSwaps.find((s) => s.date === dateStr);
+    if (swap) {
+      const swappedShiftName =
+        swap.techId === techId
+          ? (swap.shiftName || baseShiftName || null)
+          : (swap.tech?.shiftName || swap.shiftName || baseShiftName || null);
+      return buildShiftWindow(dateStr, swappedShiftName, true);
+    }
+    return buildShiftWindow(dateStr, baseShiftName, false);
+  };
+
+  const yesterdayWindow = resolveForDate(yesterdayDate);
+  const todayWindow = resolveForDate(todayDate);
+  const tomorrowWindow = resolveForDate(tomorrowDate);
+  const allWindows = [yesterdayWindow, todayWindow, tomorrowWindow].filter(
+    (w): w is ResolvedShiftWindow => w !== null
+  );
+
+  if (allWindows.length === 0) {
+    return {
+      allowed: false,
+      code: 'SHIFT_NOT_CONFIGURED',
+      message: 'Chưa xác định được ca trực hợp lệ cho tài khoản của bạn. Vui lòng liên hệ BMB để phân công lịch ca trước khi bắt đầu ca.',
+    };
+  }
+
+  const nowMs = now.getTime();
+  const activeMatches = allWindows.filter(
+    (w) => nowMs >= w.windowStart.getTime() && nowMs < w.shiftEnd.getTime()
+  );
+
+  if (activeMatches.length > 0) {
+    activeMatches.sort(
+      (a, b) => Math.abs(nowMs - a.shiftStart.getTime()) - Math.abs(nowMs - b.shiftStart.getTime())
+    );
+    return { allowed: true, shift: activeMatches[0] };
+  }
+
+  if (todayWindow) {
+    if (nowMs >= todayWindow.shiftEnd.getTime()) {
+      // Nếu có ca sớm ngày mai (vd 00:00 - 08:00) mở cửa sổ check-in trong tối hôm nay và gần hơn giờ kết thúc ca hôm nay
+      if (
+        tomorrowWindow &&
+        nowMs < tomorrowWindow.windowStart.getTime() &&
+        tomorrowWindow.earliestCheckInDate === todayDate &&
+        tomorrowWindow.windowStart.getTime() - nowMs < nowMs - todayWindow.shiftEnd.getTime()
+      ) {
+        const earliestLabel = formatEarliestCheckInLabel(tomorrowWindow);
+        return {
+          allowed: false,
+          code: 'CHECK_IN_TOO_EARLY',
+          shift: tomorrowWindow,
+          message: `Chưa đến giờ mở check-in cho ca ${tomorrowWindow.shiftName} ngày ${tomorrowWindow.shiftDate}. Bạn có thể bắt đầu ca sớm nhất từ ${earliestLabel} (trước giờ vào ca ${CHECK_IN_EARLY_WINDOW_MINUTES} phút).`,
+        };
+      }
+
+      return {
+        allowed: false,
+        code: 'SHIFT_ALREADY_ENDED',
+        shift: todayWindow,
+        message: `Ca trực ${todayWindow.shiftName} ngày ${todayWindow.shiftDate} đã kết thúc lúc ${todayWindow.endLabel}. Không thể bắt đầu ca sau giờ kết thúc ca.`,
+      };
+    }
+
+    if (nowMs < todayWindow.windowStart.getTime()) {
+      const todayEarliestLabel = formatEarliestCheckInLabel(todayWindow);
+      if (
+        yesterdayWindow &&
+        yesterdayWindow.isOvernight &&
+        nowMs >= yesterdayWindow.shiftEnd.getTime() &&
+        nowMs - yesterdayWindow.shiftEnd.getTime() < todayWindow.windowStart.getTime() - nowMs
+      ) {
+        return {
+          allowed: false,
+          code: 'SHIFT_ALREADY_ENDED',
+          shift: yesterdayWindow,
+          message: `Ca trực ${yesterdayWindow.shiftName} ngày ${yesterdayWindow.shiftDate} đã kết thúc lúc ${yesterdayWindow.endLabel}. Ca kế tiếp ngày ${todayWindow.shiftDate} mở check-in sớm nhất từ ${todayEarliestLabel}.`,
+        };
+      }
+
+      return {
+        allowed: false,
+        code: 'CHECK_IN_TOO_EARLY',
+        shift: todayWindow,
+        message: `Chưa đến giờ mở check-in cho ca ${todayWindow.shiftName} ngày ${todayWindow.shiftDate}. Bạn có thể bắt đầu ca sớm nhất từ ${todayEarliestLabel} (trước giờ vào ca ${CHECK_IN_EARLY_WINDOW_MINUTES} phút).`,
+      };
+    }
+  }
+
+  if (tomorrowWindow && nowMs < tomorrowWindow.windowStart.getTime()) {
+    const earliestLabel = formatEarliestCheckInLabel(tomorrowWindow);
+    return {
+      allowed: false,
+      code: 'CHECK_IN_TOO_EARLY',
+      shift: tomorrowWindow,
+      message: `Chưa đến giờ mở check-in cho ca ${tomorrowWindow.shiftName} ngày ${tomorrowWindow.shiftDate}. Bạn có thể bắt đầu ca sớm nhất từ ${earliestLabel} (trước giờ vào ca ${CHECK_IN_EARLY_WINDOW_MINUTES} phút).`,
+    };
+  }
+
+  if (yesterdayWindow && nowMs >= yesterdayWindow.shiftEnd.getTime()) {
+    return {
+      allowed: false,
+      code: 'SHIFT_ALREADY_ENDED',
+      shift: yesterdayWindow,
+      message: `Ca trực ${yesterdayWindow.shiftName} ngày ${yesterdayWindow.shiftDate} đã kết thúc lúc ${yesterdayWindow.endLabel}. Không thể bắt đầu ca sau giờ kết thúc ca.`,
+    };
+  }
+
+  return {
+    allowed: false,
+    code: 'SHIFT_NOT_CONFIGURED',
+    message: 'Chưa xác định được ca trực hợp lệ cho tài khoản của bạn. Vui lòng liên hệ BMB để phân công lịch ca trước khi bắt đầu ca.',
+  };
 }
 
 function enrichAttendanceShiftTiming(log: AttendanceRecord) {
@@ -1111,19 +1520,9 @@ router.post(
       // 1. LẤY THỜI GIAN CHÍNH THỨC TỪ SERVER (Asia/Ho_Chi_Minh)
       const now = new Date();
       const serverIsoTime = now.toISOString();
-      const todayDate = now.toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
+      const todayDate = formatVietnamDate(now);
 
-      // 2. Kiểm tra lịch nghỉ phép đã được phê duyệt hôm nay
-      const onLeave = await isTechOnApprovedLeaveDb(techId, todayDate);
-      if (onLeave) {
-        res.status(400).json({
-          success: false,
-          message: `Hôm nay (${todayDate}) bạn đang có lịch nghỉ phép đã được phê duyệt. Không thể thực hiện bắt đầu ca!`,
-        });
-        return;
-      }
-
-      // 3. Chống bắt đầu ca trùng (ca làm việc đang mở chưa kết thúc)
+      // 2. Chống bắt đầu ca trùng (ca làm việc đang mở chưa kết thúc) - kiểm tra trước khi dùng nonce
       const activeSession = await prisma.attendanceLog.findFirst({
         where: { technicianId: techId, checkOut: null },
       });
@@ -1137,11 +1536,46 @@ router.post(
         return;
       }
 
+      // 3. Xác định ca trực thực tế (gồm ca đổi đã được BMB duyệt) & kiểm tra khung giờ check-in trước khi dùng nonce
+      const windowCheck = await resolveTechCheckInWindow(techId, tech.shiftName, now);
+      const leaveCheckDate = windowCheck.allowed ? windowCheck.shift.shiftDate : todayDate;
+
+      // 4. Kiểm tra lịch nghỉ phép đã được phê duyệt cho ngày ca trực
+      const onLeave = await isTechOnApprovedLeaveDb(techId, leaveCheckDate);
+      if (onLeave) {
+        res.status(400).json({
+          success: false,
+          code: 'APPROVED_LEAVE',
+          message: `Ngày ${leaveCheckDate} bạn đang có lịch nghỉ phép đã được phê duyệt. Không thể thực hiện bắt đầu ca!`,
+        });
+        return;
+      }
+
+      if (!windowCheck.allowed) {
+        res.status(400).json({
+          success: false,
+          code: windowCheck.code,
+          message: windowCheck.message,
+          ...(windowCheck.shift
+            ? {
+                shiftDate: windowCheck.shift.shiftDate,
+                shiftScheduled: windowCheck.shift.shiftName,
+                earliestCheckInTime: windowCheck.shift.earliestCheckInTime,
+                earliestCheckInDate: windowCheck.shift.earliestCheckInDate,
+                shiftEndTime: windowCheck.shift.endLabel,
+              }
+            : {}),
+        });
+        return;
+      }
+
+      const matchedShift = windowCheck.shift;
+
       // Đọc dữ liệu GPS & Ảnh từ Client gửi lên
       const body = req.body && typeof req.body === 'object' ? req.body : {};
       const { photoUrl, latitude, longitude, accuracy, notes, nonce } = body;
 
-      // Kiểm tra Nonce chống Replay Attack & Duplicate Request
+      // Kiểm tra Nonce chống Replay Attack & Duplicate Request (chỉ tiêu thụ sau khi mọi điều kiện ca hợp lệ)
       if (typeof nonce === 'string' && nonce.trim()) {
         const nonceCheck = consumeAttendanceNonce(nonce.trim(), techId);
         if (!nonceCheck.valid) {
@@ -1186,8 +1620,12 @@ router.post(
         };
       }
 
-      // 5. Kiểm tra tính đúng giờ so với ca trực được giao
-      const punctuality = evaluateCheckInPunctuality(now, tech.shiftName);
+      // 5. Kiểm tra tính đúng giờ so với ca trực thực tế (hỗ trợ cả ca đổi và ca qua ngày; grace period 15 phút)
+      const lateDiffMinutes = Math.floor((now.getTime() - matchedShift.shiftStart.getTime()) / 60000);
+      const punctuality: { punctualityStatus: AttendancePunctualityStatus; lateMinutes: number } =
+        lateDiffMinutes > 15
+          ? { punctualityStatus: 'LATE', lateMinutes: lateDiffMinutes }
+          : { punctualityStatus: 'ON_TIME', lateMinutes: 0 };
 
       // 6. Kiểm tra ảnh chụp trực tiếp
       const hasPhoto = typeof photoUrl === 'string' && photoUrl.trim().length > 0;
@@ -1230,7 +1668,7 @@ router.post(
       }
 
       if (punctuality.punctualityStatus === 'LATE') {
-        anomalyReasons.push(`Vào ca muộn ${punctuality.lateMinutes} phút so với ca ${tech.shiftName || 'tiêu chuẩn'}`);
+        anomalyReasons.push(`Vào ca muộn ${punctuality.lateMinutes} phút so với ca ${matchedShift.shiftName}`);
       }
 
       const initialAuditLog: AttendanceAuditLog = {
@@ -1244,7 +1682,7 @@ router.post(
       };
 
       const daySessionsCount = await prisma.attendanceLog.count({
-        where: { technicianId: techId, date: todayDate },
+        where: { technicianId: techId, date: matchedShift.shiftDate },
       });
       const sessionIndex = daySessionsCount + 1;
 
@@ -1254,9 +1692,11 @@ router.post(
         techName: tech.fullName,
         techPhone: req.user!.phone,
         buildingBlock: tech.buildingBlock || 'Tòa S1',
-        date: todayDate,
+        date: matchedShift.shiftDate,
         sessionIndex,
-        shiftScheduled: tech.shiftName || '07:00 - 15:00',
+        shiftScheduled: matchedShift.shiftName,
+        shiftStartTime: matchedShift.startLabel,
+        shiftEndTime: matchedShift.endLabel,
         checkIn: serverIsoTime,
         checkInPhotoUrl: hasPhoto ? photoUrl.trim() : null,
         checkInGps,
@@ -1283,7 +1723,7 @@ router.post(
           id: recordData.id,
           technicianId: techId,
           technicianName: tech.fullName,
-          date: todayDate,
+          date: matchedShift.shiftDate,
           sessionIndex,
           shiftScheduled: recordData.shiftScheduled,
           checkIn: now,
@@ -1392,8 +1832,21 @@ router.post(
       activeRecord.checkOutGps = checkOutGps;
       activeRecord.checkOutNotes = typeof notes === 'string' ? notes.trim() : null;
 
-      // Phân bổ thời gian thực tế chính xác
-      const breakdown = calculateWorkHoursBreakdown(new Date(activeRecord.checkIn), now);
+      // Phân bổ thời gian làm việc chính xác: khoảng đến sớm (tối đa 15 phút trước giờ vào ca) chỉ mở quyền check-in, không cộng vào giờ công
+      const actualCheckInDate = new Date(activeRecord.checkIn);
+      let effectiveWorkStart = actualCheckInDate;
+      const checkoutShiftBounds = parseValidShiftBounds(activeRecord.shiftScheduled);
+      if (checkoutShiftBounds && activeRecord.date) {
+        const { scheduledStart } = parseShiftTimestamps(
+          activeRecord.date,
+          checkoutShiftBounds.startLabel,
+          checkoutShiftBounds.endLabel
+        );
+        if (!isNaN(scheduledStart.getTime()) && actualCheckInDate.getTime() < scheduledStart.getTime()) {
+          effectiveWorkStart = scheduledStart;
+        }
+      }
+      const breakdown = calculateWorkHoursBreakdown(effectiveWorkStart, now);
       activeRecord.workMinutes = breakdown.totalMinutes;
       activeRecord.workHours = breakdown.totalHours;
       activeRecord.regularHours = breakdown.regularHours;
@@ -2345,106 +2798,20 @@ router.get(
         ? req.query.month
         : new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).slice(0, 7);
 
-      const technicians = await prisma.user.findMany({
-        where: { role: Role.TECHNICIAN, isActive: true },
-        select: { id: true, fullName: true, phone: true, specialtyLabel: true, shiftName: true, buildingBlock: true },
-      });
-
       const cfg = await getPayrollConfig();
-      const { isLocked, lockRecord, lockDeadlineIso } = await checkAndEnsureMonthLockStatus(targetMonth);
-
-      const dbAllMonthLogs = await prisma.attendanceLog.findMany({
-        where: { date: { startsWith: targetMonth } },
-        orderBy: { checkIn: 'desc' },
-      });
-      const allMonthLogs = dbAllMonthLogs.map(unpackAttendanceLog);
-
-      const dbAllMonthOts = await prisma.overtimeRequest.findMany({
-        where: { status: 'APPROVED', date: { startsWith: targetMonth } },
-      });
-      const allMonthOts = dbAllMonthOts.map(formatOvertime);
-
-      const bonusesMap = await getPayrollBonusesMap();
-      const adjustmentsMap = await getPayrollAdjustmentsMap();
-
-      const payrollList = await Promise.all(
-        technicians.map(async (tech) => {
-          const monthLogs = allMonthLogs.filter((a) => a.techId === tech.id);
-          const approvedOts = allMonthOts.filter((o) => o.techId === tech.id);
-
-          const bonusRecord = bonusesMap[`${targetMonth}__${tech.id}`] || null;
-          const techAdjustments = adjustmentsMap[`${targetMonth}__${tech.id}`] || [];
-
-          const perfAndPay = await computeTechnicianMonthlyPerformance(
-            tech.id,
-            targetMonth,
-            monthLogs,
-            bonusRecord,
-            approvedOts,
-            techAdjustments
-          );
-
-          return {
-            techId: tech.id,
-            fullName: tech.fullName,
-            phone: tech.phone,
-            specialtyLabel: tech.specialtyLabel || 'Đa năng',
-            shiftName: tech.shiftName || '07:00 - 15:00',
-            buildingBlock: tech.buildingBlock || 'Tòa S1',
-            baseSalary: perfAndPay.baseSalaryFixed,
-            standardMonthlyHours: perfAndPay.standardMonthlyHoursFixed,
-            hourlyRate: perfAndPay.hourlyRateFixed,
-            otHourlyRate: perfAndPay.otHourlyRateFixed,
-            otMultiplier: perfAndPay.otMultiplierFixed,
-            validWorkHours: perfAndPay.validWorkHours,
-            regularHours: perfAndPay.validRegularHours,
-            regularPay: perfAndPay.regularSalary,
-            hourlySalary: perfAndPay.regularSalary,
-            otHours: perfAndPay.validOtHours,
-            otPay: perfAndPay.otSalary,
-            validOtHours: perfAndPay.validOtHours,
-            bmbBonus: perfAndPay.bmbBonus,
-            bmbBonusNote: perfAndPay.bmbBonusNote,
-            bmbBonusUpdatedBy: perfAndPay.bmbBonusUpdatedBy,
-            bmbBonusUpdatedAt: perfAndPay.bmbBonusUpdatedAt,
-            bmbBonusHistory: perfAndPay.bmbBonusHistory,
-            adjustments: techAdjustments,
-            netAdjustmentAmount: perfAndPay.netAdjustmentAmount,
-            nightHours: 0,
-            nightPay: 0,
-            allowance: 0,
-            disputedHours: perfAndPay.disputedHours,
-            disputedPayEstimated: perfAndPay.disputedPayEstimated,
-            deductions: 0,
-            totalSalary: perfAndPay.totalSalary,
-            totalShiftsCount: monthLogs.length,
-            verifiedShiftsCount: perfAndPay.performance.workHoursGroup.verifiedShiftsCount,
-            disputedShiftsCount: perfAndPay.performance.workHoursGroup.disputedShiftsCount,
-            unclosedShiftsCount: perfAndPay.unclosedShiftsCount,
-            performance: perfAndPay.performance,
-            attendanceLogs: monthLogs.map((l) => ({
-              id: l.id,
-              date: l.date,
-              shiftScheduled: l.shiftScheduled,
-              checkIn: l.checkIn,
-              checkOut: l.checkOut,
-              workHours: l.workHours,
-              billableHours: l.billableHours,
-              punctualityStatus: l.punctualityStatus,
-              lateMinutes: l.lateMinutes,
-              earlyMinutes: l.earlyMinutes,
-              verificationStatus: l.verificationStatus,
-            })),
-            formulaDetail: perfAndPay.formulaDetail,
-          };
-        })
+      const {
+        payrollList,
+        totalRegularPayout,
+        totalOtPayout,
+        totalBonusPayout,
+        totalAdjustmentPayout,
+        totalPayout,
+        totalPayoutBigInt,
+      } = await computeMonthlyPayrollSummaryData(targetMonth);
+      const { isLocked, lockRecord, lockDeadlineIso } = await checkAndEnsureMonthLockStatus(
+        targetMonth,
+        totalPayoutBigInt
       );
-
-      const totalRegularPayout = payrollList.reduce((sum, p) => sum + p.regularPay, 0);
-      const totalOtPayout = payrollList.reduce((sum, p) => sum + p.otPay, 0);
-      const totalBonusPayout = payrollList.reduce((sum, p) => sum + p.bmbBonus, 0);
-      const totalAdjustmentPayout = payrollList.reduce((sum, p) => sum + p.netAdjustmentAmount, 0);
-      const totalPayout = payrollList.reduce((sum, p) => sum + p.totalSalary, 0);
       const allReconciles = await getReconcileRequests();
       const monthReconciles = allReconciles.filter((r) => r.month === targetMonth);
 
@@ -2736,13 +3103,22 @@ router.post(
   async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       const { month } = req.body || {};
-      const targetMonth = typeof month === 'string' && month ? month : new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).slice(0, 7);
+      const rawMonth = typeof month === 'string' ? month.trim() : '';
+      if (rawMonth && !/^\d{4}-\d{2}$/.test(rawMonth)) {
+        res.status(400).json({ success: false, message: 'Định dạng tháng không hợp lệ. Vui lòng sử dụng YYYY-MM.' });
+        return;
+      }
+      const targetMonth = rawMonth || new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).slice(0, 7);
 
       const existing = await prisma.monthlyPayrollLock.findUnique({
         where: { month: targetMonth },
       });
       if (existing) {
-        res.status(409).json({ success: false, message: `Bảng lương tháng ${targetMonth} đã được khóa trước đó!` });
+        res.status(409).json({
+          success: false,
+          message: `Bảng lương tháng ${targetMonth} đã được khóa trước đó!`,
+          lockRecord: serializePayrollLockRecord(existing),
+        });
         return;
       }
 
@@ -2756,22 +3132,38 @@ router.post(
         return;
       }
 
-      const lockRecord = await prisma.monthlyPayrollLock.create({
-        data: {
-          month: targetMonth,
-          totalPayout: BigInt(0),
-          lockedById: req.user!.userId,
-          lockedByName: req.user?.fullName || 'BMB Admin',
-          auditNote: `BMB (${req.user?.fullName}) đã KHÓA BẢNG LƯƠNG tháng ${targetMonth}`,
-        },
-      });
+      const { totalPayoutBigInt } = await computeMonthlyPayrollSummaryData(targetMonth);
+
+      let lockRecord;
+      try {
+        lockRecord = await prisma.monthlyPayrollLock.create({
+          data: {
+            month: targetMonth,
+            totalPayout: totalPayoutBigInt,
+            lockedById: req.user!.userId,
+            lockedByName: req.user?.fullName || 'BMB Admin',
+            auditNote: `BMB (${req.user?.fullName}) đã KHÓA BẢNG LƯƠNG tháng ${targetMonth}`,
+          },
+        });
+      } catch (createErr: any) {
+        if (createErr instanceof Prisma.PrismaClientKnownRequestError && createErr.code === 'P2002') {
+          const racedLock = await prisma.monthlyPayrollLock.findUnique({ where: { month: targetMonth } });
+          res.status(409).json({
+            success: false,
+            message: `Bảng lương tháng ${targetMonth} đã được khóa trước đó!`,
+            lockRecord: serializePayrollLockRecord(racedLock),
+          });
+          return;
+        }
+        throw createErr;
+      }
 
       console.log(`[AUDIT_LOG] BMB (${req.user?.fullName}) đã KHÓA BẢNG LƯƠNG tháng ${targetMonth} lúc ${new Date().toISOString()}`);
 
       res.status(200).json({
         success: true,
         message: `Đã khóa bảng lương tháng ${targetMonth} thành công. Mọi điều chỉnh từ nay được ghi nhận qua mục Điều chỉnh lương đã khóa.`,
-        lockRecord,
+        lockRecord: serializePayrollLockRecord(lockRecord),
       });
     } catch (error) {
       console.error('Lỗi khi khóa bảng lương:', error);

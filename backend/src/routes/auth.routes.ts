@@ -287,40 +287,36 @@ router.post('/change-password-first-login', authenticateJWT, async (req: AuthReq
       return;
     }
 
-    const newHash = await bcrypt.hash(cleanNew, 10);
-
-    let updatedUser: any;
-    try {
-      updatedUser = await prisma.user.update({
-        where: { id: userId },
-        data: {
-          passwordHash: newHash,
-          mustChangePassword: false,
-          tokenVersion: { increment: 1 },
-        } as any,
-        select: SAFE_USER_SELECT,
-      });
-    } catch {
-      updatedUser = await prisma.user.update({
-        where: { id: userId },
-        data: {
-          passwordHash: newHash,
-        },
-        select: SAFE_USER_SELECT,
-      });
+    const secret = process.env.JWT_SECRET;
+    if (!secret) {
+      res.status(503).json({ success: false, message: 'Dịch vụ xác thực chưa được cấu hình.' });
+      return;
     }
 
+    const newHash = await bcrypt.hash(cleanNew, 10);
 
+    const updatedUser = await prisma.user.update({
+      where: { id: userId },
+      data: {
+        passwordHash: newHash,
+        mustChangePassword: false,
+        tokenVersion: { increment: 1 },
+      },
+      select: {
+        ...SAFE_USER_SELECT,
+        mustChangePassword: true,
+        tokenVersion: true,
+      },
+    });
 
-    const secret = process.env.JWT_SECRET!;
     const newToken = jwt.sign(
       {
-        userId: user.id,
-        phone: user.phone,
-        role: user.role,
-        fullName: user.fullName,
-        tokenVersion: ((req.user as any)?.tokenVersion ?? 0) + 1,
-        mustChangePassword: false,
+        userId: updatedUser.id,
+        phone: updatedUser.phone,
+        role: updatedUser.role,
+        fullName: updatedUser.fullName,
+        tokenVersion: updatedUser.tokenVersion,
+        mustChangePassword: updatedUser.mustChangePassword,
       },
       secret,
       { expiresIn: '7d' }
@@ -332,10 +328,10 @@ router.post('/change-password-first-login', authenticateJWT, async (req: AuthReq
       success: true,
       message: 'Đổi mật khẩu thành công! Tài khoản của bạn đã được cập nhật an toàn.',
       token: newToken,
-      mustChangePassword: false,
+      mustChangePassword: updatedUser.mustChangePassword,
       user: {
         ...safeUserData,
-        mustChangePassword: false,
+        mustChangePassword: updatedUser.mustChangePassword,
       },
     });
   } catch (error) {

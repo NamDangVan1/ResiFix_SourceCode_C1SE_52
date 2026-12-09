@@ -27,6 +27,11 @@ import {
   recordTicketCoordinates,
   DEFAULT_AREA_COORDINATES,
 } from '../services/technician_suggestion.service';
+import {
+  evaluateSingleTechnicianDispatchEligibility,
+  evaluateTechniciansDispatchEligibility,
+  isCurrentlyInShiftTime,
+} from '../services/technician_eligibility.service';
 import { buildIncidentTimeline } from '../services/incident_timeline.service';
 
 export async function getBuildingLocationConfig(): Promise<{
@@ -310,37 +315,8 @@ const isHttpImageUrl = (value: unknown): value is string => {
 const isUniqueConstraintError = (error: unknown): boolean =>
   error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
 
-export const isCurrentlyInShift = (shiftName?: string | null, refDate: Date = new Date()): boolean => {
-  if (!shiftName) return false;
-  const match = shiftName.match(/(\d{1,2}):(\d{2})\s*[-–—]\s*(\d{1,2}):(\d{2})/);
-  if (!match) return false;
-
-  const startHour = parseInt(match[1], 10);
-  const startMin = parseInt(match[2], 10);
-  const endHour = parseInt(match[3], 10);
-  const endMin = parseInt(match[4], 10);
-
-  const startMinutes = startHour * 60 + startMin;
-  const endMinutes = endHour * 60 + endMin;
-
-  const vnTimeStr = refDate.toLocaleTimeString('en-GB', {
-    timeZone: 'Asia/Ho_Chi_Minh',
-    hour12: false,
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-  const [currH, currM] = vnTimeStr.split(':').map(Number);
-  const currentMinutes = currH * 60 + currM;
-
-  if (startMinutes < endMinutes) {
-    return currentMinutes >= startMinutes && currentMinutes <= endMinutes;
-  }
-  if (startMinutes > endMinutes) {
-    // Hỗ trợ ca qua đêm (ví dụ: 22:00 - 06:00 hoặc 23:00 - 07:00)
-    return currentMinutes >= startMinutes || currentMinutes <= endMinutes;
-  }
-  return false;
-};
+export const isCurrentlyInShift = (shiftName?: string | null, refDate: Date = new Date()): boolean =>
+  isCurrentlyInShiftTime(shiftName, refDate);
 
 export class RouteError extends Error {
   constructor(readonly statusCode: number, message: string) {
@@ -1774,47 +1750,27 @@ router.get(
         orderBy: { isOnDuty: 'desc' },
       });
 
-      // Đồng bộ trạng thái ca trực tự động theo giờ Asia/Ho_Chi_Minh & đối soát chấm công
-      const todayVn = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
-      const [todayLogs, approvedLeaves] = await Promise.all([
-        prisma.attendanceLog.findMany({ where: { date: todayVn } }),
-        prisma.shiftScheduleRequest.findMany({
-          where: {
-            type: 'LEAVE',
-            status: 'APPROVED',
-            date: { lte: todayVn },
-            OR: [{ endDate: null, date: todayVn }, { endDate: { gte: todayVn } }],
-          },
-        }),
-      ]);
-      const leaveTechIds = new Set(approvedLeaves.map((l) => l.techId));
+      // Đồng bộ trạng thái ca trực tự động theo quy tắc điều kiện nhận sự cố thống nhất
+      // (hỗ trợ phiên qua đêm mang ngày hôm trước, ca đổi đã duyệt, giờ ca chính thức [start, end) và nghỉ phép theo ngày ca)
+      const eligibilityMap = await evaluateTechniciansDispatchEligibility(technicians, new Date(), prisma);
 
       const enhancedTechnicians = technicians.map((tech) => {
-        const inShift = isCurrentlyInShift(tech.shiftName);
-        const onLeave = leaveTechIds.has(tech.id);
-        // Tìm ca trực đang mở hôm nay (đã check-in và CHƯA check-out)
-        const techLogs = todayLogs.filter((a) => a.technicianId === tech.id);
-        const activeAttendance = techLogs.find((a) => !a.checkOut);
-        const isCheckedIn = Boolean(activeAttendance);
-
-        // KTV chỉ đủ điều kiện phân công khi:
-        // 1. KTV đang hoạt động (isActive: true)
-        // 2. Không trong lịch nghỉ phép được duyệt hôm nay (!onLeave)
-        // 3. Đã check-in và CHƯA check-out ca làm việc (isCheckedIn && activeAttendance)
-        // 4. Đang trong giờ ca trực hợp lệ (inShift)
-        // 5. Đang bật trực (tech.isOnDuty === true) - Tuyệt đối không cho phép isOnDuty = false được phân công chỉ vì đang trong giờ ca
-        const isEligible = Boolean(!onLeave && isCheckedIn && tech.isOnDuty && inShift);
-        const isCheckedOut = !activeAttendance && techLogs.length > 0;
+        const elig = eligibilityMap.get(tech.id);
+        const isEligible = Boolean(elig?.isEligibleForAssignment);
+        const isOnLeave = Boolean(elig?.isOnLeave);
 
         return {
           ...tech,
           isOnDuty: isEligible,
-          isShiftActive: inShift,
-          isCheckedIn,
-          isCheckedOut,
-          isOnLeave: onLeave,
+          isShiftActive: Boolean(elig?.isShiftActive),
+          isCheckedIn: Boolean(elig?.isCheckedIn),
+          isCheckedOut: Boolean(elig?.isCheckedOut),
+          isOnLeave,
+          onLeave: isOnLeave,
           isEligibleForAssignment: isEligible,
-          activeAttendance: activeAttendance || null,
+          activeShiftName: elig?.activeShiftName ?? tech.shiftName ?? null,
+          activeShiftDate: elig?.activeShiftDate ?? null,
+          activeAttendance: elig?.activeAttendance ?? null,
         };
       });
 
@@ -2696,33 +2652,12 @@ const handleApproveAssignTicket = async (req: AuthRequest, res: Response): Promi
       }
     }
 
-    const tech = await prisma.user.findFirst({
-      where: { id: assignedTechId.trim(), role: Role.TECHNICIAN, isActive: true },
-      select: { id: true, fullName: true, specialtyLabel: true, isOnDuty: true, shiftName: true },
-    });
-    if (!tech || !tech.isOnDuty || !isCurrentlyInShift(tech.shiftName)) {
-      res.status(409).json({
-        success: false,
-        message: 'Kỹ thuật viên đã kết thúc ca hoặc không còn trực. Vui lòng chọn kỹ thuật viên khác.',
-      });
-      return;
-    }
-
-    const todayVn = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
-    const onLeave = await isTechOnApprovedLeaveDb(tech.id, todayVn);
-    if (onLeave) {
-      res.status(409).json({
-        success: false,
-        message: 'Kỹ thuật viên đã kết thúc ca hoặc không còn trực. Vui lòng chọn kỹ thuật viên khác.',
-      });
-      return;
-    }
-
-    // Kiểm tra KTV đã check-in và CHƯA check-out
-    const activeSession = await prisma.attendanceLog.findFirst({
-      where: { technicianId: tech.id, date: todayVn, checkOut: null },
-    });
-    if (!activeSession) {
+    const { tech, eligibility } = await evaluateSingleTechnicianDispatchEligibility(
+      assignedTechId.trim(),
+      new Date(),
+      prisma
+    );
+    if (!tech || !eligibility?.isEligibleForAssignment) {
       res.status(409).json({
         success: false,
         message: 'Kỹ thuật viên đã kết thúc ca hoặc không còn trực. Vui lòng chọn kỹ thuật viên khác.',
@@ -2733,23 +2668,13 @@ const handleApproveAssignTicket = async (req: AuthRequest, res: Response): Promi
     const categoryToSave = finalCategory ?? ticket.aiSuggestedCategory ?? IncidentCategory.OTHER;
     const priorityToSave = finalPriority ?? ticket.aiSuggestedPriority ?? PriorityLevel.MEDIUM;
     const updatedTicket = await prisma.$transaction(async (tx) => {
-      const currentTech = await tx.user.findFirst({
-        where: { id: tech.id, role: Role.TECHNICIAN, isActive: true },
-        select: { id: true, fullName: true, specialtyLabel: true, isOnDuty: true, shiftName: true },
-      });
-      if (!currentTech || !currentTech.isOnDuty || !isCurrentlyInShift(currentTech.shiftName)) {
-        throw new RouteError(409, 'Kỹ thuật viên đã kết thúc ca hoặc không còn trực. Vui lòng chọn kỹ thuật viên khác.');
-      }
-      const txOnLeave = await isTechOnApprovedLeaveDb(currentTech.id, todayVn);
-      if (txOnLeave) {
-        throw new RouteError(409, 'Kỹ thuật viên đã kết thúc ca hoặc không còn trực. Vui lòng chọn kỹ thuật viên khác.');
-      }
-
-      // Chống race condition với check-out đồng thời
-      const activeAtt = await tx.attendanceLog.findFirst({
-        where: { technicianId: currentTech.id, date: todayVn, checkOut: null },
-      });
-      if (!activeAtt) {
+      // Kiểm tra lại đầy đủ điều kiện nhận sự cố trong transaction để chống race condition (vd KTV vừa check-out hoặc vừa hết giờ ca)
+      const { tech: currentTech, eligibility: txEligibility } = await evaluateSingleTechnicianDispatchEligibility(
+        tech.id,
+        new Date(),
+        tx
+      );
+      if (!currentTech || !txEligibility?.isEligibleForAssignment) {
         throw new RouteError(409, 'Kỹ thuật viên đã kết thúc ca hoặc không còn trực. Vui lòng chọn kỹ thuật viên khác.');
       }
 
