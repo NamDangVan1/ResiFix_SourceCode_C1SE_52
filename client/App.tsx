@@ -2161,6 +2161,7 @@ function AppContent() {
   };
 
   const handleSaveResident = async () => {
+    if (residentModalBusy) return;
     setResidentModalError(null);
     const cleanName = residentForm.fullName.trim();
     const digitsOnly = residentForm.phone.replace(/[^\d]/g, '');
@@ -2225,11 +2226,11 @@ function AppContent() {
           showToast(translate(isEdit ? 'Đã cập nhật thông tin cư dân.' : (data.message || 'Đã liên kết cư dân thành công.')));
         }
 
-        // Cập nhật ngay danh sách cư dân trên UI mà không cần chờ fetch nền
+        // Cập nhật danh sách cư dân ngay khi API xác nhận lưu thành công.
         if (data.resident) {
           const savedResident = data.resident;
           setResidentsList((prev) => {
-            const idx = prev.findIndex((r) => r.id === savedResident.id || (r.phone && r.phone === savedResident.phone));
+            const idx = prev.findIndex((r) => r.id === savedResident.id);
             if (idx >= 0) {
               const copy = [...prev];
               copy[idx] = { ...copy[idx], ...savedResident };
@@ -2239,34 +2240,22 @@ function AppContent() {
           });
         }
 
-        // Tải lại trực tiếp danh sách cư dân & căn hộ có độ ưu tiên cao
-        try {
-          const [rRes, aRes] = await Promise.all([
-            fetch(`${API_BASE_URL}/management/residents`, {
-              headers: { Authorization: `Bearer ${token}`, 'bypass-tunnel-reminder': 'true' },
-            }),
-            fetch(`${API_BASE_URL}/management/apartments`, {
-              headers: { Authorization: `Bearer ${token}`, 'bypass-tunnel-reminder': 'true' },
-            }),
-          ]);
-          const rJson = await rRes.json().catch(() => null);
-          const aJson = await aRes.json().catch(() => null);
-          if (rJson?.residents) {
-            setResidentsList(rJson.residents);
-          }
-          if (aJson?.apartments) {
-            setApartments(aJson.apartments);
+        // Đồng bộ dữ liệu căn hộ ở nền, không giữ modal trong trạng thái bận.
+        void fetch(`${API_BASE_URL}/management/apartments`, {
+          headers: { Authorization: `Bearer ${token}`, 'bypass-tunnel-reminder': 'true' },
+        })
+          .then((response) => response.json().catch(() => null))
+          .then((apartmentData) => {
+            if (!Array.isArray(apartmentData?.apartments)) return;
+            setApartments(apartmentData.apartments);
             setSelectedApartment((current: any) => {
-              if (!current) return aJson.apartments[0] || null;
-              return aJson.apartments.find((a: any) => a.apartmentCode === current.apartmentCode) || aJson.apartments[0] || null;
+              if (!current) return apartmentData.apartments[0] || null;
+              return apartmentData.apartments.find((apartment: any) => apartment.apartmentCode === current.apartmentCode)
+                || apartmentData.apartments[0]
+                || null;
             });
-          }
-        } catch (fetchErr) {
-          console.warn('Lỗi khi tải lại dữ liệu cư dân/căn hộ sau khi lưu:', fetchErr);
-        }
-
-        console.log(`[CLIENT_RESIDENT_LOG][${new Date().toISOString()}] POST /management/residents success: residentId=${data.resident?.id}, apt=${data.resident?.apartmentCode}. Refreshing authoritative state via fetchAllData() (source: handleSaveResident)`);
-        await fetchAllData();
+          })
+          .catch((fetchError) => console.warn('Lỗi khi đồng bộ danh sách căn hộ:', fetchError));
       } else {
         const errMsg = data?.message || translate(`Lỗi máy chủ (${res.status}). Không thể lưu thông tin.`);
         setResidentModalError(errMsg);
@@ -2282,7 +2271,7 @@ function AppContent() {
   };
 
   const handleResetResidentPassword = async () => {
-    if (!selectedResident) return;
+    if (!selectedResident || residentModalBusy) return;
     setResidentModalError(null);
     try {
       setResidentModalBusy(true);
@@ -15837,10 +15826,15 @@ function AppContent() {
                     <Text style={styles.technicianCancelButtonText}>{translate('Hủy')}</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
-                    style={[styles.primaryActionBtn, { flex: 1, paddingVertical: 10 }]}
+                    style={[styles.primaryActionBtn, { flex: 1, paddingVertical: 10, opacity: residentModalBusy ? 0.7 : 1 }]}
+                    disabled={residentModalBusy}
                     onPress={handleResetResidentPassword}
                   >
-                    <Text style={styles.primaryActionBtnText}>{translate('Xác nhận đặt lại')}</Text>
+                    {residentModalBusy ? (
+                      <ActivityIndicator color="#FFFFFF" size="small" />
+                    ) : (
+                      <Text style={styles.primaryActionBtnText}>{translate('Xác nhận đặt lại')}</Text>
+                    )}
                   </TouchableOpacity>
                 </View>
               </>
