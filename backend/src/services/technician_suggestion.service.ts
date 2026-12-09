@@ -409,7 +409,7 @@ export async function suggestTechniciansForTicket(
   db: any = prisma
 ): Promise<SuggestionResult> {
   const ticket = await db.incidentTicket.findUnique({
-    where: { id: ticketId },
+    where: { id: ticketId, deletedAt: null },
     select: {
       id: true,
       ticketCode: true,
@@ -467,7 +467,7 @@ export async function suggestTechniciansForTicket(
       isOnDuty: true,
       isActive: true,
       assignedTickets: {
-        where: { status: { in: [TicketStatus.ASSIGNED, TicketStatus.IN_PROGRESS] } },
+        where: { deletedAt: null, status: { in: [TicketStatus.ASSIGNED, TicketStatus.IN_PROGRESS] } },
         select: { id: true },
       },
     },

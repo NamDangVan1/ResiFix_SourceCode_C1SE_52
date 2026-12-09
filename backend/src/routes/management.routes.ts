@@ -1100,6 +1100,7 @@ router.get(
         }
         const hasAssignedTicket = await prisma.incidentTicket.findFirst({
           where: {
+            deletedAt: null,
             assignedTechId: userId,
             OR: whereTechConditions,
           },
@@ -1132,6 +1133,7 @@ router.get(
       }
 
       const where: any = {
+        deletedAt: null,
         OR: whereConditions,
       };
 

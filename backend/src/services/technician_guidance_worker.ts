@@ -1,3 +1,5 @@
+import { Prisma } from '@prisma/client';
+import { withActiveIncidentTicket } from './incident_ticket_state';
 import { prisma } from '../config/database';
 import {
   generateTechnicianGuidance,
@@ -69,6 +71,7 @@ class TechnicianGuidanceWorker {
       // Tìm các tác vụ GENERATING mà quyền xử lý đã hết hạn (hoặc chưa từng có lock) và chưa vượt quá số lần thử lại tối đa
       const pendingList = await prisma.technicianAiGuidance.findMany({
         where: {
+          ticket: { deletedAt: null },
           status: GUIDANCE_STATUS.GENERATING,
           retryCount: { lt: MAX_RETRIES },
           OR: [
@@ -88,6 +91,7 @@ class TechnicianGuidanceWorker {
       // Xử lý các tác vụ GENERATING đã vượt quá số lần thử lại tối đa nhưng chưa được đánh dấu UNAVAILABLE
       const deadTasks = await prisma.technicianAiGuidance.findMany({
         where: {
+          ticket: { deletedAt: null },
           status: GUIDANCE_STATUS.GENERATING,
           retryCount: { gte: MAX_RETRIES }
         },
@@ -122,8 +126,8 @@ class TechnicianGuidanceWorker {
             })
           : { isHazard: false, hazardType: null, hazardWarning: null, forcedStopConditions: [], forcedSafeSteps: [] };
 
-        await prisma.technicianAiGuidance.update({
-          where: { id: dead.id },
+        await this.updateActiveGuidance(dead.ticketId, {
+          where: { id: dead.id, status: GUIDANCE_STATUS.GENERATING },
           data: {
             status: GUIDANCE_STATUS.UNAVAILABLE,
             lastErrorCode: 'MAX_RETRIES_EXCEEDED',
@@ -153,7 +157,7 @@ class TechnicianGuidanceWorker {
     const lockExpiresAt = new Date(now.getTime() + LOCK_LEASE_MS);
 
     // Khóa nguyên tử ở cấp cơ sở dữ liệu để chống xung đột giữa 2 tiến trình hoặc 2 lần gọi đồng thời
-    const lockResult = await prisma.technicianAiGuidance.updateMany({
+    const lockResult = await this.updateActiveGuidance(ticketId, {
       where: {
         ticketId,
         status: GUIDANCE_STATUS.GENERATING,
@@ -171,33 +175,21 @@ class TechnicianGuidanceWorker {
       }
     });
 
-    if (lockResult.count === 0) {
+    if (!lockResult?.count) {
       // Đã có worker khác đang xử lý hoặc tác vụ không ở trạng thái GENERATING đủ điều kiện
       return;
     }
 
     // Lấy thông tin ticket từ database
     const ticket = await prisma.incidentTicket.findUnique({
-      where: { id: ticketId },
+      where: { id: ticketId, deletedAt: null },
       include: {
         area: true,
         aiGuidance: true
       }
     });
 
-    if (!ticket) {
-      await prisma.technicianAiGuidance.updateMany({
-        where: { ticketId },
-        data: {
-          status: GUIDANCE_STATUS.UNAVAILABLE,
-          lastErrorCode: 'TICKET_NOT_FOUND',
-          lockedAt: null,
-          lockedBy: null,
-          lockExpiresAt: null
-        }
-      });
-      return;
-    }
+    if (!ticket) return;
 
     const currentRetryCount = ticket.aiGuidance?.retryCount ?? 1;
 
@@ -221,8 +213,8 @@ class TechnicianGuidanceWorker {
       const guidanceResult: TechnicianGuidanceResult = await generateTechnicianGuidance(guidanceInput);
 
       // Lưu kết quả thành công vào Neon DB
-      await prisma.technicianAiGuidance.update({
-        where: { ticketId },
+      await this.updateActiveGuidance(ticketId, {
+        where: { ticketId, lockedBy: this.workerId },
         data: {
           status: GUIDANCE_STATUS.READY,
           possibleCauses: guidanceResult.possibleCauses as any,
@@ -247,8 +239,8 @@ class TechnicianGuidanceWorker {
 
       if (currentRetryCount >= MAX_RETRIES) {
         // Đã hết số lần thử lại tối đa -> chuyển sang UNAVAILABLE vĩnh viễn cho tác vụ này
-        await prisma.technicianAiGuidance.update({
-          where: { ticketId },
+        await this.updateActiveGuidance(ticketId, {
+          where: { ticketId, lockedBy: this.workerId },
           data: {
             status: GUIDANCE_STATUS.UNAVAILABLE,
             lastErrorCode: err?.code || 'GENERATION_FAILED',
@@ -264,8 +256,8 @@ class TechnicianGuidanceWorker {
         });
       } else {
         // Còn số lần thử lại -> nhả lock để lần sau thử lại
-        await prisma.technicianAiGuidance.update({
-          where: { ticketId },
+        await this.updateActiveGuidance(ticketId, {
+          where: { ticketId, lockedBy: this.workerId },
           data: {
             lastErrorCode: err?.code || 'TRANSIENT_ERROR',
             lockedAt: null,
@@ -275,6 +267,9 @@ class TechnicianGuidanceWorker {
         });
       }
     }
+  }
+  private updateActiveGuidance(ticketId: string, args: Prisma.TechnicianAiGuidanceUpdateManyArgs) {
+    return withActiveIncidentTicket(ticketId, (tx) => tx.technicianAiGuidance.updateMany(args));
   }
 }
 

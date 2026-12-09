@@ -1,7 +1,8 @@
 import { Router, Response } from 'express';
-import { Role, NotificationType } from '@prisma/client';
+import { Role, NotificationType, TicketStatus } from '@prisma/client';
 import { authenticateJWT, authorizeRoles, AuthRequest } from '../middlewares/auth.middleware';
 import { prisma } from '../db';
+import { withActiveIncidentTicket } from '../services/incident_ticket_state';
 import { EmergencyAlertRecord, SlaConfig } from '../data/resifix_store';
 import { slaWorker } from '../services/sla_worker';
 
@@ -111,7 +112,7 @@ router.get(
     try {
       const ticketId = getParamAsString(req.params.ticketId);
       const ticket = await prisma.incidentTicket.findUnique({
-        where: { id: ticketId },
+        where: { id: ticketId, deletedAt: null },
         select: {
           id: true,
           ticketCode: true,
@@ -128,6 +129,10 @@ router.get(
       }
 
       const status = await slaWorker.evaluateTicketSla(ticket);
+      if (!status) {
+        res.status(404).json({ success: false, message: 'Không tìm thấy sự cố.' });
+        return;
+      }
       res.status(200).json({ success: true, sla: status });
     } catch (error) {
       console.error('Lỗi khi lấy trạng thái SLA sự cố:', error);
@@ -155,11 +160,11 @@ router.post(
         return;
       }
 
-      let tracking = await prisma.slaTracking.findUnique({ where: { ticketId } });
+      const tracking = await prisma.slaTracking.findUnique({ where: { ticketId } });
 
       if (!tracking) {
         const ticket = await prisma.incidentTicket.findUnique({
-          where: { id: ticketId },
+          where: { id: ticketId, deletedAt: null },
           select: {
             id: true,
             ticketCode: true,
@@ -174,39 +179,37 @@ router.post(
           return;
         }
         await slaWorker.evaluateTicketSla(ticket);
-        tracking = await prisma.slaTracking.findUnique({ where: { ticketId } });
+
       }
 
-      if (!tracking) {
+      const result = await withActiveIncidentTicket(ticketId, async (tx) => {
+        const current = await tx.slaTracking.findUnique({ where: { ticketId } });
+        if (!current || current.isPaused) return { tracking: current, updated: false };
+
+        const updated = await tx.slaTracking.update({
+          where: { ticketId },
+          data: { isPaused: true, pausedAt: new Date(), pauseReason: reason.trim() },
+        });
+        await tx.ticketStatusLog.create({
+          data: {
+            ticketId,
+            toStatus: updated.status as TicketStatus,
+            title: 'Tạm dừng tính cam kết SLA',
+            note: `Lý do tạm dừng: ${reason.trim()} (Bởi BMB: ${req.user?.fullName})`,
+            changedById: req.user!.userId,
+          },
+        });
+        return { tracking: updated, updated: true };
+      });
+      if (!result?.tracking) {
         res.status(404).json({ success: false, message: 'Không tìm thấy thông tin SLA của sự cố.' });
         return;
       }
-
-      if (tracking.isPaused) {
+      if (!result.updated) {
         res.status(400).json({ success: false, message: 'Sự cố này đang ở trạng thái tạm dừng SLA rồi.' });
         return;
       }
-
-      const now = new Date();
-      const updated = await prisma.slaTracking.update({
-        where: { ticketId },
-        data: {
-          isPaused: true,
-          pausedAt: now,
-          pauseReason: reason.trim(),
-        },
-      });
-
-      // Ghi log tiến độ vòng đời sự cố
-      await prisma.ticketStatusLog.create({
-        data: {
-          ticketId,
-          toStatus: updated.status as any,
-          title: 'Tạm dừng tính cam kết SLA',
-          note: `Lý do tạm dừng: ${reason.trim()} (Bởi BMB: ${req.user?.fullName})`,
-          changedById: req.user!.userId,
-        },
-      });
+      const updated = result.tracking;
 
       console.log(`[SLA] BMB (${req.user?.fullName}) đã tạm dừng SLA cho ticket ${updated.ticketCode}: ${reason}`);
 
@@ -230,43 +233,44 @@ router.post(
   async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       const ticketId = getParamAsString(req.params.ticketId);
-      const tracking = await prisma.slaTracking.findUnique({ where: { ticketId } });
+      const result = await withActiveIncidentTicket(ticketId, async (tx) => {
+        const tracking = await tx.slaTracking.findUnique({ where: { ticketId } });
+        if (!tracking?.isPaused || !tracking.pausedAt) return { tracking: null };
 
-      if (!tracking || !tracking.isPaused || !tracking.pausedAt) {
+        const pauseDurationMs = Date.now() - tracking.pausedAt.getTime();
+        const updated = await tx.slaTracking.update({
+          where: { ticketId },
+          data: {
+            isPaused: false,
+            pausedAt: null,
+            pauseReason: null,
+            responseDeadline: new Date(tracking.responseDeadline.getTime() + pauseDurationMs),
+            assignmentDeadline: new Date(tracking.assignmentDeadline.getTime() + pauseDurationMs),
+            resolutionDeadline: new Date(tracking.resolutionDeadline.getTime() + pauseDurationMs),
+          },
+        });
+        await tx.ticketStatusLog.create({
+          data: {
+            ticketId,
+            toStatus: updated.status as TicketStatus,
+            title: 'Tiếp tục tính thời gian SLA',
+            note: `Đã gia hạn thêm ${Math.round(pauseDurationMs / 60000)} phút do thời gian tạm dừng trước đó.`,
+            changedById: req.user!.userId,
+          },
+        });
+        return { tracking: updated };
+      });
+      if (!result) {
+        res.status(404).json({ success: false, message: 'Không tìm thấy sự cố.' });
+        return;
+      }
+      if (!result.tracking) {
         res.status(400).json({ success: false, message: 'Sự cố không ở trạng thái tạm dừng SLA.' });
         return;
       }
+      const updated = result.tracking;
 
-      // Tính thời gian đã tạm dừng (milliseconds) để cộng dồn gia hạn deadline
-      const pauseDurationMs = Date.now() - new Date(tracking.pausedAt).getTime();
-
-      const newResp = new Date(new Date(tracking.responseDeadline).getTime() + pauseDurationMs);
-      const newAssign = new Date(new Date(tracking.assignmentDeadline).getTime() + pauseDurationMs);
-      const newRes = new Date(new Date(tracking.resolutionDeadline).getTime() + pauseDurationMs);
-
-      const updated = await prisma.slaTracking.update({
-        where: { ticketId },
-        data: {
-          isPaused: false,
-          pausedAt: null,
-          pauseReason: null,
-          responseDeadline: newResp,
-          assignmentDeadline: newAssign,
-          resolutionDeadline: newRes,
-        },
-      });
-
-      await prisma.ticketStatusLog.create({
-        data: {
-          ticketId,
-          toStatus: updated.status as any,
-          title: 'Tiếp tục tính thời gian SLA',
-          note: `Đã gia hạn thêm ${Math.round(pauseDurationMs / 60000)} phút do thời gian tạm dừng trước đó.`,
-          changedById: req.user!.userId,
-        },
-      });
-
-      console.log(`[SLA] BMB (${req.user?.fullName}) tiếp tục SLA cho ticket ${updated.ticketCode}. Đã gia hạn +${Math.round(pauseDurationMs / 60000)} phút.`);
+      console.log(`[SLA] BMB (${req.user?.fullName}) tiếp tục SLA cho ticket ${updated.ticketCode}.`);
 
       res.status(200).json({
         success: true,
@@ -295,6 +299,7 @@ router.get(
       await slaWorker.runCheckCycle();
 
       const dbTrackings = await prisma.slaTracking.findMany({
+        where: { ticket: { deletedAt: null } },
         orderBy: { resolutionDeadline: 'asc' },
       });
 

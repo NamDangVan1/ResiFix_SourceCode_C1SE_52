@@ -408,7 +408,7 @@ export async function executeResidentLookup(
   switch (intent) {
     case 'RESIDENT_ALL_INCIDENTS_COUNT': {
       const tickets = await prisma.incidentTicket.findMany({
-        where: { residentId: userId },
+        where: { deletedAt: null, residentId: userId },
         select: { id: true, status: true },
       });
 
@@ -456,6 +456,7 @@ export async function executeResidentLookup(
     case 'RESIDENT_IN_PROGRESS_INCIDENTS': {
       const activeTickets = await prisma.incidentTicket.findMany({
         where: {
+          deletedAt: null,
           residentId: userId,
           status: { in: ['ASSIGNED', 'IN_PROGRESS'] },
         },
@@ -504,6 +505,7 @@ export async function executeResidentLookup(
     case 'RESIDENT_WAITING_ACCEPTANCE': {
       const waitingTickets = await prisma.incidentTicket.findMany({
         where: {
+          deletedAt: null,
           residentId: userId,
           status: 'COMPLETED',
         },
@@ -544,7 +546,7 @@ export async function executeResidentLookup(
 
     case 'RESIDENT_LATEST_INCIDENT': {
       const latest = await prisma.incidentTicket.findFirst({
-        where: { residentId: userId },
+        where: { deletedAt: null, residentId: userId },
         select: {
           ticketCode: true,
           title: true,
@@ -603,13 +605,13 @@ export async function executeResidentLookup(
 
     case 'RESIDENT_COMPLETED_CHECK': {
       const latestCompleted = await prisma.incidentTicket.findFirst({
-        where: { residentId: userId, status: { in: ['COMPLETED', 'CLOSED'] } },
+        where: { deletedAt: null, residentId: userId, status: { in: ['COMPLETED', 'CLOSED'] } },
         select: { ticketCode: true, title: true, status: true, completedAt: true },
         orderBy: { updatedAt: 'desc' },
       });
 
       const pendingTicketsCount = await prisma.incidentTicket.count({
-        where: { residentId: userId, status: { in: ['PENDING', 'ASSIGNED', 'IN_PROGRESS'] } },
+        where: { deletedAt: null, residentId: userId, status: { in: ['PENDING', 'ASSIGNED', 'IN_PROGRESS'] } },
       });
 
       if (!latestCompleted && pendingTicketsCount === 0) {
@@ -654,7 +656,7 @@ export async function executeResidentLookup(
 
     case 'RESIDENT_INCIDENT_STATUS': {
       const tickets = await prisma.incidentTicket.findMany({
-        where: { residentId: userId },
+        where: { deletedAt: null, residentId: userId },
         select: { ticketCode: true, title: true, status: true },
         orderBy: { createdAt: 'desc' },
         take: 3,
@@ -715,7 +717,7 @@ export async function executeResidentLookup(
 
       const cleanCode = extractedCode.toUpperCase();
       const ticket = await prisma.incidentTicket.findFirst({
-        where: { ticketCode: cleanCode },
+        where: { deletedAt: null, ticketCode: cleanCode },
         select: {
           ticketCode: true,
           title: true,
@@ -815,6 +817,7 @@ export async function executeTechnicianLookup(
     case 'TECH_TODAY_TASKS': {
       const todayTasks = await prisma.incidentTicket.findMany({
         where: {
+          deletedAt: null,
           assignedTechId: userId,
           status: { in: ['ASSIGNED', 'IN_PROGRESS'] },
         },
@@ -860,6 +863,7 @@ export async function executeTechnicianLookup(
     case 'TECH_UNFINISHED_TASKS': {
       const unfinished = await prisma.incidentTicket.findMany({
         where: {
+          deletedAt: null,
           assignedTechId: userId,
           status: { in: ['ASSIGNED', 'IN_PROGRESS'] },
         },
@@ -903,6 +907,7 @@ export async function executeTechnicianLookup(
     case 'TECH_NEXT_TASK': {
       const nextTask = await prisma.incidentTicket.findFirst({
         where: {
+          deletedAt: null,
           assignedTechId: userId,
           status: { in: ['ASSIGNED', 'IN_PROGRESS'] },
         },
@@ -948,6 +953,7 @@ export async function executeTechnicianLookup(
     case 'TECH_WAITING_ACCEPTANCE_TASKS': {
       const completedTasks = await prisma.incidentTicket.findMany({
         where: {
+          deletedAt: null,
           assignedTechId: userId,
           status: 'COMPLETED',
         },
@@ -1214,7 +1220,7 @@ export async function executeBmbLookup(
 
     case 'BMB_MY_RESPONSIBILITIES': {
       const approvedCount = await prisma.incidentTicket.count({
-        where: { bmbApprovedById: userId },
+        where: { deletedAt: null, bmbApprovedById: userId },
       });
 
       return {
@@ -1299,6 +1305,7 @@ export async function executeBmbLookup(
 
     case 'BMB_INCIDENT_COUNT': {
       const tickets = await prisma.incidentTicket.findMany({
+        where: { deletedAt: null },
         select: { id: true, status: true, finalPriority: true, aiSuggestedPriority: true },
       });
 
@@ -1350,7 +1357,7 @@ export async function executeBmbLookup(
           fullName: true,
           isOnDuty: true,
           assignedTickets: {
-            where: { status: 'IN_PROGRESS' },
+            where: { deletedAt: null, status: 'IN_PROGRESS' },
             select: { id: true, ticketCode: true, title: true },
           },
         },

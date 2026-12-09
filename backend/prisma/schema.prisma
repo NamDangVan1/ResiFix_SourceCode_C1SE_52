@@ -106,6 +106,8 @@ model IncidentTicket {
   locationVerificationReason String?     // Lý do đối soát vị trí
   createdAt           DateTime            @default(now())
   updatedAt           DateTime            @updatedAt
+  deletedAt           DateTime?
+  deletedById         String?
   areaId              String?
   apartmentId         String?
   area                BuildingArea?       @relation(fields: [areaId], references: [id])
@@ -189,6 +191,7 @@ model Notification {
   id        String           @id @default(uuid())
   userId    String
   ticketId  String?
+  eventKey  String?
   type      NotificationType
   title     String
   message   String
@@ -199,6 +202,7 @@ model Notification {
   user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, isRead])
+  @@unique([userId, eventKey])
 }
 
 model SystemSetting {

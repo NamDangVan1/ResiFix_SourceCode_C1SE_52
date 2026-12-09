@@ -15,6 +15,7 @@ import { analyzeIncidentWithGemini, TranscriptionError, transcribeAudioWithGemin
 import { aiWorker, AI_STATUS } from '../services/ai_worker';
 import { technicianGuidanceWorker } from '../services/technician_guidance_worker';
 import { validateSceneAttachments } from '../services/incident_media';
+import { lockActiveIncidentTicket } from '../services/incident_ticket_state';
 import { recordingMimeType } from '../utils/recording';
 import { prisma } from '../db';
 import { createAndSaveOtp } from '../services/otp.service';
@@ -234,7 +235,7 @@ const TECHNICIAN_SELECT = {
   isOnDuty: true,
   isActive: true,
   assignedTickets: {
-    where: { status: { in: [TicketStatus.ASSIGNED, TicketStatus.IN_PROGRESS] } },
+    where: { deletedAt: null, status: { in: [TicketStatus.ASSIGNED, TicketStatus.IN_PROGRESS] } },
     select: { id: true, ticketCode: true, title: true, status: true, locationNote: true },
   },
 } satisfies Prisma.UserSelect;
@@ -631,9 +632,9 @@ export interface GuestVerificationRecord {
 
 let inMemoryGuestVerifications: Record<string, GuestVerificationRecord> = {};
 
-async function getGuestVerificationsMap(): Promise<Record<string, GuestVerificationRecord>> {
+async function getGuestVerificationsMap(db: Prisma.TransactionClient = prisma): Promise<Record<string, GuestVerificationRecord>> {
   try {
-    const setting = await prisma.systemSetting.findUnique({ where: { key: 'guest_report_verifications' } });
+    const setting = await db.systemSetting.findUnique({ where: { key: 'guest_report_verifications' } });
     if (setting?.value && typeof setting.value === 'object' && !Array.isArray(setting.value)) {
       inMemoryGuestVerifications = { ...inMemoryGuestVerifications, ...(setting.value as any) };
       return inMemoryGuestVerifications;
@@ -644,12 +645,12 @@ async function getGuestVerificationsMap(): Promise<Record<string, GuestVerificat
   return inMemoryGuestVerifications;
 }
 
-async function saveGuestVerificationRecord(record: GuestVerificationRecord): Promise<void> {
-  const current = await getGuestVerificationsMap();
+async function saveGuestVerificationRecord(record: GuestVerificationRecord, db: Prisma.TransactionClient = prisma): Promise<void> {
+  const current = await getGuestVerificationsMap(db);
   current[record.ticketId] = record;
   inMemoryGuestVerifications = current;
   try {
-    await prisma.systemSetting.upsert({
+    await db.systemSetting.upsert({
       where: { key: 'guest_report_verifications' },
       create: { key: 'guest_report_verifications', value: current as any },
       update: { value: current as any },
@@ -1460,7 +1461,7 @@ router.patch(
       }
 
       const ticket = await prisma.incidentTicket.findUnique({
-        where: { id: ticketId },
+        where: { id: ticketId, deletedAt: null },
         select: {
           ...INCIDENT_TICKET_BASE_SELECT,
           area: true,
@@ -1500,66 +1501,43 @@ router.patch(
       const bmbId = req.user!.userId;
       const cleanReason = typeof reason === 'string' ? reason.trim() : '';
 
-      if (action === 'APPROVE') {
-        existingRec.guestVerificationStatus = 'VERIFIED';
-        existingRec.verifiedById = bmbId;
-        existingRec.verifiedByName = bmbName;
-        existingRec.verifiedAt = nowIso;
-        existingRec.rejectionReason = null;
+      const approved = action === 'APPROVE';
+      existingRec.guestVerificationStatus = approved ? 'VERIFIED' : 'REJECTED';
+      existingRec.verifiedById = bmbId;
+      existingRec.verifiedByName = bmbName;
+      existingRec.verifiedAt = nowIso;
+      existingRec.rejectionReason = approved ? null : cleanReason;
 
-        await saveGuestVerificationRecord(existingRec);
-
-        await prisma.$transaction([
-          prisma.incidentTicket.update({
-            where: { id: ticketId },
-            data: {
-              bmbApprovedById: bmbId,
-              bmbAdminNote: cleanReason ? `[ĐÃ XÁC MINH BÁO CÁO KHÁCH] ${cleanReason}` : ticket.bmbAdminNote,
-            },
-          }),
-          prisma.ticketStatusLog.create({
-            data: {
-              ticketId,
-              fromStatus: ticket.status,
-              toStatus: ticket.status,
-              title: 'Đã duyệt báo cáo khách vãng lai',
-              note: `BMB (${bmbName}) đã xác minh báo cáo khách vãng lai hợp lệ và chuyển vào quy trình phân công KTV.${cleanReason ? ` Ghi chú: ${cleanReason}` : ''}`,
-              changedById: bmbId,
-            },
-          }),
-        ]);
-      } else {
-        existingRec.guestVerificationStatus = 'REJECTED';
-        existingRec.verifiedById = bmbId;
-        existingRec.verifiedByName = bmbName;
-        existingRec.verifiedAt = nowIso;
-        existingRec.rejectionReason = cleanReason;
-
-        await saveGuestVerificationRecord(existingRec);
-
-        await prisma.$transaction([
-          prisma.incidentTicket.update({
-            where: { id: ticketId },
-            data: {
-              bmbApprovedById: bmbId,
-              bmbAdminNote: `[TỪ CHỐI BÁO CÁO KHÁCH VÃNG LAI] ${cleanReason}`,
-            },
-          }),
-          prisma.ticketStatusLog.create({
-            data: {
-              ticketId,
-              fromStatus: ticket.status,
-              toStatus: ticket.status,
-              title: 'Đã từ chối báo cáo khách vãng lai',
-              note: `BMB (${bmbName}) đã từ chối báo cáo khách vãng lai. Lý do: ${cleanReason}`,
-              changedById: bmbId,
-            },
-          }),
-        ]);
-      }
+      await prisma.$transaction(async (tx) => {
+        if (!await lockActiveIncidentTicket(tx, ticketId)) {
+          throw new RouteError(404, 'Không tìm thấy báo cáo sự cố này.');
+        }
+        await tx.incidentTicket.update({
+          where: { id: ticketId, deletedAt: null },
+          data: {
+            bmbApprovedById: bmbId,
+            bmbAdminNote: approved
+              ? (cleanReason ? `[ĐÃ XÁC MINH BÁO CÁO KHÁCH] ${cleanReason}` : ticket.bmbAdminNote)
+              : `[TỪ CHỐI BÁO CÁO KHÁCH VÃNG LAI] ${cleanReason}`,
+          },
+        });
+        await tx.ticketStatusLog.create({
+          data: {
+            ticketId,
+            fromStatus: ticket.status,
+            toStatus: ticket.status,
+            title: approved ? 'Đã duyệt báo cáo khách vãng lai' : 'Đã từ chối báo cáo khách vãng lai',
+            note: approved
+              ? `BMB (${bmbName}) đã xác minh báo cáo khách vãng lai hợp lệ và chuyển vào quy trình phân công KTV.${cleanReason ? ` Ghi chú: ${cleanReason}` : ''}`
+              : `BMB (${bmbName}) đã từ chối báo cáo khách vãng lai. Lý do: ${cleanReason}`,
+            changedById: bmbId,
+          },
+        });
+        await saveGuestVerificationRecord(existingRec, tx);
+      });
 
       const updatedTicket = await prisma.incidentTicket.findUniqueOrThrow({
-        where: { id: ticketId },
+        where: { id: ticketId, deletedAt: null },
         select: {
           ...INCIDENT_TICKET_BASE_SELECT,
           resident: { select: { fullName: true, apartmentCode: true, buildingBlock: true, phone: true } },
@@ -1599,6 +1577,10 @@ router.patch(
         },
       });
     } catch (error) {
+      if (error instanceof RouteError) {
+        res.status(error.statusCode).json({ success: false, message: error.message });
+        return;
+      }
       console.error('Lỗi khi xác minh báo cáo khách vãng lai:', error);
       res.status(500).json({ success: false, message: 'Lỗi máy chủ khi xác minh báo cáo khách vãng lai.' });
     }
@@ -2048,13 +2030,19 @@ router.delete(
         });
         if (!technician) throw new RouteError(404, 'Không tìm thấy kỹ thuật viên.');
 
-        const activeTickets = await tx.incidentTicket.findMany({
+        const assignedTickets = await tx.incidentTicket.findMany({
           where: {
+            deletedAt: null,
             assignedTechId: technicianId,
             status: { in: [TicketStatus.ASSIGNED, TicketStatus.IN_PROGRESS] },
           },
           select: { id: true, ticketCode: true, title: true, status: true },
+          orderBy: { id: 'asc' },
         });
+        const activeTickets = [];
+        for (const ticket of assignedTickets) {
+          if (await lockActiveIncidentTicket(tx, ticket.id)) activeTickets.push(ticket);
+        }
 
         if (activeTickets.length > 0) {
           if (handoverTechId && handoverTechId !== technicianId) {
@@ -2069,6 +2057,7 @@ router.delete(
             // Bàn giao toàn bộ ticket đang xử lý
             await tx.incidentTicket.updateMany({
               where: {
+                id: { in: activeTickets.map((ticket) => ticket.id) },
                 assignedTechId: technicianId,
                 status: { in: [TicketStatus.ASSIGNED, TicketStatus.IN_PROGRESS] },
               },
@@ -2103,6 +2092,7 @@ router.delete(
             // Không có KTV bàn giao hoặc không chọn: Thu hồi phân công về trạng thái PENDING để BMB phân công lại
             await tx.incidentTicket.updateMany({
               where: {
+                id: { in: activeTickets.map((ticket) => ticket.id) },
                 assignedTechId: technicianId,
                 status: { in: [TicketStatus.ASSIGNED, TicketStatus.IN_PROGRESS] },
               },
@@ -2182,6 +2172,43 @@ router.delete(
   }
 );
 
+router.delete('/:id', authenticateJWT, authorizeRoles(Role.BMB), async (req: AuthRequest, res: Response): Promise<void> => {
+  const ticketId = getParamAsString(req.params.id);
+  const deletedById = req.user!.userId;
+  try {
+    const ticket = await prisma.$transaction(async (tx) => {
+      const { count } = await tx.incidentTicket.updateMany({
+        where: { id: ticketId, deletedAt: null },
+        data: { deletedAt: new Date(), deletedById },
+      });
+      const current = await tx.incidentTicket.findUnique({
+        where: { id: ticketId },
+        select: { id: true, status: true, deletedAt: true },
+      });
+      if (count === 1 && current) {
+        await tx.ticketStatusLog.create({
+          data: {
+            ticketId,
+            fromStatus: current.status,
+            toStatus: current.status,
+            title: 'Đã xóa sự cố',
+            changedById: deletedById,
+          },
+        });
+      }
+      return current;
+    });
+    if (!ticket) {
+      res.status(404).json({ success: false, message: 'Không tìm thấy sự cố.' });
+      return;
+    }
+    res.status(200).json({ success: true, ticketId, deletedAt: ticket.deletedAt });
+  } catch (error) {
+    console.error('Lỗi khi xóa sự cố:', error);
+    res.status(500).json({ success: false, message: 'Không thể xóa sự cố. Vui lòng thử lại.' });
+  }
+});
+
 // ============================================================================
 // 3. GET /api/tickets - Lấy danh sách Sự cố tự lọc theo Vai trò RBAC (US-13, US-21, US-29, US-39)
 // ============================================================================
@@ -2193,7 +2220,7 @@ router.get('/', authenticateJWT, async (req: AuthRequest, res: Response): Promis
       return;
     }
 
-    const whereClause: Prisma.IncidentTicketWhereInput = {};
+    const whereClause: Prisma.IncidentTicketWhereInput = { deletedAt: null };
 
     if (req.user?.role === Role.RESIDENT) {
       whereClause.residentId = req.user.userId;
@@ -2608,7 +2635,7 @@ const handleApproveAssignTicket = async (req: AuthRequest, res: Response): Promi
     }
 
     const ticket = await prisma.incidentTicket.findUnique({
-      where: { id: ticketId },
+      where: { id: ticketId, deletedAt: null },
       select: {
         id: true,
         ticketCode: true,
@@ -2629,7 +2656,7 @@ const handleApproveAssignTicket = async (req: AuthRequest, res: Response): Promi
     }
     if (ticket.status !== TicketStatus.PENDING) {
       const fullAssignedTicket = await prisma.incidentTicket.findUnique({
-        where: { id: ticketId },
+        where: { id: ticketId, deletedAt: null },
         select: {
           ...INCIDENT_TICKET_BASE_SELECT,
           assignedTech: { select: { fullName: true, specialtyLabel: true } },
@@ -2727,7 +2754,7 @@ const handleApproveAssignTicket = async (req: AuthRequest, res: Response): Promi
       }
 
       const updateResult = await tx.incidentTicket.updateMany({
-        where: { id: ticketId, status: TicketStatus.PENDING },
+        where: { id: ticketId, deletedAt: null, status: TicketStatus.PENDING },
         data: {
           finalCategory: categoryToSave,
           finalPriority: priorityToSave,
@@ -2781,7 +2808,7 @@ const handleApproveAssignTicket = async (req: AuthRequest, res: Response): Promi
         data: notificationsData,
       });
       return tx.incidentTicket.findUniqueOrThrow({
-        where: { id: ticketId },
+        where: { id: ticketId, deletedAt: null },
         select: {
           ...INCIDENT_TICKET_BASE_SELECT,
           assignedTech: { select: { fullName: true, specialtyLabel: true } },
@@ -2875,7 +2902,7 @@ router.patch(
     try {
       const ticketId = getParamAsString(req.params.id);
       const ticket = await prisma.incidentTicket.findUnique({
-        where: { id: ticketId },
+        where: { id: ticketId, deletedAt: null },
         select: {
           id: true,
           ticketCode: true,
@@ -2904,7 +2931,7 @@ router.patch(
 
       const updatedTicket = await prisma.$transaction(async (tx) => {
         const result = await tx.incidentTicket.updateMany({
-          where: { id: ticketId, assignedTechId: req.user!.userId, status: TicketStatus.ASSIGNED },
+          where: { id: ticketId, deletedAt: null, assignedTechId: req.user!.userId, status: TicketStatus.ASSIGNED },
           data: { status: TicketStatus.IN_PROGRESS, acknowledgedAt: new Date() },
         });
         if (result.count !== 1) throw new RouteError(409, 'Sự cố đã được nhận hoặc cập nhật trước đó.');
@@ -2951,7 +2978,7 @@ router.patch(
           },
         });
         return tx.incidentTicket.findUniqueOrThrow({
-          where: { id: ticketId },
+          where: { id: ticketId, deletedAt: null },
           select: {
             ...INCIDENT_TICKET_BASE_SELECT,
             resident: { select: { fullName: true, apartmentCode: true, buildingBlock: true, phone: true } },
@@ -3164,7 +3191,7 @@ router.post(
       }
 
       const ticket = await prisma.incidentTicket.findUnique({
-        where: { id: ticketId },
+        where: { id: ticketId, deletedAt: null },
         select: {
           id: true,
           ticketCode: true,
@@ -3299,7 +3326,7 @@ router.patch(
       }
 
       const ticket = await prisma.incidentTicket.findUnique({
-        where: { id: ticketId },
+        where: { id: ticketId, deletedAt: null },
         select: {
           id: true,
           ticketCode: true,
@@ -3395,7 +3422,7 @@ router.patch(
           // Chỉ ghi nhận thời điểm đến thực tế MỘT LẦN (idempotent) để tính chuẩn phản hồi 15 phút,
           // gọi lặp lại không ghi đè thời gian và không sinh sự kiện Timeline trùng.
           const claimed = await tx.incidentTicket.updateMany({
-            where: { id: ticketId, assignedTechId: req.user!.userId, status: TicketStatus.IN_PROGRESS },
+            where: { id: ticketId, deletedAt: null, assignedTechId: req.user!.userId, status: TicketStatus.IN_PROGRESS },
             data: { acknowledgedAt: arrivalTime },
           });
           if (claimed.count !== 1) throw new RouteError(409, 'Sự cố đã được cập nhật trước đó. Vui lòng tải lại.');
@@ -3436,7 +3463,7 @@ router.patch(
         }
 
         return tx.incidentTicket.findUniqueOrThrow({
-          where: { id: ticketId },
+          where: { id: ticketId, deletedAt: null },
           select: {
             ...INCIDENT_TICKET_BASE_SELECT,
             resident: { select: { fullName: true, apartmentCode: true, buildingBlock: true, phone: true } },
@@ -3495,7 +3522,7 @@ router.get(
     try {
       const ticketId = getParamAsString(req.params.id);
       const ticket = await prisma.incidentTicket.findUnique({
-        where: { id: ticketId },
+        where: { id: ticketId, deletedAt: null },
         select: {
           id: true,
           assignedTechId: true,
@@ -3571,7 +3598,7 @@ router.get(
     try {
       const ticketId = getParamAsString(req.params.id);
       const ticket = await prisma.incidentTicket.findUnique({
-        where: { id: ticketId },
+        where: { id: ticketId, deletedAt: null },
         include: {
           resident: { select: { fullName: true, apartmentCode: true, phone: true } },
           assignedTech: { select: { fullName: true, specialtyLabel: true, phone: true } },
@@ -3634,7 +3661,7 @@ router.patch(
       }
 
       const ticket = await prisma.incidentTicket.findUnique({
-        where: { id: ticketId },
+        where: { id: ticketId, deletedAt: null },
         select: {
           id: true,
           ticketCode: true,
@@ -3678,7 +3705,7 @@ router.patch(
 
       const updatedTicket = await prisma.$transaction(async (tx) => {
         const result = await tx.incidentTicket.updateMany({
-          where: { id: ticketId, assignedTechId: req.user!.userId, status: TicketStatus.IN_PROGRESS },
+          where: { id: ticketId, deletedAt: null, assignedTechId: req.user!.userId, status: TicketStatus.IN_PROGRESS },
           data: {
             status: TicketStatus.COMPLETED,
             completedAt: new Date(),
@@ -3719,7 +3746,7 @@ router.patch(
           });
         }
         return tx.incidentTicket.findUniqueOrThrow({
-          where: { id: ticketId },
+          where: { id: ticketId, deletedAt: null },
           select: {
             ...INCIDENT_TICKET_BASE_SELECT,
             media: { orderBy: { createdAt: 'asc' } },
@@ -3769,7 +3796,7 @@ router.patch(
       }
 
       const ticket = await prisma.incidentTicket.findUnique({
-        where: { id: ticketId },
+        where: { id: ticketId, deletedAt: null },
         select: {
           id: true,
           ticketCode: true,
@@ -3802,7 +3829,7 @@ router.patch(
       const stars = ratingStars as number;
       const closedTicket = await prisma.$transaction(async (tx) => {
         const result = await tx.incidentTicket.updateMany({
-          where: { id: ticketId, residentId: req.user!.userId, status: TicketStatus.COMPLETED },
+          where: { id: ticketId, deletedAt: null, residentId: req.user!.userId, status: TicketStatus.COMPLETED },
           data: {
             status: TicketStatus.CLOSED,
             resolvedConfirmedAt: new Date(),
@@ -3834,7 +3861,7 @@ router.patch(
           });
         }
         return tx.incidentTicket.findUniqueOrThrow({
-          where: { id: ticketId },
+          where: { id: ticketId, deletedAt: null },
           select: {
             ...INCIDENT_TICKET_BASE_SELECT,
             statusLogs: { orderBy: { createdAt: 'asc' } },

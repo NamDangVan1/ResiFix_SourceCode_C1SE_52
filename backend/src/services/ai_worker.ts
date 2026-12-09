@@ -1,4 +1,4 @@
-import { MediaType, NotificationType, PriorityLevel, Role, TicketStatus } from '@prisma/client';
+import { MediaType, NotificationType, Prisma, Role, TicketStatus } from '@prisma/client';
 import { prisma } from '../config/database';
 import { analyzeIncidentWithGemini, AiAnalysisResult } from './gemini.service';
 
@@ -11,6 +11,7 @@ export type AiStatus = (typeof AI_STATUS)[keyof typeof AI_STATUS];
 
 const MAX_RETRIES = 3;
 const POLL_INTERVAL_MS = 10000; // 10 giây quét 1 lần
+const FINAL_ATTEMPT_GRACE_MS = 60000;
 
 class AiWorkerService {
   private intervalId: NodeJS.Timeout | null = null;
@@ -21,6 +22,7 @@ class AiWorkerService {
     try {
       await prisma.incidentTicket.updateMany({
         where: {
+          deletedAt: null,
           aiStatus: AI_STATUS.ANALYZING,
           aiSuggestedCategory: { not: null },
           isAiFallbackManual: false,
@@ -30,6 +32,7 @@ class AiWorkerService {
 
       await prisma.incidentTicket.updateMany({
         where: {
+          deletedAt: null,
           aiStatus: AI_STATUS.ANALYZING,
           isAiFallbackManual: true,
         },
@@ -76,11 +79,15 @@ class AiWorkerService {
     if (this.isProcessingPoll) return;
     this.isProcessingPoll = true;
     try {
-      // Tìm các ticket đang ở trạng thái ANALYZING và chưa vượt quá số lần thử lại tối đa
+      // Phục hồi cả lần thử cuối nếu worker dừng trước khi chốt kết quả.
       const pendingTickets = await prisma.incidentTicket.findMany({
         where: {
+          deletedAt: null,
           aiStatus: AI_STATUS.ANALYZING,
-          aiRetryCount: { lt: MAX_RETRIES },
+          OR: [
+            { aiRetryCount: { lt: MAX_RETRIES } },
+            { updatedAt: { lt: new Date(Date.now() - FINAL_ATTEMPT_GRACE_MS) } },
+          ],
         },
         select: { id: true },
         orderBy: { createdAt: 'desc' },
@@ -105,7 +112,7 @@ class AiWorkerService {
 
     try {
       const ticket = await prisma.incidentTicket.findUnique({
-        where: { id: ticketId },
+        where: { id: ticketId, deletedAt: null },
         include: {
           media: {
             where: { mediaType: MediaType.SCENE_BEFORE },
@@ -130,10 +137,11 @@ class AiWorkerService {
 
       // Tăng số lần thử lại trước khi gọi Gemini để đảm bảo lưu bền vững trên Neon
       const currentAttempt = ticket.aiRetryCount + 1;
-      await prisma.incidentTicket.update({
-        where: { id: ticketId },
-        data: { aiRetryCount: currentAttempt },
+      const attempt = await prisma.incidentTicket.updateMany({
+        where: { id: ticketId, deletedAt: null, aiStatus: AI_STATUS.ANALYZING, aiRetryCount: ticket.aiRetryCount },
+        data: { aiRetryCount: { increment: 1 } },
       });
+      if (attempt.count === 0) return;
 
       const imageUrls = ticket.media.map((m) => m.imageUrl);
       const aiResult: AiAnalysisResult = await analyzeIncidentWithGemini(
@@ -153,8 +161,8 @@ class AiWorkerService {
           );
         } else {
           // Còn cơ hội thử lại ở chu kỳ poll tiếp theo
-          await prisma.incidentTicket.update({
-            where: { id: ticketId },
+          await prisma.incidentTicket.updateMany({
+            where: { id: ticketId, deletedAt: null, aiStatus: AI_STATUS.ANALYZING, aiRetryCount: currentAttempt },
             data: {
               aiError: `Lần thử ${currentAttempt}/${MAX_RETRIES} thất bại: ${aiResult.rawResponse?.reason || 'GEMINI_FALLBACK'}`,
             },
@@ -166,7 +174,7 @@ class AiWorkerService {
       // Xử lý thành công: Cập nhật gợi ý AI vào ticket
       // Quan trọng: Kiểm tra xem Ban quản lý (BMB) đã tự phân loại / phê duyệt trước đó chưa
       const freshTicket = await prisma.incidentTicket.findUnique({
-        where: { id: ticketId },
+        where: { id: ticketId, deletedAt: null },
         select: {
           finalCategory: true,
           finalPriority: true,
@@ -182,66 +190,47 @@ class AiWorkerService {
         freshTicket?.status !== TicketStatus.PENDING
       );
 
-      // KHÔNG ghi đè finalCategory hoặc finalPriority nếu BMB đã xác nhận
-      await prisma.incidentTicket.update({
-        where: { id: ticketId },
-        data: {
-          aiStatus: AI_STATUS.COMPLETED,
-          aiSummary: aiResult.summary,
-          aiSuggestedCategory: aiResult.category,
-          aiSuggestedPriority: aiResult.priority,
-          aiDiscrepancyNotes: aiResult.discrepancyNotes || null,
-          aiLatencyMs: aiResult.latencyMs,
-          isAiValidJson: aiResult.isValidJson,
-          isAiFallbackManual: false,
-          aiRawResponse: aiResult.rawResponse,
-          aiError: null,
-        },
-      });
+      await prisma.$transaction(async (tx) => {
+        const completed = await tx.incidentTicket.updateMany({
+          where: { id: ticketId, deletedAt: null, aiStatus: AI_STATUS.ANALYZING },
+          data: {
+            aiStatus: AI_STATUS.COMPLETED,
+            aiSummary: aiResult.summary,
+            aiSuggestedCategory: aiResult.category,
+            aiSuggestedPriority: aiResult.priority,
+            aiDiscrepancyNotes: aiResult.discrepancyNotes || null,
+            aiLatencyMs: aiResult.latencyMs,
+            isAiValidJson: aiResult.isValidJson,
+            isAiFallbackManual: false,
+            aiRawResponse: aiResult.rawResponse,
+            aiError: null,
+          },
+        });
+        if (completed.count === 0) return;
 
-      // Ghi nhật ký tiến trình (StatusLog)
-      await prisma.ticketStatusLog.create({
-        data: {
-          ticketId: ticket.id,
-          fromStatus: freshTicket?.status || TicketStatus.PENDING,
-          toStatus: freshTicket?.status || TicketStatus.PENDING,
-          title: 'AI đã hoàn tất đánh giá',
-          note: `Gemini phân tích (${aiResult.latencyMs}ms): Gợi ý ${aiResult.category} • Ưu tiên ${aiResult.priority}.${
-            aiResult.discrepancyNotes ? ` [Lưu ý kiểm tra: ${aiResult.discrepancyNotes}]` : ''
-          }${isAlreadyClassifiedByBmb ? ' (Ban quản lý đã phân loại trước đó, giữ nguyên phân loại của BMB).' : ''}`,
-          changedById: null,
-        },
-      });
-
-      // Gửi thông báo cho BMB (chống gửi lặp thông báo nếu đã có thông báo NEW_INCIDENT_AI hoặc hoàn tất)
-      const existingNoti = await prisma.notification.findFirst({
-        where: {
-          ticketId: ticket.id,
-          type: NotificationType.NEW_INCIDENT_AI,
-        },
-      });
-
-      if (!existingNoti) {
-        const managers = await prisma.user.findMany({
-          where: { role: Role.BMB, isActive: true },
-          select: { id: true },
+        await tx.ticketStatusLog.create({
+          data: {
+            ticketId: ticket.id,
+            fromStatus: freshTicket?.status || TicketStatus.PENDING,
+            toStatus: freshTicket?.status || TicketStatus.PENDING,
+            title: 'AI đã hoàn tất đánh giá',
+            note: `Gemini phân tích (${aiResult.latencyMs}ms): Gợi ý ${aiResult.category} • Ưu tiên ${aiResult.priority}.${
+              aiResult.discrepancyNotes ? ` [Lưu ý kiểm tra: ${aiResult.discrepancyNotes}]` : ''
+            }${isAlreadyClassifiedByBmb ? ' (Ban quản lý đã phân loại trước đó, giữ nguyên phân loại của BMB).' : ''}`,
+            changedById: null,
+          },
         });
 
-        if (managers.length > 0) {
-          await prisma.notification.createMany({
-            data: managers.map((m) => ({
-              userId: m.id,
-              ticketId: ticket.id,
-              type: NotificationType.NEW_INCIDENT_AI,
-              title: `[AI gợi ý: ${aiResult.category}] Sự cố ${ticket.ticketCode}`,
-              message: `${aiResult.summary} • ${ticket.locationNote}${
-                aiResult.discrepancyNotes ? ` (⚠️ ${aiResult.discrepancyNotes})` : ''
-              }`,
-              fcmSent: false,
-            })),
-          });
-        }
-      }
+        await this.notifyManagers(
+          tx,
+          ticket.id,
+          NotificationType.NEW_INCIDENT_AI,
+          `[AI gợi ý: ${aiResult.category}] Sự cố ${ticket.ticketCode}`,
+          `${aiResult.summary} • ${ticket.locationNote}${
+            aiResult.discrepancyNotes ? ` (⚠️ ${aiResult.discrepancyNotes})` : ''
+          }`
+        );
+      });
     } catch (err: any) {
       console.error(`[AI Worker Process Error ${ticketId}]`, err?.message || err);
     } finally {
@@ -256,65 +245,69 @@ class AiWorkerService {
     fallbackResult?: AiAnalysisResult
   ): Promise<void> {
     try {
-      await prisma.incidentTicket.update({
-        where: { id: ticketId },
-        data: {
-          aiStatus: AI_STATUS.MANUAL_REVIEW,
-          isAiFallbackManual: true,
-          aiError: reason,
-          ...(fallbackResult
-            ? {
-                aiSummary: fallbackResult.summary,
-                aiSuggestedCategory: fallbackResult.category,
-                aiSuggestedPriority: fallbackResult.priority,
-                aiDiscrepancyNotes: fallbackResult.discrepancyNotes || null,
-                aiLatencyMs: fallbackResult.latencyMs,
-                aiRawResponse: fallbackResult.rawResponse,
-              }
-            : {}),
-        },
-      });
+      await prisma.$transaction(async (tx) => {
+        const manualReview = await tx.incidentTicket.updateMany({
+          where: { id: ticketId, deletedAt: null, aiStatus: AI_STATUS.ANALYZING },
+          data: {
+            aiStatus: AI_STATUS.MANUAL_REVIEW,
+            isAiFallbackManual: true,
+            aiError: reason,
+            ...(fallbackResult
+              ? {
+                  aiSummary: fallbackResult.summary,
+                  aiSuggestedCategory: fallbackResult.category,
+                  aiSuggestedPriority: fallbackResult.priority,
+                  aiDiscrepancyNotes: fallbackResult.discrepancyNotes || null,
+                  aiLatencyMs: fallbackResult.latencyMs,
+                  aiRawResponse: fallbackResult.rawResponse,
+                }
+              : {}),
+          },
+        });
+        if (manualReview.count === 0) return;
 
-      await prisma.ticketStatusLog.create({
-        data: {
-          ticketId,
-          toStatus: TicketStatus.PENDING,
-          title: 'Cần đánh giá thủ công',
-          note: `AI không thể hoàn tất phân loại tự động (${reason}). Chuyển Ban quản lý xử lý thủ công.`,
-          changedById: null,
-        },
-      });
-
-      // Thông báo cho BMB một lần duy nhất
-      const existingAlert = await prisma.notification.findFirst({
-        where: {
-          ticketId,
-          type: NotificationType.AI_TIMEOUT_ALERT,
-        },
-      });
-
-      if (!existingAlert) {
-        const managers = await prisma.user.findMany({
-          where: { role: Role.BMB, isActive: true },
-          select: { id: true },
+        await tx.ticketStatusLog.create({
+          data: {
+            ticketId,
+            toStatus: TicketStatus.PENDING,
+            title: 'Cần đánh giá thủ công',
+            note: `AI không thể hoàn tất phân loại tự động (${reason}). Chuyển Ban quản lý xử lý thủ công.`,
+            changedById: null,
+          },
         });
 
-        if (managers.length > 0) {
-          await prisma.notification.createMany({
-            data: managers.map((m) => ({
-              userId: m.id,
-              ticketId,
-              type: NotificationType.AI_TIMEOUT_ALERT,
-              title: `[Cần đánh giá thủ công] Sự cố ${ticketCode}`,
-              message: `AI không thể phân loại tự động sau nhiều lần thử. Vui lòng Ban quản lý kiểm tra và phân công trực tiếp.`,
-              fcmSent: false,
-            })),
-          });
-        }
-      }
+        await this.notifyManagers(
+          tx,
+          ticketId,
+          NotificationType.AI_TIMEOUT_ALERT,
+          `[Cần đánh giá thủ công] Sự cố ${ticketCode}`,
+          'AI không thể phân loại tự động sau nhiều lần thử. Vui lòng Ban quản lý kiểm tra và phân công trực tiếp.'
+        );
+      });
     } catch (err: any) {
       console.error(`[AI Worker Manual Review Mark Error ${ticketId}]`, err?.message || err);
     }
+  }
+
+  private async notifyManagers(
+    tx: Prisma.TransactionClient,
+    ticketId: string,
+    type: typeof NotificationType.NEW_INCIDENT_AI | typeof NotificationType.AI_TIMEOUT_ALERT,
+    title: string,
+    message: string
+  ): Promise<void> {
+    // Thông báo tiếp nhận và các bản ghi cũ đã có thể gửi cùng sự kiện cho một số BMB.
+    const managers = await tx.user.findMany({
+      where: { role: Role.BMB, isActive: true, notifications: { none: { ticketId, type } } },
+      select: { id: true },
+    });
+    if (managers.length === 0) return;
+
+    const eventKey = `ai:${ticketId}:${type}`;
+    await tx.notification.createMany({
+      data: managers.map(({ id }) => ({ userId: id, ticketId, type, eventKey, title, message })),
+      skipDuplicates: true,
+    });
   }
 }
 

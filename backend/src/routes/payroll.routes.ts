@@ -1,7 +1,8 @@
 import { Router, Response } from 'express';
-import { Role, NotificationType } from '@prisma/client';
+import { Prisma, Role, NotificationType } from '@prisma/client';
 import { authenticateJWT, authorizeRoles, AuthRequest } from '../middlewares/auth.middleware';
 import { prisma } from '../db';
+import { withActiveIncidentTicket } from '../services/incident_ticket_state';
 import { DEFAULT_BUILDING_LOCATION } from '../config/building.config';
 import {
   AttendanceRecord,
@@ -1576,22 +1577,28 @@ router.post(
         return;
       }
 
-      const created = await prisma.overtimeRequest.create({
-        data: {
-          id: `ot-${Date.now()}`,
-          technicianId: techId,
-          technicianName: tech?.fullName || 'Kỹ thuật viên',
-          date: todayDate,
-          fromTime: validFrom,
-          toTime: validTo,
+      const linkedTicketId = ticketId ? String(ticketId).trim() : null;
+      const data: Prisma.OvertimeRequestUncheckedCreateInput = {
+        id: `ot-${Date.now()}`,
+        technicianId: techId,
+        technicianName: tech?.fullName || 'Kỹ thuật viên',
+        date: todayDate,
+        fromTime: validFrom,
+        toTime: validTo,
           durationMinutes,
-          requestedHours: finalHours,
-          approvedHours: finalHours,
-          reason: reason.trim(),
-          ticketId: ticketId ? String(ticketId).trim() : null,
-          status: 'PENDING',
-        },
-      });
+        requestedHours: finalHours,
+        approvedHours: finalHours,
+        reason: reason.trim(),
+        ticketId: linkedTicketId,
+        status: 'PENDING',
+      };
+      const created = linkedTicketId
+        ? await withActiveIncidentTicket(linkedTicketId, (tx) => tx.overtimeRequest.create({ data }))
+        : await prisma.overtimeRequest.create({ data });
+      if (!created) {
+        res.status(404).json({ success: false, message: 'Không tìm thấy sự cố.' });
+        return;
+      }
 
       console.log(`[OVERTIME] KTV ${created.technicianName} gửi yêu cầu OT: ${validFrom}-${validTo} (${finalHours}h) - Lý do: ${reason}`);
 

@@ -2,6 +2,7 @@ import { Router, Response } from 'express';
 import { Role, TicketStatus } from '@prisma/client';
 import { authenticateJWT, authorizeRoles, AuthRequest } from '../middlewares/auth.middleware';
 import { prisma } from '../db';
+import { withActiveIncidentTicket } from '../services/incident_ticket_state';
 
 const router = Router();
 
@@ -71,7 +72,7 @@ router.get(
       const userId = req.user?.userId;
 
       const ticket = await prisma.incidentTicket.findUnique({
-        where: { id: ticketId },
+        where: { id: ticketId, deletedAt: null },
         select: {
           id: true,
           ticketCode: true,
@@ -141,7 +142,7 @@ router.post(
       const { items, otherCost, receiptProofUrl, submitForApproval } = req.body || {};
 
       const ticket = await prisma.incidentTicket.findUnique({
-        where: { id: ticketId },
+        where: { id: ticketId, deletedAt: null },
         select: { id: true, ticketCode: true, assignedTechId: true, status: true },
       });
 
@@ -218,7 +219,7 @@ router.post(
         return;
       }
 
-      const result = await prisma.$transaction(async (tx) => {
+      const result = await withActiveIncidentTicket(ticketId, async (tx) => {
         const existing = await tx.repairMaterialCost.findUnique({
           where: { ticketId },
           include: { items: true },
@@ -283,6 +284,11 @@ router.post(
         }
       });
 
+      if (!result) {
+        res.status(404).json({ success: false, message: 'Không tìm thấy sự cố.' });
+        return;
+      }
+
       console.log(`[COST] KTV ${result.proposedByName} cập nhật chi phí cho ticket ${ticket.ticketCode}: ${totalCost.toLocaleString('vi-VN')} VND (Trạng thái: ${result.status})`);
 
       res.status(200).json({
@@ -327,7 +333,7 @@ router.patch(
       }
 
       const target = await prisma.repairMaterialCost.findUnique({
-        where: { ticketId },
+        where: { ticketId, ticket: { deletedAt: null } },
         include: { items: true },
       });
 
@@ -351,33 +357,40 @@ router.patch(
 
       const reviewerName = req.user?.fullName || 'BMB Admin';
 
-      const updated = await prisma.repairMaterialCost.update({
-        where: { id: target.id },
-        data: {
-          status,
-          totalCost: finalTotalCost,
-          reviewNote: typeof reviewNote === 'string' ? reviewNote.trim() : null,
-          reviewedById: req.user!.userId,
-          reviewedByName: reviewerName,
-          reviewedAt: new Date(),
-        },
-        include: { items: true },
-      });
+      const updated = await withActiveIncidentTicket(ticketId, async (tx) => {
+        const cost = await tx.repairMaterialCost.update({
+          where: { id: target.id },
+          data: {
+            status,
+            totalCost: finalTotalCost,
+            reviewNote: typeof reviewNote === 'string' ? reviewNote.trim() : null,
+            reviewedById: req.user!.userId,
+            reviewedByName: reviewerName,
+            reviewedAt: new Date(),
+          },
+          include: { items: true },
+        });
 
-      // Ghi nhận Audit Log vào vòng đời sự cố (ticketStatusLog) để lưu trữ vĩnh viễn
-      const currentTicket = await prisma.incidentTicket.findUnique({
-        where: { id: target.ticketId },
-        select: { status: true },
+        // Ghi nhận Audit Log vào vòng đời sự cố (ticketStatusLog) để lưu trữ vĩnh viễn
+        const currentTicket = await tx.incidentTicket.findUnique({
+          where: { id: target.ticketId },
+          select: { status: true },
+        });
+        await tx.ticketStatusLog.create({
+          data: {
+            ticketId: target.ticketId,
+            toStatus: currentTicket?.status || TicketStatus.IN_PROGRESS,
+            title: status === 'APPROVED' ? 'BMB phê duyệt chi phí sửa chữa' : 'BMB từ chối chi phí sửa chữa',
+            note: `Tổng chi phí: ${Number(finalTotalCost).toLocaleString('vi-VN')} VND. ${cost.reviewNote ? `Ghi chú: ${cost.reviewNote}` : ''} (Người duyệt: ${reviewerName})`,
+            changedById: req.user!.userId,
+          },
+        });
+        return cost;
       });
-      await prisma.ticketStatusLog.create({
-        data: {
-          ticketId: target.ticketId,
-          toStatus: currentTicket?.status || TicketStatus.IN_PROGRESS,
-          title: status === 'APPROVED' ? 'BMB phê duyệt chi phí sửa chữa' : 'BMB từ chối chi phí sửa chữa',
-          note: `Tổng chi phí: ${Number(finalTotalCost).toLocaleString('vi-VN')} VND. ${updated.reviewNote ? `Ghi chú: ${updated.reviewNote}` : ''} (Người duyệt: ${reviewerName})`,
-          changedById: req.user!.userId,
-        },
-      }).catch((err) => console.warn('[COST_AUDIT_LOG_ERROR]', err?.message));
+      if (!updated) {
+        res.status(404).json({ success: false, message: 'Không tìm thấy sự cố.' });
+        return;
+      }
 
       console.log(`[AUDIT_LOG] BMB (${reviewerName}) đã ${status} chi phí cho ticket ${target.ticketCode}: ${Number(finalTotalCost).toLocaleString('vi-VN')} VND`);
 

@@ -387,6 +387,7 @@ router.patch(
       if (status === 'APPROVED' && target.type === 'LEAVE') {
         const activeTickets = await prisma.incidentTicket.findMany({
           where: {
+            deletedAt: null,
             assignedTechId: target.techId,
             status: { in: [TicketStatus.ASSIGNED, TicketStatus.IN_PROGRESS] },
           },
@@ -418,11 +419,11 @@ router.patch(
 
           await prisma.$transaction(async (tx) => {
             for (const ticket of activeTickets) {
-              await tx.incidentTicket.update({
-                where: { id: ticket.id },
+              const { count } = await tx.incidentTicket.updateMany({
+                where: { id: ticket.id, deletedAt: null, assignedTechId: target.techId, status: ticket.status },
                 data: { assignedTechId: handoverTech.id },
-                select: { id: true },
               });
+              if (!count) continue;
               await tx.ticketStatusLog.create({
                 data: {
                   ticketId: ticket.id,

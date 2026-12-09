@@ -2,6 +2,12 @@ export type AppLocale = 'vi' | 'en';
 
 // UI labels only. Values supplied by the API, database, or user input are kept as-is.
 export const EN_TRANSLATIONS: Readonly<Record<string, string>> = {
+  "Xóa sự cố": "Delete incident",
+  "Bạn muốn xóa sự cố này?": "Delete this incident?",
+  "Xác nhận xóa": "Confirm deletion",
+  "Đã xóa sự cố.": "Incident deleted.",
+  "Sự cố này đã bị xóa.": "This incident has been deleted.",
+  "Không thể xóa sự cố. Vui lòng thử lại.": "Unable to delete the incident. Please try again.",
   "(03 việc)": "(03 tasks)",
   "(Ca sáng - Đang xử lý: 1)": "(Morning shift - In progress: 1)",
   "(Đúng giờ ≤ 15p)": "(On time ≤ 15m)",

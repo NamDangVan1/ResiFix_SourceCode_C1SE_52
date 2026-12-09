@@ -37,6 +37,7 @@ router.get('/', authenticateJWT, async (req: AuthRequest, res: Response): Promis
               title: true,
               status: true,
               locationNote: true,
+              deletedAt: true,
             },
           },
         },

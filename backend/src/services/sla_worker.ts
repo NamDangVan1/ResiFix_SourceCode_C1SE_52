@@ -4,12 +4,13 @@
  * - Cập nhật trạng thái ON_TRACK, AT_RISK (>= 80%), BREACHED (quá hạn).
  * - Tự động kích hoạt các cấp độ leo thang (Escalation Tiers 1, 2, 3).
  * - Hỗ trợ tạm dừng (Pause SLA) khi chờ vật tư hoặc hẹn giờ với cư dân.
- * - Chống gửi lặp thông báo (Debounce / Cooldown).
+ * - Gửi một thông báo cho mỗi người nhận, mốc SLA và cấp leo thang.
  * - 100% PERSISTENCE TRÊN NEON POSTGRESQL (Prisma SlaTracking & SystemSetting).
  */
 
-import { TicketStatus, PriorityLevel, Role, NotificationType } from '@prisma/client';
+import { TicketStatus, PriorityLevel, Role, NotificationType, Prisma } from '@prisma/client';
 import { prisma } from '../db';
+import { withActiveIncidentTicket } from './incident_ticket_state';
 import { SlaTicketStatus, SlaTierConfig, SlaConfig } from '../data/resifix_store';
 
 const DEFAULT_SLA_CONFIG: SlaConfig = {
@@ -19,6 +20,15 @@ const DEFAULT_SLA_CONFIG: SlaConfig = {
   warningThresholdPercent: 80,
   autoEscalationHours: 2,
   alertDebounceMinutes: 15,
+};
+
+type SlaTicketInput = {
+  id: string;
+  ticketCode: string;
+  createdAt: Date;
+  status: TicketStatus | string;
+  finalPriority?: PriorityLevel | null;
+  aiSuggestedPriority?: PriorityLevel | null;
 };
 
 class SlaWorkerService {
@@ -95,25 +105,27 @@ class SlaWorkerService {
   }
 
   // Đánh giá và lưu trạng thái SLA của một ticket vào PostgreSQL
-  public async evaluateTicketSla(ticket: {
-    id: string;
-    ticketCode: string;
-    createdAt: Date;
-    status: TicketStatus | string;
-    finalPriority?: PriorityLevel | null;
-    aiSuggestedPriority?: PriorityLevel | null;
-  }): Promise<SlaTicketStatus> {
+  public async evaluateTicketSla(ticket: SlaTicketInput): Promise<SlaTicketStatus | null> {
     const cfg = await this.getSlaConfig();
+    return withActiveIncidentTicket(ticket.id, (tx) => this.updateTracking(tx, ticket, cfg));
+  }
+
+  private async updateTracking(
+    tx: Prisma.TransactionClient,
+    ticket: SlaTicketInput,
+    cfg: SlaConfig,
+  ): Promise<SlaTicketStatus> {
     const now = Date.now();
     const priority = ticket.finalPriority || ticket.aiSuggestedPriority || PriorityLevel.MEDIUM;
 
-    let dbTracking = await prisma.slaTracking.findUnique({
+    let dbTracking = await tx.slaTracking.findUnique({
       where: { ticketId: ticket.id },
     });
 
     if (!dbTracking) {
       const deadlines = this.calculateDeadlinesWithConfig(ticket.createdAt, priority, cfg);
-      dbTracking = await prisma.slaTracking.create({
+      await tx.slaTracking.createMany({
+        skipDuplicates: true,
         data: {
           ticketId: ticket.id,
           ticketCode: ticket.ticketCode,
@@ -127,6 +139,7 @@ class SlaWorkerService {
           escalationTier: 0,
         },
       });
+      dbTracking = await tx.slaTracking.findUniqueOrThrow({ where: { ticketId: ticket.id } });
     }
 
     // Nếu ticket đã hoàn thành hoặc đóng
@@ -134,7 +147,7 @@ class SlaWorkerService {
       const isResBreached = now > new Date(dbTracking.resolutionDeadline).getTime();
       const finalStatus = isResBreached ? 'BREACHED' : 'ON_TRACK';
       if (dbTracking.slaStatus !== finalStatus || dbTracking.status !== ticket.status) {
-        dbTracking = await prisma.slaTracking.update({
+        dbTracking = await tx.slaTracking.update({
           where: { ticketId: ticket.id },
           data: { slaStatus: finalStatus, status: String(ticket.status) },
         });
@@ -144,7 +157,7 @@ class SlaWorkerService {
 
     if (dbTracking.isPaused) {
       if (dbTracking.status !== ticket.status) {
-        dbTracking = await prisma.slaTracking.update({
+        dbTracking = await tx.slaTracking.update({
           where: { ticketId: ticket.id },
           data: { status: String(ticket.status) },
         });
@@ -194,7 +207,7 @@ class SlaWorkerService {
     }
 
     if (dbTracking.slaStatus !== newSlaStatus || dbTracking.escalationTier !== newTier || dbTracking.status !== ticket.status) {
-      dbTracking = await prisma.slaTracking.update({
+      dbTracking = await tx.slaTracking.update({
         where: { ticketId: ticket.id },
         data: {
           slaStatus: newSlaStatus,
@@ -211,22 +224,11 @@ class SlaWorkerService {
   public async runCheckCycle(): Promise<void> {
     if (this.isRunning) return;
     this.isRunning = true;
-    let dbLocked = false;
 
     try {
-      // Cơ chế chống gửi trùng nhiều instance: Dùng PostgreSQL Advisory Lock
-      try {
-        const lockRes = await prisma.$queryRaw<[{ locked: boolean }]>`SELECT pg_try_advisory_lock(888123) as locked`;
-        if (lockRes && lockRes[0] && lockRes[0].locked === false) {
-          return; // Instance khác đang xử lý chu kỳ này
-        }
-        dbLocked = true;
-      } catch {
-        // Tiếp tục nếu DB không hỗ trợ pg_try_advisory_lock
-      }
-
       const activeTickets = await prisma.incidentTicket.findMany({
         where: {
+          deletedAt: null,
           status: { in: [TicketStatus.PENDING, TicketStatus.ASSIGNED, TicketStatus.IN_PROGRESS] },
         },
         select: {
@@ -241,68 +243,58 @@ class SlaWorkerService {
         },
       });
 
-      const cfg = await this.getSlaConfig();
-      const debounceMs = (cfg.alertDebounceMinutes || 15) * 60 * 1000;
-
       for (const t of activeTickets) {
         const sla = await this.evaluateTicketSla(t);
-        if (sla.slaStatus === 'BREACHED' && sla.escalationTier >= 2) {
-          const nowMs = Date.now();
-          const lastAlertMs = sla.lastAlertSentAt ? new Date(sla.lastAlertSentAt).getTime() : 0;
+        if (!sla || sla.isPaused || sla.slaStatus !== 'BREACHED' || sla.escalationTier < 2) continue;
 
-          if (!sla.lastAlertSentAt || nowMs - lastAlertMs > debounceMs) {
-            console.warn(`[SLA_BREACH_ALERT] Sự cố ${t.ticketCode} đã QUÁ HẠN SLA! Cấp độ leo thang: Tier ${sla.escalationTier}. Phụ trách: ${t.assignedTech?.fullName || 'Chưa phân công'}`);
-            
-            const now = new Date();
-            await prisma.slaTracking.update({
-              where: { ticketId: t.id },
-              data: { lastAlertSentAt: now },
+        let deadline = sla.resolutionDeadline;
+        if (t.status === TicketStatus.PENDING) deadline = sla.responseDeadline;
+        if (t.status === TicketStatus.ASSIGNED) deadline = sla.assignmentDeadline;
+        const tier = sla.escalationTier;
+        const eventKey = `sla:${t.id}:${t.status}:${Date.parse(deadline)}:${tier}`;
+        const notification = { ticketId: t.id, type: NotificationType.STATUS_UPDATED, eventKey };
+
+        const sent = await withActiveIncidentTicket(t.id, async (tx) => {
+          const managers = await tx.user.findMany({
+            where: { role: Role.BMB, isActive: true, notifications: { none: { eventKey } } },
+            select: { id: true },
+          });
+          const data = managers.map(({ id }) => ({
+            ...notification,
+            userId: id,
+            title: `🚨 Báo động SLA Tier ${tier}: Sự cố ${t.ticketCode} quá hạn`,
+            message: `Sự cố ${t.ticketCode} đã vượt quá hạn cam kết dịch vụ SLA. Cấp độ leo thang: Cấp ${tier}.`,
+          }));
+          if (t.assignedTechId) {
+            data.push({
+              ...notification,
+              userId: t.assignedTechId,
+              title: `🚨 Cảnh báo quá hạn SLA sự cố ${t.ticketCode}`,
+              message: `Công việc được giao cho bạn đã quá hạn cam kết SLA. Đang kích hoạt leo thang cấp ${tier}.`,
             });
-
-            // Ghi nhận thông báo thực tế vào bảng Notification
-            try {
-              const bmbUsers = await prisma.user.findMany({
-                where: { role: Role.BMB, isActive: true },
-                select: { id: true },
-              });
-              for (const bmb of bmbUsers) {
-                await prisma.notification.create({
-                  data: {
-                    userId: bmb.id,
-                    ticketId: t.id,
-                    type: NotificationType.STATUS_UPDATED,
-                    title: `🚨 Báo động SLA Tier ${sla.escalationTier}: Sự cố ${t.ticketCode} quá hạn`,
-                    message: `Sự cố ${t.ticketCode} đã vượt quá hạn cam kết dịch vụ SLA. Cấp độ leo thang: Cấp ${sla.escalationTier}.`,
-                  },
-                });
-              }
-              if (t.assignedTechId) {
-                await prisma.notification.create({
-                  data: {
-                    userId: t.assignedTechId,
-                    ticketId: t.id,
-                    type: NotificationType.STATUS_UPDATED,
-                    title: `🚨 Cảnh báo quá hạn SLA sự cố ${t.ticketCode}`,
-                    message: `Công việc được giao cho bạn đã quá hạn cam kết SLA. Đang kích hoạt leo thang cấp ${sla.escalationTier}.`,
-                  },
-                });
-              }
-            } catch {
-              // Bắt lỗi nhẹ khi tạo thông báo
-            }
           }
+          if (data.length === 0) return 0;
+
+          const { count } = await tx.notification.createMany({ data, skipDuplicates: true });
+          if (count > 0) {
+            await tx.slaTracking.update({
+              where: { ticketId: t.id },
+              data: { lastAlertSentAt: new Date() },
+            });
+          }
+          return count;
+        });
+        if (sent) {
+          console.warn(`[SLA_BREACH_ALERT] Sự cố ${t.ticketCode} đã QUÁ HẠN SLA! Cấp độ leo thang: Tier ${tier}. Phụ trách: ${t.assignedTech?.fullName || 'Chưa phân công'}`);
         }
       }
-    } catch (err: any) {
-      console.warn('[SLA_CYCLE_ERROR]', err?.message?.slice(0, 80));
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        console.warn('[SLA_CYCLE_ERROR]', { code: error.code, meta: error.meta });
+      } else {
+        console.warn('[SLA_CYCLE_ERROR]', error instanceof Error ? error.message.slice(0, 80) : error);
+      }
     } finally {
-      if (dbLocked) {
-        try {
-          await prisma.$queryRaw`SELECT pg_advisory_unlock(888123)`;
-        } catch {
-          // Bắt lỗi khi unlock
-        }
-      }
       this.isRunning = false;
     }
   }
