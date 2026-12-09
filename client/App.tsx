@@ -81,7 +81,7 @@ import {
 // CẤU HÌNH ĐỊA CHỈ BACKEND CHUẨN CHO CẢ WEB & ĐIỆN THOẠI
 // ============================================================================
 
-const DEV_LAN_IP = '192.168.11.228'; // IPv4 máy tính Windows chạy Backend (port 5000)
+const DEV_LAN_IP = '192.168.1.7'; // IPv4 máy tính Windows chạy Backend (port 5000)
 
 const getApiBaseUrl = () => {
   if (process.env.EXPO_PUBLIC_API_URL) {
@@ -450,7 +450,20 @@ function AppContent() {
   const aiScrollViewRef = useRef<any>(null);
   const aiAbortControllerRef = useRef<AbortController | null>(null);
   const currentSessionUserIdRef = useRef<string | null>(null);
+  const currentSessionTokenRef = useRef<string | null>(null);
   const sessionVersionRef = useRef<number>(1);
+  const bmbTechniciansRequestSeqRef = useRef<number>(0);
+  const activeBmbTechniciansRequestRef = useRef<{ requestId: number; sessionVersion: number } | null>(null);
+  const fetchAllDataRequestSeqRef = useRef<number>(0);
+  const activeFetchAllDataRequestRef = useRef<{ requestId: number; sessionVersion: number } | null>(null);
+
+  const beginAuthSession = (nextToken: string | null, nextUser: any | null) => {
+    sessionVersionRef.current += 1;
+    currentSessionUserIdRef.current = nextUser?.id || null;
+    currentSessionTokenRef.current = nextToken || null;
+    activeBmbTechniciansRequestRef.current = null;
+    activeFetchAllDataRequestRef.current = null;
+  };
 
   // State GPS Live & Quản trị tài khoản BMB thống nhất
   const [techLiveLocation, setTechLiveLocation] = useState<{ latitude: number; longitude: number; accuracy: number } | null>(null);
@@ -577,8 +590,14 @@ function AppContent() {
   }, []);
 
   useEffect(() => {
-    sessionVersionRef.current += 1;
-    currentSessionUserIdRef.current = user?.id || null;
+    const nextToken = token || null;
+    const nextUserId = user?.id || null;
+    if (
+      currentSessionTokenRef.current !== nextToken ||
+      currentSessionUserIdRef.current !== nextUserId
+    ) {
+      beginAuthSession(nextToken, user);
+    }
   }, [user, token]);
 
   // Chấm công & Lương BMB
@@ -848,11 +867,21 @@ function AppContent() {
   const [bmbCategory, setBmbCategory] = useState<string>('PLUMBING');
   const [bmbPriority, setBmbPriority] = useState<string>('HIGH');
   const [bmbTechId, setBmbTechId] = useState<string>('');
+  const [bmbSelectedTechMissing, setBmbSelectedTechMissing] = useState<boolean>(false);
   const [bmbNote, setBmbNote] = useState<string>('');
   const [bmbAssignTargetTech, setBmbAssignTargetTech] = useState<any | null>(null);
+  const [bmbAssignTargetMissing, setBmbAssignTargetMissing] = useState<boolean>(false);
   const [bmbViewingWorkloadTech, setBmbViewingWorkloadTech] = useState<any | null>(null);
   const [bmbRadioTicketId, setBmbRadioTicketId] = useState<string>('');
   const [isDispatching, setIsDispatching] = useState<boolean>(false);
+  const bmbTechIdRef = useRef<string>('');
+  const bmbAssignTargetIdRef = useRef<string | null>(null);
+  const bmbSelectedTechMissingRef = useRef<boolean>(false);
+  const bmbAssignTargetMissingRef = useRef<boolean>(false);
+  bmbTechIdRef.current = bmbTechId;
+  bmbAssignTargetIdRef.current = bmbAssignTargetTech?.id || null;
+  bmbSelectedTechMissingRef.current = bmbSelectedTechMissing;
+  bmbAssignTargetMissingRef.current = bmbAssignTargetMissing;
 
   // Gợi ý kỹ thuật viên theo chuyên môn và khoảng cách cho BMB
   const [suggestedTechnicians, setSuggestedTechnicians] = useState<any[]>([]);
@@ -1064,6 +1093,7 @@ function AppContent() {
         return;
       }
       const userRole = data.user?.role;
+      beginAuthSession(data.token, data.user);
       setToken(data.token);
       setUser(data.user);
       if (userRole === 'BMB') {
@@ -1093,11 +1123,11 @@ function AppContent() {
       } else {
         void AsyncStorage.removeItem(AUTH_SESSION_STORAGE_KEY).catch(() => undefined);
       }
-      try {
-        await fetchAllData(data.token, data.user);
-      } catch (dataErr) {
+      clearTimeout(timeoutId);
+      setLoading(false);
+      void fetchAllData(data.token, data.user).catch((dataErr) => {
         console.error('Lỗi tải dữ liệu sau đăng nhập:', dataErr);
-      }
+      });
     } catch (err: any) {
       if (err?.name === 'AbortError') {
         showToast(translate('Quá thời gian kết nối máy chủ (Timeout 15s). Vui lòng kiểm tra Wi-Fi và Backend.'));
@@ -1151,6 +1181,7 @@ function AppContent() {
         showToast(data.message || translate('Đổi mật khẩu thất bại.'));
         return;
       }
+      beginAuthSession(data.token, data.user);
       setToken(data.token);
       setUser(data.user);
       setShowFirstLoginPasswordModal(false);
@@ -1411,15 +1442,26 @@ function AppContent() {
     }
   };
 
-  const isFetchingDataRef = useRef(false);
   const refreshAfterTicketDeletion = useRef(false);
 
   // Helper fetch với cơ chế retry ngắn có giới hạn khi Backend đang khởi động hoặc Neon cold start
-  const fetchWithRetry = async (url: string, options: RequestInit, retries = 2, delayMs = 1200): Promise<Response> => {
+  const fetchWithRetry = async (
+    url: string,
+    options: RequestInit,
+    retries = 2,
+    delayMs = 1200,
+    shouldAbortRetry?: () => boolean
+  ): Promise<Response> => {
     let lastError: any = null;
     for (let attempt = 0; attempt <= retries; attempt += 1) {
+      if (shouldAbortRetry?.()) {
+        throw new Error('STALE_SESSION');
+      }
       try {
         const res = await fetch(url, options);
+        if (shouldAbortRetry?.()) {
+          return res;
+        }
         // Nếu trả về 503 (Database tạm thời khởi động), thử lại có giới hạn
         if (res.status === 503 && attempt < retries) {
           await new Promise((r) => setTimeout(r, delayMs * (attempt + 1)));
@@ -1428,6 +1470,9 @@ function AppContent() {
         return res;
       } catch (err) {
         lastError = err;
+        if (shouldAbortRetry?.()) {
+          throw err;
+        }
         if (attempt < retries) {
           await new Promise((r) => setTimeout(r, delayMs * (attempt + 1)));
         }
@@ -1436,10 +1481,155 @@ function AppContent() {
     throw lastError || new Error('Không thể kết nối đến máy chủ.');
   };
 
+  const getTechnicianIneligibleReason = (tech: any | null | undefined, isMissing: boolean): string | null => {
+    if (isMissing) {
+      return translate('Kỹ thuật viên đã chọn không còn trong danh sách. Vui lòng chọn lại kỹ thuật viên khác.');
+    }
+    if (!tech) {
+      return translate('Vui lòng chọn kỹ thuật viên đang đủ điều kiện để giao việc.');
+    }
+    const isEligible = Boolean(tech.isEligibleForAssignment ?? tech.isOnDuty);
+    if (isEligible) return null;
+    if (tech.isOnLeave || tech.onLeave) {
+      return translate('Kỹ thuật viên đang trong lịch nghỉ phép đã duyệt. Vui lòng chọn kỹ thuật viên khác.');
+    }
+    if (tech.isCheckedOut) {
+      return translate('Kỹ thuật viên đã kết thúc ca (check-out). Vui lòng chọn kỹ thuật viên khác.');
+    }
+    if (tech.isCheckedIn && tech.isShiftActive === false) {
+      return translate('Kỹ thuật viên chưa đến giờ vào ca chính thức hoặc đã hết giờ ca. Vui lòng chọn kỹ thuật viên khác.');
+    }
+    if (!tech.isCheckedIn) {
+      return translate('Kỹ thuật viên chưa bắt đầu ca (check-in). Vui lòng chọn kỹ thuật viên khác.');
+    }
+    return translate('Kỹ thuật viên đã kết thúc ca hoặc không còn trực. Vui lòng chọn kỹ thuật viên khác.');
+  };
+
+  const fetchBmbOnDutyTechnicians = async (options?: {
+    currentToken?: string | null;
+    currentUser?: any;
+    useRetry?: boolean;
+  }): Promise<'OK' | 'AUTH_EXPIRED' | 'SKIPPED' | 'ERROR'> => {
+    const activeToken = options?.currentToken ?? token;
+    const activeUser = options?.currentUser ?? user;
+    if (!activeToken || !activeUser || activeUser.role !== 'BMB') return 'SKIPPED';
+
+    const reqSessionVersion = sessionVersionRef.current;
+    const reqUserId = activeUser.id;
+    if (
+      currentSessionUserIdRef.current !== reqUserId ||
+      currentSessionTokenRef.current !== activeToken
+    ) {
+      return 'SKIPPED';
+    }
+    if (activeBmbTechniciansRequestRef.current?.sessionVersion === reqSessionVersion) {
+      return 'SKIPPED';
+    }
+
+    const requestId = (bmbTechniciansRequestSeqRef.current += 1);
+    const isStaleSession = () =>
+      sessionVersionRef.current !== reqSessionVersion ||
+      currentSessionUserIdRef.current !== reqUserId ||
+      currentSessionTokenRef.current !== activeToken;
+
+    activeBmbTechniciansRequestRef.current = { requestId, sessionVersion: reqSessionVersion };
+    try {
+      const headers = {
+        Authorization: `Bearer ${activeToken}`,
+        'bypass-tunnel-reminder': 'true',
+      };
+      const url = `${API_BASE_URL}/tickets/technicians/on-duty`;
+      const techRes = options?.useRetry
+        ? await fetchWithRetry(url, { headers }, 2, 1200, isStaleSession)
+        : await fetch(url, { headers });
+
+      if (isStaleSession()) return 'SKIPPED';
+
+      if (techRes.status === 401 || techRes.status === 403) {
+        if (isStaleSession()) return 'SKIPPED';
+        beginAuthSession(null, null);
+        void AsyncStorage.removeItem(AUTH_SESSION_STORAGE_KEY).catch(() => undefined);
+        setToken(null);
+        setUser(null);
+        setToastMsg(translate('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'));
+        return 'AUTH_EXPIRED';
+      }
+
+      const techData = await techRes.json().catch(() => ({}));
+      if (isStaleSession()) return 'SKIPPED';
+
+      if (techRes.ok && techData?.success && Array.isArray(techData.technicians)) {
+        const techList = techData.technicians;
+        setTechnicians(techList);
+        const firstDuty = techList.find((t: any) => Boolean(t.isEligibleForAssignment ?? t.isOnDuty)) || techList[0] || null;
+
+        const currentTechId = bmbTechIdRef.current;
+        if (currentTechId) {
+          if (techList.some((item: any) => item.id === currentTechId)) {
+            setBmbSelectedTechMissing(false);
+          } else {
+            bmbSelectedTechMissingRef.current = true;
+            setBmbSelectedTechMissing(true);
+            setBmbTechId('');
+          }
+        } else if (!bmbSelectedTechMissingRef.current && firstDuty) {
+          setBmbSelectedTechMissing(false);
+          setBmbTechId(firstDuty.id);
+        }
+
+        const currentAssignId = bmbAssignTargetIdRef.current;
+        if (currentAssignId) {
+          const matchedAssign = techList.find((item: any) => item.id === currentAssignId) || null;
+          if (matchedAssign) {
+            setBmbAssignTargetMissing(false);
+            setBmbAssignTargetTech(matchedAssign);
+          } else {
+            bmbAssignTargetMissingRef.current = true;
+            setBmbAssignTargetMissing(true);
+            setBmbAssignTargetTech(null);
+          }
+        } else if (!bmbAssignTargetMissingRef.current && firstDuty) {
+          setBmbAssignTargetMissing(false);
+          setBmbAssignTargetTech(firstDuty);
+        }
+
+        setBmbViewingWorkloadTech((current: any) => {
+          if (!current?.id) return firstDuty;
+          return techList.find((item: any) => item.id === current.id) || null;
+        });
+        return 'OK';
+      }
+      return 'ERROR';
+    } catch (techErr) {
+      if (isStaleSession()) return 'SKIPPED';
+      console.warn('Lỗi khi tải danh sách kỹ thuật viên:', techErr);
+      return 'ERROR';
+    } finally {
+      if (activeBmbTechniciansRequestRef.current?.requestId === requestId) {
+        activeBmbTechniciansRequestRef.current = null;
+      }
+    }
+  };
+
   const fetchAllData = async (currentToken = token, currentUser = user): Promise<boolean> => {
     if (!currentToken || !currentUser) return false;
-    if (isFetchingDataRef.current) return false;
-    isFetchingDataRef.current = true;
+    const reqSessionVersion = sessionVersionRef.current;
+    const reqUserId = currentUser.id;
+    if (
+      currentSessionUserIdRef.current !== reqUserId ||
+      currentSessionTokenRef.current !== currentToken
+    ) {
+      return false;
+    }
+    if (activeFetchAllDataRequestRef.current?.sessionVersion === reqSessionVersion) return false;
+
+    const requestId = (fetchAllDataRequestSeqRef.current += 1);
+    const isStaleSession = () =>
+      sessionVersionRef.current !== reqSessionVersion ||
+      currentSessionUserIdRef.current !== reqUserId ||
+      currentSessionTokenRef.current !== currentToken;
+
+    activeFetchAllDataRequestRef.current = { requestId, sessionVersion: reqSessionVersion };
 
     try {
       const headers = {
@@ -1451,17 +1641,22 @@ function AppContent() {
       let nRes: Response;
       try {
         [tRes, nRes] = await Promise.all([
-          fetchWithRetry(`${API_BASE_URL}/tickets`, { headers }),
-          fetchWithRetry(`${API_BASE_URL}/notifications`, { headers }),
+          fetchWithRetry(`${API_BASE_URL}/tickets`, { headers }, 2, 1200, isStaleSession),
+          fetchWithRetry(`${API_BASE_URL}/notifications`, { headers }, 2, 1200, isStaleSession),
         ]);
       } catch (connErr) {
+        if (isStaleSession()) return false;
         console.error('Lỗi kết nối khi tải dữ liệu ban đầu:', connErr);
         setDataLoadError(translate('Không kết nối được Backend. Vui lòng đảm bảo Backend cổng 5000 đang chạy rồi nhấn để thử lại.'));
         return false;
       }
 
+      if (isStaleSession()) return false;
+
       // Xử lý khi phiên đăng nhập hết hạn hoặc bị từ chối
       if (tRes.status === 401 || tRes.status === 403 || nRes.status === 401 || nRes.status === 403) {
+        if (isStaleSession()) return false;
+        beginAuthSession(null, null);
         void AsyncStorage.removeItem(AUTH_SESSION_STORAGE_KEY).catch(() => undefined);
         setToken(null);
         setUser(null);
@@ -1474,6 +1669,8 @@ function AppContent() {
         tRes.json().catch(() => ({})),
         nRes.json().catch(() => ({})),
       ]);
+
+      if (isStaleSession()) return false;
 
       // Kiểm tra danh sách sự cố
       if (!tRes.ok || !tData?.success || !Array.isArray(tData.tickets)) {
@@ -1540,7 +1737,11 @@ function AppContent() {
             }
           }
           const firstPending = list.find((x: any) => x.status === 'PENDING') || list[0];
-          setBmbRadioTicketId(firstPending.id);
+          setBmbRadioTicketId((current) =>
+            current && list.some((x: any) => x.id === current && x.status === 'PENDING')
+              ? current
+              : firstPending.id
+          );
         } else {
           setBmbSelectedTicket(null);
           setBmbRadioTicketId('');
@@ -1561,6 +1762,7 @@ function AppContent() {
       void fetch(`${API_BASE_URL}/management/emergency-contact`, { headers })
         .then((r) => r.json())
         .then((d) => {
+          if (isStaleSession()) return;
           if (d?.emergencyContact) {
             setEmergencyContact(d.emergencyContact);
             setEmergencyNameInput(d.emergencyContact.managerName);
@@ -1570,29 +1772,14 @@ function AppContent() {
         .catch(() => undefined);
 
       if (currentUser.role === 'BMB') {
-        // Tải danh sách kỹ thuật viên
-        try {
-          const techRes = await fetchWithRetry(`${API_BASE_URL}/tickets/technicians/on-duty`, { headers });
-          if (techRes.status === 401 || techRes.status === 403) {
-            void AsyncStorage.removeItem(AUTH_SESSION_STORAGE_KEY).catch(() => undefined);
-            setToken(null);
-            setUser(null);
-            setToastMsg(translate('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'));
-            return false;
-          }
-          const techData = await techRes.json().catch(() => ({}));
-          if (techRes.ok && techData?.success && Array.isArray(techData.technicians)) {
-            const techList = techData.technicians;
-            setTechnicians(techList);
-            const firstDuty = techList.find((t: any) => Boolean(t.isEligibleForAssignment ?? t.isOnDuty)) || techList[0];
-            if (firstDuty) {
-              setBmbTechId((current) => techList.some((item: any) => item.id === current) ? current : firstDuty.id);
-              setBmbAssignTargetTech((current: any) => techList.find((item: any) => item.id === current?.id) || firstDuty);
-              setBmbViewingWorkloadTech((current: any) => techList.find((item: any) => item.id === current?.id) || firstDuty);
-            }
-          }
-        } catch (techErr) {
-          console.warn('Lỗi khi tải danh sách kỹ thuật viên:', techErr);
+        // Tải danh sách kỹ thuật viên qua hàm dùng chung
+        const techStatus = await fetchBmbOnDutyTechnicians({
+          currentToken,
+          currentUser,
+          useRetry: true,
+        });
+        if (isStaleSession() || techStatus === 'AUTH_EXPIRED') {
+          return false;
         }
 
         // Tải danh sách căn hộ & cư dân cho BMB
@@ -1601,8 +1788,10 @@ function AppContent() {
             fetch(`${API_BASE_URL}/management/apartments`, { headers }),
             fetch(`${API_BASE_URL}/management/residents`, { headers }),
           ]);
+          if (isStaleSession()) return false;
           const aptData = await aptRes.json().catch(() => null);
           const resData = await resRes.json().catch(() => null);
+          if (isStaleSession()) return false;
 
           if (aptData?.apartments) {
             setApartments(aptData.apartments);
@@ -1619,11 +1808,14 @@ function AppContent() {
           // Bỏ qua lỗi nền khi tải căn hộ/cư dân
         }
 
+        if (isStaleSession()) return false;
+
         // Tải bảng lương và chấm công BMB (độc lập)
         void fetch(`${API_BASE_URL}/payroll/admin/summary?month=${encodeURIComponent(bmbPayrollMonth)}`, { headers })
         void fetch(`${API_BASE_URL}/payroll/admin/summary`, { headers })
           .then((r) => r.json())
           .then((d) => {
+            if (isStaleSession()) return;
             if (d?.success) {
               setBmbPayrollSummary(d);
               if (Array.isArray(d.payrolls)) {
@@ -1644,6 +1836,7 @@ function AppContent() {
         void fetch(`${API_BASE_URL}/payroll/admin/attendance`, { headers })
           .then((r) => r.json())
           .then((d) => {
+            if (isStaleSession()) return;
             if (d?.attendanceLogs) setBmbAttendanceLogs(d.attendanceLogs);
             if (d?.anomalies) setBmbAnomalies(d.anomalies);
             if (Array.isArray(d?.technicianRosterStatus)) {
@@ -1669,6 +1862,7 @@ function AppContent() {
         void fetch(`${API_BASE_URL}/payroll/admin/overtime`, { headers })
           .then((r) => r.json())
           .then((d) => {
+            if (isStaleSession()) return;
             if (d?.overtimeRequests) setBmbOvertimeRequests(d.overtimeRequests);
           })
           .catch(() => undefined);
@@ -1676,6 +1870,7 @@ function AppContent() {
         void fetch(`${API_BASE_URL}/payroll/admin/building-location`, { headers })
           .then((r) => r.json())
           .then((d) => {
+            if (isStaleSession()) return;
             if (d?.success && d?.buildingLocation) {
               setBmbBuildingLocation(d.buildingLocation);
               setBmbBuildingForm({
@@ -1694,6 +1889,7 @@ function AppContent() {
         void fetch(`${API_BASE_URL}/schedule/admin/requests`, { headers })
           .then((r) => r.json())
           .then((d) => {
+            if (isStaleSession()) return;
             if (d?.requests) setScheduleRequests(d.requests);
           })
           .catch(() => undefined);
@@ -1701,6 +1897,7 @@ function AppContent() {
         void fetch(`${API_BASE_URL}/costs/admin/report`, { headers })
           .then((r) => r.json())
           .then((d) => {
+            if (isStaleSession()) return;
             if (d?.success) setCostReport(d);
           })
           .catch(() => undefined);
@@ -1708,6 +1905,7 @@ function AppContent() {
         void fetch(`${API_BASE_URL}/sla/admin/dashboard`, { headers })
           .then((r) => r.json())
           .then((d) => {
+            if (isStaleSession()) return;
             if (d?.success) setSlaDashboard(d);
           })
           .catch(() => undefined);
@@ -1717,6 +1915,7 @@ function AppContent() {
         void fetch(`${API_BASE_URL}/payroll/my-attendance`, { headers })
           .then((r) => r.json())
           .then((d) => {
+            if (isStaleSession()) return;
             if (d?.logs) setMyAttendanceLogs(d.logs);
           })
           .catch(() => undefined);
@@ -1724,6 +1923,7 @@ function AppContent() {
         void fetch(`${API_BASE_URL}/payroll/my-overtime`, { headers })
           .then((r) => r.json())
           .then((d) => {
+            if (isStaleSession()) return;
             if (d?.overtimes) setMyOvertimeRequests(d.overtimes);
           })
           .catch(() => undefined);
@@ -1731,6 +1931,7 @@ function AppContent() {
         void fetch(`${API_BASE_URL}/payroll/my-salary`, { headers })
           .then((r) => r.json())
           .then((d) => {
+            if (isStaleSession()) return;
             if (d?.payroll) setMyPayrollData(d.payroll);
           })
           .catch(() => undefined);
@@ -1739,6 +1940,7 @@ function AppContent() {
         void fetch(`${API_BASE_URL}/schedule/my-schedule`, { headers })
           .then((r) => r.json())
           .then((d) => {
+            if (isStaleSession()) return;
             if (d?.success) setMyScheduleData(d);
           })
           .catch(() => undefined);
@@ -1746,6 +1948,7 @@ function AppContent() {
         void fetch(`${API_BASE_URL}/schedule/my-requests`, { headers })
           .then((r) => r.json())
           .then((d) => {
+            if (isStaleSession()) return;
             if (d?.requests) setMyScheduleRequests(d.requests);
           })
           .catch(() => undefined);
@@ -1753,16 +1956,20 @@ function AppContent() {
         setTechnicians([]);
       }
 
+      if (isStaleSession()) return false;
       setDataLoadError(null);
       return true;
     } catch (error) {
+      if (isStaleSession()) return false;
       const message = error instanceof Error ? error.message : translate('Không thể tải dữ liệu. Vui lòng thử lại.');
       console.error('Lỗi khi tải dữ liệu ứng dụng:', error);
       setDataLoadError(message);
       return false;
     } finally {
-      isFetchingDataRef.current = false;
-      if (refreshAfterTicketDeletion.current) {
+      if (activeFetchAllDataRequestRef.current?.requestId === requestId) {
+        activeFetchAllDataRequestRef.current = null;
+      }
+      if (!isStaleSession() && refreshAfterTicketDeletion.current) {
         refreshAfterTicketDeletion.current = false;
         void fetchAllData(currentToken, currentUser);
       }
@@ -1773,9 +1980,10 @@ function AppContent() {
     let mounted = true;
 
     const restoreSession = async (retryCount = 0) => {
+      const restoreStartVersion = sessionVersionRef.current;
       try {
         const savedSession = await AsyncStorage.getItem(AUTH_SESSION_STORAGE_KEY);
-        if (!savedSession || !mounted) return;
+        if (!savedSession || !mounted || sessionVersionRef.current !== restoreStartVersion) return;
 
         let session: any;
         try {
@@ -1799,25 +2007,29 @@ function AppContent() {
             },
           });
         } catch {
+          if (!mounted || sessionVersionRef.current !== restoreStartVersion) return;
           // Khi Backend chưa bật hoặc đang khởi động, thử lại tối đa 2 lần với backoff
           if (retryCount < 2) {
             await new Promise((r) => setTimeout(r, 1500 * (retryCount + 1)));
-            if (mounted) void restoreSession(retryCount + 1);
+            if (mounted && sessionVersionRef.current === restoreStartVersion) {
+              void restoreSession(retryCount + 1);
+            }
             return;
           }
           // Sau 2 lần thử vẫn không kết nối được: giữ nguyên session trong AsyncStorage và báo rõ cho người dùng
-          if (mounted) {
+          if (mounted && sessionVersionRef.current === restoreStartVersion) {
             setDataLoadError(translate('Không thể kết nối đến máy chủ Backend (Cổng 5000). Hãy đảm bảo Backend đang chạy rồi nhấn để thử lại.'));
           }
           return;
         }
 
-        if (!response) return;
+        if (!response || !mounted || sessionVersionRef.current !== restoreStartVersion) return;
 
         // Phiên đăng nhập hết hạn hoặc bị từ chối trên server -> Xóa phiên và thông báo
         if (response.status === 401 || response.status === 403) {
           await AsyncStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
-          if (mounted) {
+          if (mounted && sessionVersionRef.current === restoreStartVersion) {
+            beginAuthSession(null, null);
             setToken(null);
             setUser(null);
             showToast(translate('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'));
@@ -1828,19 +2040,20 @@ function AppContent() {
         // Nếu database đang kết nối (503), thử lại có giới hạn
         if (response.status === 503 && retryCount < 2) {
           await new Promise((r) => setTimeout(r, 1500 * (retryCount + 1)));
-          if (mounted) void restoreSession(retryCount + 1);
-          return;
-        }
-
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok || !data?.success || !data?.user) {
-          if (mounted) {
-            showToast(data?.message || translate('Không thể xác minh phiên đăng nhập.'));
+          if (mounted && sessionVersionRef.current === restoreStartVersion) {
+            void restoreSession(retryCount + 1);
           }
           return;
         }
 
-        if (!mounted) return;
+        const data = await response.json().catch(() => ({}));
+        if (!mounted || sessionVersionRef.current !== restoreStartVersion) return;
+        if (!response.ok || !data?.success || !data?.user) {
+          showToast(data?.message || translate('Không thể xác minh phiên đăng nhập.'));
+          return;
+        }
+
+        beginAuthSession(session.token, data.user);
         setToken(session.token);
         setUser(data.user);
         setRememberMe(true);
@@ -1861,13 +2074,61 @@ function AppContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const isBmbDispatchScreenVisible =
+    Boolean(token) &&
+    user?.role === 'BMB' &&
+    (bmbNavTab === 'TICKETS' || bmbNavTab === 'TECHNICIANS');
+
+  useEffect(() => {
+    if (!isBmbDispatchScreenVisible) return;
+
+    const refreshOnDuty = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+        return;
+      }
+      void fetchBmbOnDutyTechnicians({ useRetry: false });
+    };
+
+    // Tải ngay khi BMB mở màn hình có thao tác giao việc
+    refreshOnDuty();
+
+    // Làm mới định kỳ mỗi 15 giây trong lúc màn hình đang hiển thị
+    const intervalId = setInterval(refreshOnDuty, 15000);
+
+    // Tải lại khi ứng dụng quay về foreground từ nền
+    const appStateSub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        refreshOnDuty();
+      }
+    });
+
+    const handleVisibilityChange = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        refreshOnDuty();
+      }
+    };
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+      document.addEventListener('visibilitychange', handleVisibilityChange);
+    }
+
+    return () => {
+      clearInterval(intervalId);
+      appStateSub.remove();
+      if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
+        document.removeEventListener('visibilitychange', handleVisibilityChange);
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isBmbDispatchScreenVisible, bmbNavTab, token, user?.id, user?.role]);
+
   const handleLogout = () => {
-    sessionVersionRef.current += 1;
+    beginAuthSession(null, null);
     if (aiAbortControllerRef.current) {
       aiAbortControllerRef.current.abort();
       aiAbortControllerRef.current = null;
     }
-    currentSessionUserIdRef.current = null;
+    refreshAfterTicketDeletion.current = false;
+    setLoading(false);
     setAiLoading(false);
     const currentToken = token;
     if (currentToken) {
@@ -1883,6 +2144,15 @@ function AppContent() {
     setNotifications([]);
     setUnreadCount(0);
     setTechnicians([]);
+    bmbTechIdRef.current = '';
+    bmbAssignTargetIdRef.current = null;
+    bmbSelectedTechMissingRef.current = false;
+    bmbAssignTargetMissingRef.current = false;
+    setBmbTechId('');
+    setBmbSelectedTechMissing(false);
+    setBmbAssignTargetTech(null);
+    setBmbAssignTargetMissing(false);
+    setBmbViewingWorkloadTech(null);
     setActiveTicket(null);
     setTechnicianDialogMode(null);
     setDataLoadError(null);
@@ -6744,7 +7014,7 @@ function AppContent() {
       ));
       setBmbDeleteTicket(null);
       showToast(translate('Đã xóa sự cố.'));
-      if (isFetchingDataRef.current) {
+      if (activeFetchAllDataRequestRef.current?.sessionVersion === sessionVersionRef.current) {
         refreshAfterTicketDeletion.current = true;
       } else {
         void fetchAllData();
@@ -12259,8 +12529,10 @@ function AppContent() {
                             {translate("Phân công kỹ thuật viên")}
                           </Text>
                           {(() => {
-                            const selTech = technicians.find((x) => x.id === bmbTechId) || technicians[0];
+                            const selTech = bmbTechId ? technicians.find((x) => x.id === bmbTechId) || null : null;
+                            const isSelTechMissing = bmbSelectedTechMissing || (!selTech && technicians.length > 0 && !bmbTechId);
                             const isSelTechEligible = Boolean(selTech && (selTech.isEligibleForAssignment ?? selTech.isOnDuty));
+                            const selIneligibleReason = getTechnicianIneligibleReason(selTech, isSelTechMissing);
                             const isManuallySelected = suggestedTechnicians.length === 0 || !suggestedTechnicians.some((t: any) => t.id === bmbTechId);
                             return (
                               <>
@@ -12273,21 +12545,33 @@ function AppContent() {
                                     if (technicians.length > 0) {
                                       const idx = technicians.findIndex((x) => x.id === bmbTechId);
                                       const nextTech = technicians[(idx + 1) % technicians.length];
-                                      if (nextTech) setBmbTechId(nextTech.id);
+                                      if (nextTech) {
+                                        bmbSelectedTechMissingRef.current = false;
+                                        setBmbSelectedTechMissing(false);
+                                        setBmbTechId(nextTech.id);
+                                      }
                                     }
                                   }}
                                 >
                                   <Text style={[styles.bmbDropdownValue, !isSelTechEligible && { color: '#DC2626' }]}>
-                                    {selTech?.fullName || (technicians.length > 0 ? technicians[0]?.fullName : translate('Chưa có KTV'))}{' '}
-                                    ({selTech?.activeShiftName || selTech?.shiftName || 'Ca sáng'})
-                                    {!isSelTechEligible ? ' [Ngoài ca / Đã kết thúc]' : isManuallySelected ? ' [Phân công thủ công BMB]' : ' [Đang trực]'}
+                                    {selTech
+                                      ? `${selTech.fullName} (${selTech.activeShiftName || selTech.shiftName || 'Ca sáng'})${
+                                          !isSelTechEligible
+                                            ? ' [Ngoài ca / Đã kết thúc]'
+                                            : isManuallySelected
+                                              ? ' [Phân công thủ công BMB]'
+                                              : ' [Đang trực]'
+                                        }`
+                                      : isSelTechMissing
+                                        ? translate('Vui lòng chọn lại kỹ thuật viên')
+                                        : translate('Chưa có KTV')}
                                   </Text>
                                   <Text style={{ color: !isSelTechEligible ? '#DC2626' : '#64748B' }}>⌄</Text>
                                 </TouchableOpacity>
 
-                                {!isSelTechEligible && (
+                                {selIneligibleReason && (
                                   <Text style={{ fontSize: 11.5, color: '#DC2626', marginTop: 4, fontWeight: '600' }}>
-                                    Kỹ thuật viên đã kết thúc ca hoặc không còn trực. Vui lòng chọn kỹ thuật viên khác.
+                                    {selIneligibleReason}
                                   </Text>
                                 )}
 
@@ -12509,6 +12793,10 @@ function AppContent() {
                                           showToast('Kỹ thuật viên đã kết thúc ca hoặc không còn trực. Vui lòng chọn kỹ thuật viên khác.');
                                           return;
                                         }
+                                        bmbAssignTargetMissingRef.current = false;
+                                        bmbSelectedTechMissingRef.current = false;
+                                        setBmbAssignTargetMissing(false);
+                                        setBmbSelectedTechMissing(false);
                                         setBmbAssignTargetTech(tech);
                                         setBmbTechId(tech.id);
                                         if (isMobileLayout) setBmbTechSubTab('ASSIGN');
@@ -12594,11 +12882,11 @@ function AppContent() {
                   <View style={styles.bmbBlueOutlinePanel}>
                     <Text style={styles.bmbPanelBlueTitle}>
                       {translate("Giao việc cho:")}{' '}
-                      {bmbAssignTargetTech?.fullName || (technicians.length > 0 ? technicians[0]?.fullName : translate('Chưa chọn KTV'))}
+                      {bmbAssignTargetTech?.fullName || (bmbAssignTargetMissing ? translate('Chưa chọn KTV (Cần chọn lại)') : translate('Chưa chọn KTV'))}
                     </Text>
                     <Text style={{ fontSize: 12, color: '#64748B', marginBottom: 12 }}>
                       {translate("Chuyên môn:")}{' '}
-                      {bmbAssignTargetTech?.specialtyLabel || 'Điện - Nước'}
+                      {bmbAssignTargetTech?.specialtyLabel || '—'}
                     </Text>
 
                     <Text style={styles.fieldLabel}>
@@ -12660,6 +12948,10 @@ function AppContent() {
                       const isTargetEligible = Boolean(
                         bmbAssignTargetTech && (bmbAssignTargetTech.isEligibleForAssignment ?? bmbAssignTargetTech.isOnDuty)
                       );
+                      const targetIneligibleReason = getTechnicianIneligibleReason(
+                        bmbAssignTargetTech,
+                        bmbAssignTargetMissing
+                      );
                       const isConfirmDisabled =
                         isDispatching ||
                         loading ||
@@ -12668,28 +12960,35 @@ function AppContent() {
                         !bmbRadioTicketId ||
                         !isTargetEligible;
                       return (
-                        <TouchableOpacity
-                          style={[
-                            styles.bmbWebLoginBtn,
-                            { marginTop: 14 },
-                            isConfirmDisabled && { opacity: 0.6 },
-                            !isTargetEligible && { backgroundColor: '#94A3B8' },
-                          ]}
-                          onPress={() =>
-                            handleBmbDispatch(
-                              bmbRadioTicketId,
-                              bmbAssignTargetTech?.id || bmbTechId
-                            )
-                          }
-                          disabled={isConfirmDisabled}
-                        >
-                          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-                            {isDispatching && <ActivityIndicator size="small" color="#FFFFFF" />}
-                            <Text style={styles.bmbWebLoginBtnText}>
-                              {isDispatching ? translate("Đang giao việc...") : translate("Xác nhận giao việc")}
+                        <>
+                          {targetIneligibleReason && (
+                            <Text style={{ fontSize: 11.5, color: '#DC2626', marginTop: 8, fontWeight: '600' }}>
+                              {targetIneligibleReason}
                             </Text>
-                          </View>
-                        </TouchableOpacity>
+                          )}
+                          <TouchableOpacity
+                            style={[
+                              styles.bmbWebLoginBtn,
+                              { marginTop: 14 },
+                              isConfirmDisabled && { opacity: 0.6 },
+                              !isTargetEligible && { backgroundColor: '#94A3B8' },
+                            ]}
+                            onPress={() =>
+                              handleBmbDispatch(
+                                bmbRadioTicketId,
+                                bmbAssignTargetTech?.id || bmbTechId
+                              )
+                            }
+                            disabled={isConfirmDisabled}
+                          >
+                            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                              {isDispatching && <ActivityIndicator size="small" color="#FFFFFF" />}
+                              <Text style={styles.bmbWebLoginBtnText}>
+                                {isDispatching ? translate("Đang giao việc...") : translate("Xác nhận giao việc")}
+                              </Text>
+                            </View>
+                          </TouchableOpacity>
+                        </>
                       );
                     })()}
                   </View>
