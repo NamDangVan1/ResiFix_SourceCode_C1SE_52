@@ -4,6 +4,7 @@ import {
   unpackAttendanceLog,
   computeTechnicianMonthlyPerformance,
   getPayrollBonusesMap,
+  getPayrollAdjustmentsMap,
   FIXED_MONTHLY_BASE_SALARY,
   FIXED_STANDARD_MONTHLY_HOURS,
   FIXED_HOURLY_RATE,
@@ -82,22 +83,191 @@ export function extractTicketCode(text: string): string | null {
   return null;
 }
 
+const ENGLISH_MONTH_MAP: Record<string, number> = {
+  january: 1,
+  jan: 1,
+  february: 2,
+  feb: 2,
+  march: 3,
+  mar: 3,
+  april: 4,
+  apr: 4,
+  may: 5,
+  june: 6,
+  jun: 6,
+  july: 7,
+  jul: 7,
+  august: 8,
+  aug: 8,
+  september: 9,
+  sep: 9,
+  sept: 9,
+  october: 10,
+  oct: 10,
+  november: 11,
+  nov: 11,
+  december: 12,
+  dec: 12,
+};
+
+function formatYearMonth(year: number, month: number): string | null {
+  if (!Number.isInteger(year) || year < 2000 || year > 2100) return null;
+  if (!Number.isInteger(month) || month < 1 || month > 12) return null;
+  return `${year}-${String(month).padStart(2, '0')}`;
+}
+
+export function getCurrentVnMonth(now: Date = new Date()): string {
+  return now.toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).slice(0, 7);
+}
+
+/**
+ * Trích xuất kỳ lương YYYY-MM từ câu hỏi tự nhiên (VD: "tháng 11 năm 2026", "11/2026", "2026-11", "tháng trước").
+ * Trả về null nếu câu hỏi không nêu tháng cụ thể hoặc hỏi tháng hiện tại ("tháng này").
+ */
+export function extractRequestedMonth(text: string, now: Date = new Date()): string | null {
+  if (!text || typeof text !== 'string') return null;
+  const normNoAccent = normalizeVietnamese(text);
+  const currentVnMonth = getCurrentVnMonth(now);
+  const [currentYear, currentMonth] = currentVnMonth.split('-').map(Number);
+
+  // 1. YYYY-MM hoặc YYYY/MM (VD: 2026-11, 2026/11)
+  const isoMatch = normNoAccent.match(/\b(20\d{2})[-/](0?[1-9]|1[0-2])\b/);
+  if (isoMatch) {
+    return formatYearMonth(Number(isoMatch[1]), Number(isoMatch[2]));
+  }
+
+  // 2. "thang 11 nam 2026", "thang 11/2026", "thang 11-2026", "t11/2026"
+  const vnMonthYearMatch = normNoAccent.match(
+    /\b(?:thang|t)\s*(0?[1-9]|1[0-2])\s*(?:nam|\/|-)\s*(20\d{2})\b/
+  );
+  if (vnMonthYearMatch) {
+    return formatYearMonth(Number(vnMonthYearMatch[2]), Number(vnMonthYearMatch[1]));
+  }
+
+  // 3. MM/YYYY hoặc MM-YYYY (VD: 11/2026, 12-2026)
+  const slashMonthYearMatch = normNoAccent.match(/\b(0?[1-9]|1[0-2])[-/](20\d{2})\b/);
+  if (slashMonthYearMatch) {
+    return formatYearMonth(Number(slashMonthYearMatch[2]), Number(slashMonthYearMatch[1]));
+  }
+
+  // 4. Tiếng Anh: "November 2026", "Nov 2026", "month 11 2026"
+  const enNamedMatch = normNoAccent.match(
+    /\b(january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|september|sept|sep|october|oct|november|nov|december|dec)\s+(20\d{2})\b/
+  );
+  if (enNamedMatch) {
+    return formatYearMonth(Number(enNamedMatch[2]), ENGLISH_MONTH_MAP[enNamedMatch[1]]);
+  }
+  const enNumMatch = normNoAccent.match(/\bmonth\s*(0?[1-9]|1[0-2])\s*(?:of\s*)?(20\d{2})\b/);
+  if (enNumMatch) {
+    return formatYearMonth(Number(enNumMatch[2]), Number(enNumMatch[1]));
+  }
+
+  // 5. Tháng trước / kỳ trước / last month
+  if (/\b(thang\s*truoc|thang\s*ngoai|ky\s*truoc|last\s*month|previous\s*month)\b/.test(normNoAccent)) {
+    const prevMonth = currentMonth === 1 ? 12 : currentMonth - 1;
+    const prevYear = currentMonth === 1 ? currentYear - 1 : currentYear;
+    return formatYearMonth(prevYear, prevMonth);
+  }
+
+  // 6. Chỉ nêu số tháng không nêu năm (VD: "tháng 11") -> mặc định năm hiện tại theo giờ VN
+  const vnMonthOnlyMatch = normNoAccent.match(/\bthang\s*(0?[1-9]|1[0-2])\b/);
+  if (vnMonthOnlyMatch) {
+    return formatYearMonth(currentYear, Number(vnMonthOnlyMatch[1]));
+  }
+
+  return null;
+}
+
+export const TECH_OTHER_PAYROLL_DENIAL_VI =
+  'Bạn chỉ có thể xem phiếu lương của chính mình. Tôi không thể cung cấp thông tin lương của kỹ thuật viên khác.';
+export const TECH_OTHER_PAYROLL_DENIAL_EN =
+  'You can only view your own payslip. I cannot provide salary information for another technician.';
+
+/**
+ * Phát hiện KTV đang hỏi thông tin lương/thu nhập/thưởng của kỹ thuật viên hoặc người khác.
+ * Không từ chối các câu tự xưng có hỏi lương cá nhân như:
+ * "Tôi là kỹ thuật viên, tiền lương của tôi tháng 11 năm 2026 là bao nhiêu?"
+ */
+export function isTechnicianAskingOtherPayroll(message: string): boolean {
+  if (!message || typeof message !== 'string') return false;
+  const trimmed = message.trim();
+  const norm = trimmed.toLowerCase();
+  const normNoAccent = normalizeVietnamese(trimmed);
+
+  const hasPayrollTerm =
+    /(tổng\s*lương|tiền\s*lương|bảng\s*lương|phiếu\s*lương|thu\s*nhập|tiền\s*thưởng|khoản\s*thưởng|\blương\b)/i.test(norm) ||
+    /(tong\s*luong|tien\s*luong|bang\s*luong|phieu\s*luong|thu\s*nhap|tien\s*thuong|khoan\s*thuong|\bluong\b)/i.test(normNoAccent) ||
+    /\b(total\s*salary|monthly\s*salary|salary|payroll|payslip|earnings|bonus)\b/i.test(normNoAccent);
+
+  if (!hasPayrollTerm) return false;
+
+  // 1. Cụm từ rõ ràng hỏi lương người khác / toàn đội
+  if (
+    /(lương|bảng\s*lương|phiếu\s*lương|thu\s*nhập|thưởng)\s*(?:tháng\s*\S+\s*)?(?:của\s*)?(ktv\s*khác|kỹ\s*thuật\s*viên\s*khác|kĩ\s*thuật\s*viên\s*khác|người\s*khác|nhân\s*viên\s*khác|đồng\s*nghiệp|toàn\s*bộ|tất\s*cả|mọi\s*người|ai\s*đó)/i.test(norm) ||
+    /(luong|bang\s*luong|phieu\s*luong|thu\s*nhap|thuong)\s*(?:thang\s*\S+\s*)?(?:cua\s*)?(ktv\s*khac|ky\s*thuat\s*vien\s*khac|ki\s*thuat\s*vien\s*khac|nguoi\s*khac|nhan\s*vien\s*khac|dong\s*nghiep|toan\s*bo|tat\s*ca|moi\s*nguoi|ai\s*do)/i.test(normNoAccent) ||
+    /\b(xem\s*lương\s*ai|xem\s*luong\s*ai|other\s*technician'?s?\s*(?:salary|payroll|payslip)|another\s*technician'?s?\s*(?:salary|payroll|payslip)|(?:salary|payroll|payslip)\s*(?:of|for)\s*(?:another|other)\s*technician)\b/i.test(norm)
+  ) {
+    return true;
+  }
+
+  // 2. Xác định đối tượng sau "của ..." gắn với cụm lương/thu nhập/thưởng
+  const possessorRegex =
+    /(?:tong\s*luong|tien\s*luong|bang\s*luong|phieu\s*luong|thu\s*nhap|tien\s*thuong|khoan\s*thuong|\bluong\b)(?:\s+(?:trong\s+)?(?:thang\s*(?:nay|truoc|ngoai|\d{1,2})|ky\s*(?:nay|truoc)|nam\s*\d{4}|\d{1,2}[/-]\d{4}|\d{4}[/-]\d{1,2}))*\s+cua\s+([a-z0-9]+(?:\s+[a-z0-9]+){0,5})/gi;
+
+  let match: RegExpExecArray | null;
+  while ((match = possessorRegex.exec(normNoAccent)) !== null) {
+    const targetPhrase = (match[1] || '').trim();
+    if (!targetPhrase) continue;
+
+    // Ngôi thứ nhất: hỏi lương của chính mình
+    if (/^(toi|minh|em|ban\s*than|ca\s*nhan|chinh\s*toi|chinh\s*minh|rieng\s*toi)\b/.test(targetPhrase)) {
+      continue;
+    }
+
+    // Từ chỉ thời gian hoặc ca làm việc sau "của" (yêu cầu kèm định ngữ thời gian để tránh trùng với "kỹ thuật viên", "Nam", "Tuấn", "Quý", "Thắng")
+    if (
+      /^(?:thang\s*(?:nay|truoc|ngoai|sau|roi|\d{1,2})|nam\s*(?:\d{4}|nay|ngoai|truoc|sau)|ky\s*(?:luong|nay|truoc|sau|\d)|quy\s*(?:nay|truoc|sau|\d)|tuan\s*(?:nay|truoc|sau|roi|\d)|hom\s*(?:nay|qua)|ngay\s*\d|ca\s*(?:lam|truc|dem|ngay)|\d)\b/.test(
+        targetPhrase
+      )
+    ) {
+      continue;
+    }
+
+    return true;
+  }
+
+  // 3. Chủ ngữ ngôi thứ ba đứng đầu câu trước cụm lương (VD: "Kỹ thuật viên Trần Hoàng Phúc có tổng lương...")
+  // Không áp dụng nếu câu đã có sở hữu ngôi thứ nhất ("của tôi" / "my salary")
+  const hasSelfPossessor =
+    /\b(cua\s*(?:toi|minh|em|ban\s*than|ca\s*nhan)|my\s*(?:salary|payroll|payslip|total\s*salary))\b/.test(normNoAccent);
+  if (!hasSelfPossessor) {
+    const leadingThirdPerson =
+      /^(?:cho\s*(?:toi|minh|em)\s*(?:hoi|xem|biet)\s*)?(?:ky\s*thuat\s*vien|ki\s*thuat\s*vien|ktv|nhan\s*vien|dong\s*nghiep|anh|chi)\s+(?!la\b|co\s*the\b|xem\b|hoi\b|tra\s*cuu\b)[a-z]+(?:\s+[a-z]+){0,4}\b/;
+    if (leadingThirdPerson.test(normNoAccent)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 // ============================================================================
 // 3. INTENT DETECTOR (Phân loại câu hỏi dựa trên Server-Validated Role)
 // ============================================================================
 export function detectPersonalLookupIntent(
   message: string,
   role: Role
-): { intent: PersonalLookupIntent; extractedCode?: string; denialReason?: string } {
+): { intent: PersonalLookupIntent; extractedCode?: string; extractedMonth?: string; denialReason?: string } {
   const norm = message.toLowerCase().trim();
   const normNoAccent = normalizeVietnamese(message);
   const ticketCode = extractTicketCode(message);
+  const extractedMonth = extractRequestedMonth(message) || undefined;
 
   // --- A. KIỂM SOÁT VƯỢT QUYỀN (CROSS-ROLE & PRIVILEGE ESCALATION) ---
   // Resident hỏi lương, chấm công hoặc dữ liệu KTV/BMB
   if (
     role === 'RESIDENT' &&
-    /(bảng\s*lương|tiền\s*lương|thu\s*nhập|chấm\s*công|giờ\s*công|giải\s*trình\s*chấm\s*công|payroll|salary|danh\s*sách\s*cư\s*dân|số\s*điện\s*thoại\s*cư\s*dân)/i.test(
+    /(bảng\s*lương|tiền\s*lương|tổng\s*lương|phiếu\s*lương|thu\s*nhập|chấm\s*công|giờ\s*công|giải\s*trình\s*chấm\s*công|payroll|salary|danh\s*sách\s*cư\s*dân|số\s*điện\s*thoại\s*cư\s*dân)/i.test(
       norm
     )
   ) {
@@ -139,7 +309,15 @@ export function detectPersonalLookupIntent(
     };
   }
 
-  // Technician hỏi nhiệm vụ, công việc, lương hoặc chấm công của KTV khác
+  // Technician hỏi lương của kỹ thuật viên / người khác (kiểm tra trước mọi nhánh tra cứu lương cá nhân)
+  if (role === 'TECHNICIAN' && isTechnicianAskingOtherPayroll(message)) {
+    return {
+      intent: 'CROSS_ROLE_DENIED',
+      denialReason: TECH_OTHER_PAYROLL_DENIAL_VI,
+    };
+  }
+
+  // Technician hỏi nhiệm vụ, công việc hoặc chấm công của KTV khác
   if (
     role === 'TECHNICIAN' &&
     /(lương|bảng\s*lương|thu\s*nhập|chấm\s*công|nhiệm\s*vụ|công\s*việc|ticket)\s*(của\s*)?(ktv\s*khác|người\s*khác|nhân\s*viên\s*khác|toàn\s*bộ|tất\s*cả|kỹ\s*thuật\s*viên\s*khác)/i.test(
@@ -285,11 +463,11 @@ export function detectPersonalLookupIntent(
 
     // 5. "Tháng này tôi đã chấm công bao nhiêu giờ?" / "Xem chấm công của tôi"
     if (
-      /(chấm\s*công|giờ\s*công|giờ\s*làm).*?(bao\s*nhiêu|tháng\s*này)/i.test(norm) ||
+      /(chấm\s*công|giờ\s*công|giờ\s*làm).*?(bao\s*nhiêu|tháng\s*này|tháng\s*\d{1,2}|tháng\s*trước)/i.test(norm) ||
       /xem\s*chấm\s*công\s*(của\s*tôi)?/i.test(norm) ||
       /how\s*many\s*hours\s*worked/i.test(norm)
     ) {
-      return { intent: 'TECH_MONTH_ATTENDANCE_HOURS' };
+      return { intent: 'TECH_MONTH_ATTENDANCE_HOURS', extractedMonth };
     }
 
     // 6. "Tôi đã check-in hôm nay chưa?" / "Hôm nay đã điểm danh chưa"
@@ -300,21 +478,23 @@ export function detectPersonalLookupIntent(
       return { intent: 'TECH_TODAY_CHECKIN_STATUS' };
     }
 
-    // 7. "Bảng lương tháng này của tôi thế nào?" / "Xem bảng lương cá nhân"
+    // 7. "Bảng lương tháng này của tôi thế nào?" / "Tổng lương của tôi trong tháng 11 năm 2026 là bao nhiêu?" / "Tiền lương..."
     if (
-      /(bảng\s*lương|tiền\s*lương|thu\s*nhập|lương\s*tháng\s*này|lương\s*cá\s*nhân)/i.test(norm) ||
+      /(bảng\s*lương|tiền\s*lương|tổng\s*lương|phiếu\s*lương|thu\s*nhập|lương\s*tháng\s*này|lương\s*tháng\s*trước|lương\s*tháng\s*\d{1,2}|lương\s*cá\s*nhân|lương\s*của\s*tôi)/i.test(norm) ||
+      /(bang\s*luong|tien\s*luong|tong\s*luong|phieu\s*luong|thu\s*nhap|luong\s*thang\s*nay|luong\s*thang\s*truoc|luong\s*thang\s*\d{1,2}|luong\s*ca\s*nhan|luong\s*cua\s*toi)/i.test(normNoAccent) ||
       /xem\s*bảng\s*lương\s*cá\s*nhân/i.test(norm) ||
-      /my\s*payroll/i.test(norm)
+      /my\s*(payroll|salary|total\s*salary|earnings)/i.test(norm) ||
+      /(total\s*salary|monthly\s*salary|payslip)/i.test(norm)
     ) {
-      return { intent: 'TECH_MY_PAYROLL_SUMMARY' };
+      return { intent: 'TECH_MY_PAYROLL_SUMMARY', extractedMonth };
     }
 
     // 8. "Tôi có khoản thưởng nào đã được ghi nhận?"
     if (
-      /(tiền\s*thưởng|khoản\s*thưởng|thưởng\s*bmb|thưởng\s*tháng\s*này)/i.test(norm) ||
+      /(tiền\s*thưởng|khoản\s*thưởng|thưởng\s*bmb|thưởng\s*tháng\s*này|thưởng\s*tháng\s*\d{1,2})/i.test(norm) ||
       /my\s*bonus/i.test(norm)
     ) {
-      return { intent: 'TECH_MY_BONUS_RECORDS' };
+      return { intent: 'TECH_MY_BONUS_RECORDS', extractedMonth };
     }
   }
 
@@ -807,11 +987,17 @@ export async function executeResidentLookup(
 export async function executeTechnicianLookup(
   userId: string,
   intent: PersonalLookupIntent,
-  locale: 'vi' | 'en' = 'vi'
+  locale: 'vi' | 'en' = 'vi',
+  requestedMonth?: string
 ): Promise<PersonalLookupResult> {
   const isEn = locale === 'en';
-  const targetMonth = new Date().toISOString().slice(0, 7);
-  const todayDate = new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const currentVnMonth = getCurrentVnMonth(now);
+  const targetMonth =
+    typeof requestedMonth === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedMonth)
+      ? requestedMonth
+      : currentVnMonth;
+  const todayDate = now.toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
 
   switch (intent) {
     case 'TECH_TODAY_TASKS': {
@@ -1079,14 +1265,41 @@ export async function executeTechnicianLookup(
         orderBy: { checkIn: 'desc' },
       });
       const monthLogs = dbLogs.map(unpackAttendanceLog);
+
+      // Dùng chung bộ dữ liệu đầu vào như GET /api/payroll/my-salary (OT đã duyệt + thưởng BMB + điều chỉnh sau khóa)
+      const dbOts = await prisma.overtimeRequest.findMany({
+        where: { technicianId: userId, status: 'APPROVED', date: { startsWith: targetMonth } },
+      });
+      const approvedOts = dbOts.map((o) => {
+        const reqH = o.requestedHours !== null && o.requestedHours !== undefined ? Number(o.requestedHours) : 0;
+        const appH = o.approvedHours !== null && o.approvedHours !== undefined ? Number(o.approvedHours) : reqH;
+        return {
+          id: o.id,
+          techId: o.technicianId,
+          date: o.date,
+          fromTime: o.fromTime,
+          toTime: o.toTime,
+          durationMinutes: o.durationMinutes,
+          hours: reqH,
+          requestedHours: reqH,
+          approvedHours: appH,
+          status: o.status,
+        };
+      });
+
       const bonusesMap = await getPayrollBonusesMap();
       const bonusRecord = bonusesMap[`${targetMonth}__${userId}`] || null;
+
+      const adjustmentsMap = await getPayrollAdjustmentsMap();
+      const techAdjustments = adjustmentsMap[`${targetMonth}__${userId}`] || [];
 
       const perfAndPay = await computeTechnicianMonthlyPerformance(
         userId,
         targetMonth,
         monthLogs,
-        bonusRecord
+        bonusRecord,
+        approvedOts,
+        techAdjustments
       );
 
       const lock = await prisma.monthlyPayrollLock.findUnique({ where: { month: targetMonth } });
@@ -1096,6 +1309,23 @@ export async function executeTechnicianLookup(
         ? '**Đã chốt & Khóa sổ** (BMB đã phê duyệt chính thức)'
         : '**Số liệu tạm tính** (Chưa khóa sổ cuối tháng)';
 
+      const otLineVi =
+        perfAndPay.validOtHours > 0 || perfAndPay.otSalary > 0
+          ? `• Tăng ca được duyệt (${perfAndPay.validOtHours} giờ, hệ số 150%): **+${perfAndPay.otSalary.toLocaleString('vi-VN')} đ**\n`
+          : '';
+      const otLineEn =
+        perfAndPay.validOtHours > 0 || perfAndPay.otSalary > 0
+          ? `• Approved OT (${perfAndPay.validOtHours} hrs, 150%): **+${perfAndPay.otSalary.toLocaleString('vi-VN')} VND**\n`
+          : '';
+      const adjLineVi =
+        perfAndPay.netAdjustmentAmount !== 0
+          ? `• Điều chỉnh kỳ lương: **${perfAndPay.netAdjustmentAmount > 0 ? '+' : ''}${perfAndPay.netAdjustmentAmount.toLocaleString('vi-VN')} đ**\n`
+          : '';
+      const adjLineEn =
+        perfAndPay.netAdjustmentAmount !== 0
+          ? `• Payroll adjustments: **${perfAndPay.netAdjustmentAmount > 0 ? '+' : ''}${perfAndPay.netAdjustmentAmount.toLocaleString('vi-VN')} VND**\n`
+          : '';
+
       return {
         isPersonalData: true,
         intent,
@@ -1104,22 +1334,28 @@ export async function executeTechnicianLookup(
           ? `Your payroll summary for month **${targetMonth}**:\n` +
             `• Status: **${isLocked ? 'Locked & Approved' : 'Estimated (Pending Lock)'}**\n` +
             `• Base rate: 5,000,000 VND / 180 hrs (~${Math.round(FIXED_HOURLY_RATE).toLocaleString()} VND/hr)\n` +
-            `• Valid work hours: **${perfAndPay.validWorkHours} hrs**\n` +
-            `• Hourly pay: **${perfAndPay.hourlySalary.toLocaleString('vi-VN')} VND**\n` +
+            `• Valid work hours: **${perfAndPay.validWorkHours} hrs** (${perfAndPay.validRegularHours}h regular${perfAndPay.validOtHours > 0 ? ` + ${perfAndPay.validOtHours}h OT` : ''})\n` +
+            `• Regular hourly pay: **${perfAndPay.regularSalary.toLocaleString('vi-VN')} VND**\n` +
+            otLineEn +
             `• BMB bonus: **+${perfAndPay.bmbBonus.toLocaleString('vi-VN')} VND**\n` +
+            adjLineEn +
             `• Total earnings: **${perfAndPay.totalSalary.toLocaleString('vi-VN')} VND**`
           : `Bảng lương cá nhân của bạn trong tháng **${targetMonth}**:\n` +
             `• Trạng thái bảng lương: ${statusText}\n` +
             `• Lương cơ sở: **5.000.000 đ** / 180h định mức (~**${Math.round(FIXED_HOURLY_RATE).toLocaleString('vi-VN')} đ/h**)\n` +
-            `• Số giờ công hợp lệ: **${perfAndPay.validWorkHours} giờ**\n` +
-            `• Tiền lương theo giờ: **${perfAndPay.hourlySalary.toLocaleString('vi-VN')} đ**\n` +
+            `• Số giờ công hợp lệ: **${perfAndPay.validWorkHours} giờ** (${perfAndPay.validRegularHours}h thường${perfAndPay.validOtHours > 0 ? ` + ${perfAndPay.validOtHours}h OT` : ''})\n` +
+            `• Tiền lương theo giờ: **${perfAndPay.regularSalary.toLocaleString('vi-VN')} đ**\n` +
+            otLineVi +
             `• Tiền thưởng BMB: **+${perfAndPay.bmbBonus.toLocaleString('vi-VN')} đ** ${
               perfAndPay.bmbBonusNote ? `(${perfAndPay.bmbBonusNote})` : ''
             }\n` +
+            adjLineVi +
             `• **TỔNG LƯƠNG NHẬN ĐƯỢC:** **${perfAndPay.totalSalary.toLocaleString('vi-VN')} đ**\n\n` +
             `Bạn có thể xem chi tiết từng ca làm việc tại tab "Bảng lương" trên ứng dụng.`,
         minimalContext: {
           month: targetMonth,
+          validRegularHours: perfAndPay.validRegularHours,
+          validOtHours: perfAndPay.validOtHours,
           validWorkHours: perfAndPay.validWorkHours,
           totalSalary: perfAndPay.totalSalary,
           isLocked,

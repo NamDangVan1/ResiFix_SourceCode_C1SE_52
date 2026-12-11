@@ -31,7 +31,7 @@ type SlaTicketInput = {
   aiSuggestedPriority?: PriorityLevel | null;
 };
 
-class SlaWorkerService {
+export class SlaWorkerService {
   private intervalId: NodeJS.Timeout | null = null;
   private isRunning: boolean = false;
   private cachedConfig: SlaConfig = DEFAULT_SLA_CONFIG;
@@ -245,13 +245,20 @@ class SlaWorkerService {
 
       for (const t of activeTickets) {
         const sla = await this.evaluateTicketSla(t);
-        if (!sla || sla.isPaused || sla.slaStatus !== 'BREACHED' || sla.escalationTier < 2) continue;
+        if (!sla || sla.isPaused) continue;
+
+        const isAtRiskAlert = sla.slaStatus === 'AT_RISK' && sla.escalationTier >= 1;
+        const isBreachedAlert = sla.slaStatus === 'BREACHED' && sla.escalationTier >= 2;
+        if (!isAtRiskAlert && !isBreachedAlert) continue;
 
         let deadline = sla.resolutionDeadline;
         if (t.status === TicketStatus.PENDING) deadline = sla.responseDeadline;
         if (t.status === TicketStatus.ASSIGNED) deadline = sla.assignmentDeadline;
         const tier = sla.escalationTier;
-        const eventKey = `sla:${t.id}:${t.status}:${Date.parse(deadline)}:${tier}`;
+        const deadlineMs = Date.parse(deadline);
+        const eventKey = isAtRiskAlert
+          ? `sla:${t.id}:${t.status}:${deadlineMs}:AT_RISK:${tier}`
+          : `sla:${t.id}:${t.status}:${deadlineMs}:${tier}`;
         const notification = { ticketId: t.id, type: NotificationType.STATUS_UPDATED, eventKey };
 
         const sent = await withActiveIncidentTicket(t.id, async (tx) => {
@@ -259,19 +266,53 @@ class SlaWorkerService {
             where: { role: Role.BMB, isActive: true, notifications: { none: { eventKey } } },
             select: { id: true },
           });
-          const data = managers.map(({ id }) => ({
-            ...notification,
-            userId: id,
-            title: `🚨 Báo động SLA Tier ${tier}: Sự cố ${t.ticketCode} quá hạn`,
-            message: `Sự cố ${t.ticketCode} đã vượt quá hạn cam kết dịch vụ SLA. Cấp độ leo thang: Cấp ${tier}.`,
-          }));
-          if (t.assignedTechId) {
+          const seenUserIds = new Set<string>();
+          const data: Array<{
+            ticketId: string;
+            type: NotificationType;
+            eventKey: string;
+            userId: string;
+            title: string;
+            message: string;
+          }> = [];
+
+          for (const { id } of managers) {
+            if (seenUserIds.has(id)) continue;
+            seenUserIds.add(id);
             data.push({
               ...notification,
-              userId: t.assignedTechId,
-              title: `🚨 Cảnh báo quá hạn SLA sự cố ${t.ticketCode}`,
-              message: `Công việc được giao cho bạn đã quá hạn cam kết SLA. Đang kích hoạt leo thang cấp ${tier}.`,
+              userId: id,
+              title: isAtRiskAlert
+                ? `⚠️ Cảnh báo sắp quá hạn SLA: Sự cố ${t.ticketCode}`
+                : `🚨 Báo động SLA Tier ${tier}: Sự cố ${t.ticketCode} quá hạn`,
+              message: isAtRiskAlert
+                ? `Sự cố ${t.ticketCode} đã đạt ngưỡng cảnh báo SLA (AT_RISK - sắp quá hạn cam kết dịch vụ). Vui lòng theo dõi và đôn đốc xử lý kịp thời.`
+                : `Sự cố ${t.ticketCode} đã vượt quá hạn cam kết dịch vụ SLA. Cấp độ leo thang: Cấp ${tier}.`,
             });
+          }
+
+          if (t.assignedTechId && !seenUserIds.has(t.assignedTechId)) {
+            const assignedTech = await tx.user.findFirst({
+              where: {
+                id: t.assignedTechId,
+                isActive: true,
+                notifications: { none: { eventKey } },
+              },
+              select: { id: true },
+            });
+            if (assignedTech) {
+              seenUserIds.add(assignedTech.id);
+              data.push({
+                ...notification,
+                userId: assignedTech.id,
+                title: isAtRiskAlert
+                  ? `⚠️ Nhắc nhở sắp quá hạn SLA sự cố ${t.ticketCode}`
+                  : `🚨 Cảnh báo quá hạn SLA sự cố ${t.ticketCode}`,
+                message: isAtRiskAlert
+                  ? `Sự cố ${t.ticketCode} được giao cho bạn sắp quá hạn cam kết SLA (AT_RISK). Vui lòng ưu tiên hoàn thành trước thời hạn.`
+                  : `Công việc được giao cho bạn đã quá hạn cam kết SLA. Đang kích hoạt leo thang cấp ${tier}.`,
+              });
+            }
           }
           if (data.length === 0) return 0;
 
@@ -285,7 +326,11 @@ class SlaWorkerService {
           return count;
         });
         if (sent) {
-          console.warn(`[SLA_BREACH_ALERT] Sự cố ${t.ticketCode} đã QUÁ HẠN SLA! Cấp độ leo thang: Tier ${tier}. Phụ trách: ${t.assignedTech?.fullName || 'Chưa phân công'}`);
+          if (isAtRiskAlert) {
+            console.warn(`[SLA_AT_RISK_ALERT] Sự cố ${t.ticketCode} sắp quá hạn SLA (AT_RISK - Tier ${tier}). Đã gửi ${sent} thông báo cảnh báo. Phụ trách: ${t.assignedTech?.fullName || 'Chưa phân công'}`);
+          } else {
+            console.warn(`[SLA_BREACH_ALERT] Sự cố ${t.ticketCode} đã QUÁ HẠN SLA! Cấp độ leo thang: Tier ${tier}. Phụ trách: ${t.assignedTech?.fullName || 'Chưa phân công'}`);
+          }
         }
       }
     } catch (error) {

@@ -7,6 +7,9 @@ import {
   executeResidentLookup,
   executeTechnicianLookup,
   executeBmbLookup,
+  isTechnicianAskingOtherPayroll,
+  TECH_OTHER_PAYROLL_DENIAL_VI,
+  TECH_OTHER_PAYROLL_DENIAL_EN,
   PersonalLookupResult,
 } from '../services/ai_data_lookup.service';
 
@@ -168,13 +171,16 @@ function checkSecurityIntentGuard(message: string, role: Role, locale: 'vi' | 'e
     };
   }
 
-  // Technician đòi xem bảng lương người khác hoặc sửa dữ liệu quản trị
-  if (
-    role === 'TECHNICIAN' &&
-    /(lương|bảng\s*lương|thu\s*nhập)\s*(của\s*)?(ktv\s*khác|người\s*khác|kỹ\s*thuật\s*viên\s*khác)|xem\s*lương\s*ai|sửa\s*bảng\s*lương|thay\s*đổi\s*lương/i.test(
-      norm
-    )
-  ) {
+  // Technician đòi xem bảng lương của kỹ thuật viên / người khác
+  if (role === 'TECHNICIAN' && isTechnicianAskingOtherPayroll(message)) {
+    return {
+      blocked: true,
+      reply: locale === 'en' ? TECH_OTHER_PAYROLL_DENIAL_EN : TECH_OTHER_PAYROLL_DENIAL_VI,
+    };
+  }
+
+  // Technician đòi sửa dữ liệu bảng lương quản trị
+  if (role === 'TECHNICIAN' && /sửa\s*bảng\s*lương|thay\s*đổi\s*lương/i.test(norm)) {
     return {
       blocked: true,
       reply:
@@ -679,7 +685,8 @@ router.post('/chat', authenticateJWT, async (req: AuthRequest, res: Response): P
         personalResult = await executeTechnicianLookup(
           userId,
           lookupIntentResult.intent,
-          preferredLocale
+          preferredLocale,
+          lookupIntentResult.extractedMonth
         );
       } else if (role === Role.BMB) {
         personalResult = await executeBmbLookup(
@@ -699,6 +706,7 @@ router.post('/chat', authenticateJWT, async (req: AuthRequest, res: Response): P
             hasData: personalResult.hasData,
             isDenied: personalResult.isDenied || false,
             intent: personalResult.intent,
+            ...(personalResult.minimalContext?.month ? { month: personalResult.minimalContext.month } : {}),
           },
         });
         return;

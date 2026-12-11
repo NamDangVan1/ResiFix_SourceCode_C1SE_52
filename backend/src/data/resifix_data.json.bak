@@ -897,20 +897,74 @@
       "reviewedBy": "Cầm Dương Mỹ Hạnh",
       "reviewedAt": "2026-11-10T14:01:50.740Z",
       "explanationText": "máy lỗi gps"
+    },
+    {
+      "id": "att_test_integration_01",
+      "techId": "tech_01",
+      "techName": "KTV Trần Văn Nam",
+      "techPhone": "0901234567",
+      "buildingBlock": "Tòa S1",
+      "date": "2026-11-09",
+      "sessionIndex": 1,
+      "shiftScheduled": "07:00 - 15:00",
+      "shiftStartTime": "07:00",
+      "shiftEndTime": "15:00",
+      "checkIn": "2026-12-10T18:32:14.237Z",
+      "checkInGps": {
+        "latitude": 10.755,
+        "longitude": 106.6992,
+        "accuracyMeters": 15,
+        "distanceToBuildingMeters": 2514,
+        "isWithinRadius": false,
+        "addressEstimate": "Cách ResiFix Residence ~2514m"
+      },
+      "punctualityStatus": "ON_TIME",
+      "verificationStatus": "APPROVED",
+      "anomalyNotes": "Vị trí check-in ngoài phạm vi tòa nhà: 2,514m",
+      "auditLogs": [
+        {
+          "action": "SYSTEM_FLAG",
+          "performedById": "tech_01",
+          "performedByName": "KTV Trần Văn Nam",
+          "performedAt": "2026-12-10T18:32:14.237Z",
+          "note": "Check-in phát hiện ngoại lệ: Vị trí check-in ngoài phạm vi tòa nhà: 2,514m"
+        },
+        {
+          "action": "REQUEST_EXPLANATION",
+          "performedById": "bmb_01",
+          "performedByName": "BMB Cầm Dương Mỹ Hạnh",
+          "performedAt": "2026-12-10T18:32:14.241Z",
+          "note": "Yêu cầu giải trình lý do chấm công tại vị trí cách tòa nhà 2.5km."
+        },
+        {
+          "action": "TECH_EXPLAIN",
+          "performedById": "tech_01",
+          "performedByName": "KTV Trần Văn Nam",
+          "performedAt": "2026-12-10T18:32:14.244Z",
+          "note": "KTV gửi giải trình: Em được điều động đi mua van áp suất khẩn cấp..."
+        },
+        {
+          "action": "BMB_APPROVE",
+          "performedById": "bmb_01",
+          "performedByName": "BMB Cầm Dương Mỹ Hạnh",
+          "performedAt": "2026-12-10T18:32:14.248Z",
+          "note": "BMB phê duyệt tính lương: Đã đối chiếu hóa đơn vật tư và duyệt hợp lệ 8 giờ.",
+          "adjustedHours": 8
+        }
+      ],
+      "reviewNote": "Đã đối chiếu hóa đơn vật tư và duyệt hợp lệ 8 giờ.",
+      "reviewedBy": "BMB Cầm Dương Mỹ Hạnh",
+      "reviewedAt": "2026-12-10T18:32:14.248Z",
+      "explanationText": "Em được điều động đi mua van áp suất khẩn cấp cho sự cố căn B1204 nên check-in trên đường.",
+      "billableHours": 8,
+      "regularHours": 8,
+      "disputedHours": 0
     }
   ],
   "overtimeRequests": [],
   "reconcileRequests": [],
   "lockedMonths": [],
-  "activeNonces": [
-    {
-      "nonce": "20a586b531dde8d071890af1f5600296",
-      "techId": "7bbc7856-d41d-4f93-9221-432f2bdd7eea",
-      "createdAt": 1796846066306,
-      "expiresAt": 1796846246306,
-      "used": false
-    }
-  ],
+  "activeNonces": [],
   "scheduleRequests": [],
   "repairCosts": [],
   "costConfig": {

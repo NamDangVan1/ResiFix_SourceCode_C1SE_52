@@ -751,6 +751,26 @@ function AppContent() {
     identifier?: string;
     password?: string;
   }>({});
+  const [loginFieldTouched, setLoginFieldTouched] = useState<{
+    identifier: boolean;
+    password: boolean;
+  }>({ identifier: false, password: false });
+
+  const getLoginIdentifierError = (val: string): string | undefined => {
+    if (!val.trim()) {
+      return translate('Vui lòng nhập số điện thoại hoặc email.');
+    }
+    return undefined;
+  };
+
+  const getLoginPasswordError = (val: string): string | undefined => {
+    if (val.length === 0) {
+      return translate('Vui lòng nhập mật khẩu.');
+    }
+    return undefined;
+  };
+
+  const isLoginSubmitDisabled = loading || phoneInput.trim().length === 0 || passwordInput.length === 0;
 
   const maskEmailString = (email: string) => {
     if (!email || !email.includes('@')) return email;
@@ -1010,18 +1030,20 @@ function AppContent() {
     const errors: { identifier?: string; password?: string } = {};
 
     if (!id) {
-      errors.identifier = translate('Vui lòng nhập Số điện thoại hoặc Email');
+      errors.identifier = translate('Vui lòng nhập số điện thoại hoặc email.');
     }
-    if (!pass) {
-      errors.password = translate('Vui lòng nhập mật khẩu');
+    if (pass.length === 0) {
+      errors.password = translate('Vui lòng nhập mật khẩu.');
     }
 
     if (Object.keys(errors).length > 0) {
+      setLoginFieldTouched({ identifier: true, password: true });
       setLoginFieldErrors(errors);
       showToast(translate('Vui lòng nhập đầy đủ thông tin đăng nhập.'));
       return;
     }
     setLoginFieldErrors({});
+    setLoginFieldTouched({ identifier: false, password: false });
 
     const abortController = new AbortController();
     const timeoutId = setTimeout(() => {
@@ -2160,6 +2182,8 @@ function AppContent() {
     setAiMessages([]);
     setAiInput('');
     setAiError(null);
+    setLoginFieldErrors({});
+    setLoginFieldTouched({ identifier: false, password: false });
   };
 
   const parseShiftTimes = (shiftName?: string | null) => {
@@ -8171,8 +8195,27 @@ function AppContent() {
                   style={styles.bmbWebInput}
                   value={phoneInput}
                   onChangeText={(val) => {
-                    setLoginFieldErrors((prev) => ({ ...prev, identifier: undefined }));
                     setPhoneInput(val);
+                    setLoginFieldErrors((prev) => {
+                      if (val.trim().length > 0) {
+                        return prev.identifier ? { ...prev, identifier: undefined } : prev;
+                      }
+                      if (loginFieldTouched.identifier) {
+                        return { ...prev, identifier: getLoginIdentifierError(val) };
+                      }
+                      return prev;
+                    });
+                  }}
+                  onBlur={() => {
+                    setLoginFieldTouched((prev) => ({ ...prev, identifier: true }));
+                    setLoginFieldErrors((prev) => ({
+                      ...prev,
+                      identifier: getLoginIdentifierError(phoneInput),
+                    }));
+                  }}
+                  onSubmitEditing={() => {
+                    if (isLoginSubmitDisabled) return;
+                    void handleLogin();
                   }}
                   placeholder="myhanh.bmb@resifix.vn"
                   placeholderTextColor="#94A3B8"
@@ -8189,8 +8232,27 @@ function AppContent() {
                     style={[styles.bmbWebInput, { flex: 1, paddingRight: 48 }]}
                     value={passwordInput}
                     onChangeText={(val) => {
-                      setLoginFieldErrors((prev) => ({ ...prev, password: undefined }));
                       setPasswordInput(val);
+                      setLoginFieldErrors((prev) => {
+                        if (val.length > 0) {
+                          return prev.password ? { ...prev, password: undefined } : prev;
+                        }
+                        if (loginFieldTouched.password) {
+                          return { ...prev, password: getLoginPasswordError(val) };
+                        }
+                        return prev;
+                      });
+                    }}
+                    onBlur={() => {
+                      setLoginFieldTouched((prev) => ({ ...prev, password: true }));
+                      setLoginFieldErrors((prev) => ({
+                        ...prev,
+                        password: getLoginPasswordError(passwordInput),
+                      }));
+                    }}
+                    onSubmitEditing={() => {
+                      if (isLoginSubmitDisabled) return;
+                      void handleLogin();
                     }}
                     secureTextEntry={!showBmbWebPassword}
                     placeholder="••••••••••"
@@ -8260,9 +8322,17 @@ function AppContent() {
                 </View>
 
                 <TouchableOpacity
-                  style={styles.bmbWebLoginBtn}
-                  onPress={() => handleLogin()}
-                  disabled={loading}
+                  style={[
+                    styles.bmbWebLoginBtn,
+                    isLoginSubmitDisabled && { opacity: 0.55 },
+                  ]}
+                  onPress={() => {
+                    if (isLoginSubmitDisabled) return;
+                    void handleLogin();
+                  }}
+                  disabled={isLoginSubmitDisabled}
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: isLoginSubmitDisabled }}
                 >
                   {loading ? (
                     <ActivityIndicator color="#FFFFFF" />
@@ -8310,6 +8380,8 @@ function AppContent() {
                   <TouchableOpacity
                     style={[styles.demoChip, { paddingHorizontal: 16, paddingVertical: 8 }]}
                     onPress={() => {
+                      setLoginFieldErrors({});
+                      setLoginFieldTouched({ identifier: false, password: false });
                       setLoginMode('MOBILE');
                     }}
                   >
@@ -8363,8 +8435,27 @@ function AppContent() {
                       style={styles.textInputField}
                       value={phoneInput}
                       onChangeText={(val) => {
-                        setLoginFieldErrors((prev) => ({ ...prev, identifier: undefined }));
                         setPhoneInput(val);
+                        setLoginFieldErrors((prev) => {
+                          if (val.trim().length > 0) {
+                            return prev.identifier ? { ...prev, identifier: undefined } : prev;
+                          }
+                          if (loginFieldTouched.identifier) {
+                            return { ...prev, identifier: getLoginIdentifierError(val) };
+                          }
+                          return prev;
+                        });
+                      }}
+                      onBlur={() => {
+                        setLoginFieldTouched((prev) => ({ ...prev, identifier: true }));
+                        setLoginFieldErrors((prev) => ({
+                          ...prev,
+                          identifier: getLoginIdentifierError(phoneInput),
+                        }));
+                      }}
+                      onSubmitEditing={() => {
+                        if (isLoginSubmitDisabled) return;
+                        void handleLogin();
                       }}
                       placeholder={translate("0905 xxx xxx hoặc email@domain.com")}
                       placeholderTextColor="#94A3B8"
@@ -8383,8 +8474,27 @@ function AppContent() {
                       style={styles.textInputField}
                       value={passwordInput}
                       onChangeText={(val) => {
-                        setLoginFieldErrors((prev) => ({ ...prev, password: undefined }));
                         setPasswordInput(val);
+                        setLoginFieldErrors((prev) => {
+                          if (val.length > 0) {
+                            return prev.password ? { ...prev, password: undefined } : prev;
+                          }
+                          if (loginFieldTouched.password) {
+                            return { ...prev, password: getLoginPasswordError(val) };
+                          }
+                          return prev;
+                        });
+                      }}
+                      onBlur={() => {
+                        setLoginFieldTouched((prev) => ({ ...prev, password: true }));
+                        setLoginFieldErrors((prev) => ({
+                          ...prev,
+                          password: getLoginPasswordError(passwordInput),
+                        }));
+                      }}
+                      onSubmitEditing={() => {
+                        if (isLoginSubmitDisabled) return;
+                        void handleLogin();
                       }}
                       secureTextEntry={!showPassword}
                       placeholder="••••••••"
@@ -8447,9 +8557,17 @@ function AppContent() {
                   </TouchableOpacity>
 
                   <TouchableOpacity
-                    style={styles.loginSubmitBtn}
-                    onPress={() => handleLogin()}
-                    disabled={loading}
+                    style={[
+                      styles.loginSubmitBtn,
+                      isLoginSubmitDisabled && { opacity: 0.55 },
+                    ]}
+                    onPress={() => {
+                      if (isLoginSubmitDisabled) return;
+                      void handleLogin();
+                    }}
+                    disabled={isLoginSubmitDisabled}
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: isLoginSubmitDisabled }}
                   >
                     {loading ? (
                       <ActivityIndicator color="#FFFFFF" />
@@ -8503,7 +8621,11 @@ function AppContent() {
                 <View style={[styles.demoSwitchRow, { justifyContent: 'center', marginTop: 16 }]}>
                   <TouchableOpacity
                     style={[styles.demoChip, { paddingHorizontal: 16, paddingVertical: 8 }]}
-                    onPress={() => setLoginMode('BMB_WEB')}
+                    onPress={() => {
+                      setLoginFieldErrors({});
+                      setLoginFieldTouched({ identifier: false, password: false });
+                      setLoginMode('BMB_WEB');
+                    }}
                   >
                     <Text style={styles.demoChipText}>{translate("Chuyển sang giao diện BMB Web")}</Text>
                   </TouchableOpacity>
@@ -11806,6 +11928,19 @@ function AppContent() {
                           <Text style={{ fontSize: 18, color: '#64748B', fontWeight: '700', padding: 4 }}>✕</Text>
                         </TouchableOpacity>
                       </View>
+                      {bmbSelectedTicket.title ? (
+                        <Text
+                          style={{
+                            fontSize: 16,
+                            fontWeight: '700',
+                            color: '#1D4ED8',
+                            marginTop: 2,
+                            marginBottom: 8,
+                          }}
+                        >
+                          {bmbSelectedTicket.title}
+                        </Text>
+                      ) : null}
 
                       <View style={[styles.cardTopRow, { marginBottom: 14 }]}>
                         <View style={[styles.statusPill, { backgroundColor: getStatusBadgeTheme(bmbSelectedTicket.status).bg }]}>
@@ -12054,18 +12189,40 @@ function AppContent() {
                         })()
                       ) : null}
 
-                      <View style={[styles.cardTopRow, { marginTop: 6 }]}>
-                        <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#0F172A', flex: 1 }}>
-                          {formatFriendlyLocationName(bmbSelectedTicket.locationNote, locale)}
-                        </Text>
-                        <View style={styles.qrVerifiedPill}>
-                          <Text style={styles.qrVerifiedPillText}>{translate("Đã xác thực QR")}</Text>
+                      <View
+                        style={{
+                          backgroundColor: '#F8FAFC',
+                          borderWidth: 1,
+                          borderColor: '#E2E8F0',
+                          borderRadius: 10,
+                          padding: 12,
+                          marginTop: 6,
+                          marginBottom: 4,
+                        }}
+                      >
+                        <View style={[styles.cardTopRow, { alignItems: 'flex-start', marginBottom: 0 }]}>
+                          <View style={{ flex: 1, paddingRight: 8 }}>
+                            <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#64748B', marginBottom: 2 }}>
+                              {translate("Vị trí xảy ra")}
+                            </Text>
+                            <Text style={{ fontSize: 13, fontWeight: '700', color: '#0F172A' }}>
+                              {formatFriendlyLocationName(bmbSelectedTicket.locationNote, locale)}
+                            </Text>
+                          </View>
+                          <View style={styles.qrVerifiedPill}>
+                            <Text style={styles.qrVerifiedPillText}>{translate("Đã xác thực QR")}</Text>
+                          </View>
                         </View>
-                      </View>
 
-                      <Text style={styles.bmbInspectorDesc}>
-                        {bmbSelectedTicket.description}
-                      </Text>
+                        <View style={{ height: 1, backgroundColor: '#E2E8F0', marginVertical: 10 }} />
+
+                        <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#64748B', marginBottom: 4 }}>
+                          {translate("Mô tả ban đầu của người báo")}
+                        </Text>
+                        <Text style={[styles.bmbInspectorDesc, { marginTop: 0, marginBottom: 0 }]}>
+                          {bmbSelectedTicket.description}
+                        </Text>
+                      </View>
 
                       {/* KHU VỰC ẢNH HIỆN TRƯỜNG (CHỈ LẤY ẢNH SCENE_BEFORE BAN ĐẦU) */}
                       {(() => {
@@ -12555,13 +12712,12 @@ function AppContent() {
                                 >
                                   <Text style={[styles.bmbDropdownValue, !isSelTechEligible && { color: '#DC2626' }]}>
                                     {selTech
-                                      ? `${selTech.fullName} (${selTech.activeShiftName || selTech.shiftName || 'Ca sáng'})${
-                                          !isSelTechEligible
-                                            ? ' [Ngoài ca / Đã kết thúc]'
-                                            : isManuallySelected
-                                              ? ' [Phân công thủ công BMB]'
-                                              : ' [Đang trực]'
-                                        }`
+                                      ? `${selTech.fullName} (${selTech.activeShiftName || selTech.shiftName || 'Ca sáng'})${!isSelTechEligible
+                                        ? ' [Ngoài ca / Đã kết thúc]'
+                                        : isManuallySelected
+                                          ? ' [Phân công thủ công BMB]'
+                                          : ' [Đang trực]'
+                                      }`
                                       : isSelTechMissing
                                         ? translate('Vui lòng chọn lại kỹ thuật viên')
                                         : translate('Chưa có KTV')}
@@ -19124,3 +19280,4 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
   },
 });
+

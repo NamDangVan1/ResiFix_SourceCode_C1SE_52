@@ -905,19 +905,22 @@ function enrichAttendanceShiftTiming(log: AttendanceRecord) {
   const checkOutGpsValid = log.checkOut ? Boolean(log.checkOutGps && checkOutWithin && checkOutAcc <= 100) : true;
 
   const gpsValid = checkInGpsValid && checkOutGpsValid;
-  const gpsStatusLabel = !log.checkInGps
-    ? 'Thiếu dữ liệu GPS vào ca'
-    : !checkInWithin
-    ? `Vào ca ngoài bán kính (~${checkInDist}m)`
-    : checkInAcc > 100
-    ? `GPS vào ca sai số cao (±${checkInAcc}m)`
-    : log.checkOut && !log.checkOutGps
-    ? 'Thiếu dữ liệu GPS kết thúc ca'
-    : log.checkOut && !checkOutWithin
-    ? `Kết thúc ca ngoài bán kính (~${checkOutDist}m)`
-    : log.checkOut && checkOutAcc > 100
-    ? `GPS kết thúc ca sai số cao (±${checkOutAcc}m)`
-    : 'GPS hợp lệ';
+  const gpsIssueLabels: string[] = [];
+  if (!log.checkInGps) {
+    gpsIssueLabels.push('Thiếu dữ liệu GPS vào ca');
+  } else {
+    if (!checkInWithin) gpsIssueLabels.push(`Vào ca ngoài bán kính (~${checkInDist}m)`);
+    if (checkInAcc > 100) gpsIssueLabels.push(`GPS vào ca sai số cao (±${checkInAcc}m)`);
+  }
+  if (log.checkOut) {
+    if (!log.checkOutGps) {
+      gpsIssueLabels.push('Thiếu dữ liệu GPS kết thúc ca');
+    } else {
+      if (!checkOutWithin) gpsIssueLabels.push(`Kết thúc ca ngoài bán kính (~${checkOutDist}m)`);
+      if (checkOutAcc > 100) gpsIssueLabels.push(`GPS kết thúc ca sai số cao (±${checkOutAcc}m)`);
+    }
+  }
+  const gpsStatusLabel = gpsIssueLabels.length > 0 ? gpsIssueLabels.join('; ') : 'GPS hợp lệ';
 
   const shiftStatus = !log.checkOut ? 'ON_DUTY' : 'COMPLETED';
 
@@ -966,51 +969,135 @@ function enrichAttendanceShiftTiming(log: AttendanceRecord) {
   };
 }
 
+type TimeIntervalMs = [number, number];
+
+function subtractClaimedIntervals(
+  candidate: TimeIntervalMs,
+  claimed: TimeIntervalMs[]
+): TimeIntervalMs[] {
+  let segments: TimeIntervalMs[] = candidate[1] > candidate[0] ? [candidate] : [];
+  for (const [cStart, cEnd] of claimed) {
+    const next: TimeIntervalMs[] = [];
+    for (const [sStart, sEnd] of segments) {
+      if (cEnd <= sStart || cStart >= sEnd) {
+        next.push([sStart, sEnd]);
+      } else {
+        if (cStart > sStart) next.push([sStart, cStart]);
+        if (cEnd < sEnd) next.push([cEnd, sEnd]);
+      }
+    }
+    segments = next;
+    if (segments.length === 0) break;
+  }
+  return segments;
+}
+
 export function calculateShiftRegularAndOt(log: AttendanceRecord, approvedOts: any[] = []): { regularHours: number; otHours: number } {
   if (!log.checkIn || !log.checkOut || (log.verificationStatus !== 'VERIFIED' && log.verificationStatus !== 'APPROVED')) {
     return { regularHours: 0, otHours: 0 };
   }
 
-  const shiftStartStr = log.shiftStartTime || (log.shiftScheduled ? log.shiftScheduled.split('-')[0]?.trim() : '07:00') || '07:00';
-  const shiftEndStr = log.shiftEndTime || (log.shiftScheduled ? log.shiftScheduled.split('-')[1]?.trim() : '15:00') || '15:00';
+  const parsedBounds = parseValidShiftBounds(log.shiftScheduled);
+  const shiftStartStr = parsedBounds?.startLabel || log.shiftStartTime || '07:00';
+  const shiftEndStr = parsedBounds?.endLabel || log.shiftEndTime || '15:00';
   const { scheduledStart, scheduledEnd } = parseShiftTimestamps(log.date, shiftStartStr, shiftEndStr);
 
   const actualStart = new Date(log.checkIn);
   const actualEnd = new Date(log.checkOut);
+  const actualStartMs = actualStart.getTime();
+  const actualEndMs = actualEnd.getTime();
+  const scheduledStartMs = scheduledStart.getTime();
+  const scheduledEndMs = scheduledEnd.getTime();
 
-  // 1. Giờ công thường: Giao nhau giữa thời gian làm việc thực tế và ca trực phân công
-  let regularHours = 0;
-  if (log.billableHours !== undefined && log.billableHours !== null) {
-    regularHours = Number(log.billableHours);
-  } else {
-    const regStart = Math.max(actualStart.getTime(), scheduledStart.getTime());
-    const regEnd = Math.min(actualEnd.getTime(), scheduledEnd.getTime());
-    let regularMinutes = 0;
-    if (regEnd > regStart) {
-      regularMinutes = Math.round((regEnd - regStart) / 60000);
-    }
-    regularHours = Math.round((regularMinutes / 60) * 100) / 100;
+  if (
+    isNaN(actualStartMs) ||
+    isNaN(actualEndMs) ||
+    actualEndMs <= actualStartMs ||
+    isNaN(scheduledStartMs) ||
+    isNaN(scheduledEndMs)
+  ) {
+    return { regularHours: 0, otHours: 0 };
   }
 
-  // 2. Giờ tăng ca: Giao nhau giữa thời gian làm việc thực tế và khung giờ tăng ca đã duyệt
+  // 1. Giờ công thường: CHỈ tính phần thời gian làm việc thực tế nằm trong khung ca phân công (gồm ca đổi đã duyệt và ca qua đêm).
+  // Không lấy trực tiếp log.billableHours nếu vượt khung ca (VD: bản ghi cũ lưu tổng giờ hiện diện 10h cho ca 8h),
+  // nhưng vẫn tôn trọng khi BMB duyệt giảm billableHours nhỏ hơn phần giao nhau với ca.
+  const regStartMs = Math.max(actualStartMs, scheduledStartMs);
+  const regEndMs = Math.min(actualEndMs, scheduledEndMs);
+  const scheduledRegularMinutes = regEndMs > regStartMs ? Math.round((regEndMs - regStartMs) / 60000) : 0;
+  let regularHours = Math.round((scheduledRegularMinutes / 60) * 100) / 100;
+
+  if (
+    log.verificationStatus === 'APPROVED' &&
+    log.billableHours !== undefined &&
+    log.billableHours !== null
+  ) {
+    const manualBillable = Math.max(0, Math.round(Number(log.billableHours) * 100) / 100);
+    if (!isNaN(manualBillable)) {
+      regularHours = Math.min(regularHours, manualBillable);
+    }
+  }
+
+  // 2. Giờ tăng ca: CHỈ tính phần thời gian làm việc thực tế nằm NGOÀI khung ca phân công
+  // và giao nhau với yêu cầu OT đã APPROVED; mỗi khoảng thời gian chỉ được tính vào một loại lương tối đa một lần.
+  const outsideShiftSegments: TimeIntervalMs[] = [];
+  if (actualStartMs < scheduledStartMs) {
+    const segEnd = Math.min(actualEndMs, scheduledStartMs);
+    if (segEnd > actualStartMs) outsideShiftSegments.push([actualStartMs, segEnd]);
+  }
+  if (actualEndMs > scheduledEndMs) {
+    const segStart = Math.max(actualStartMs, scheduledEndMs);
+    if (actualEndMs > segStart) outsideShiftSegments.push([segStart, actualEndMs]);
+  }
+
   let shiftOtHours = 0;
+  const claimedOtIntervals: TimeIntervalMs[] = [];
+
   for (const ot of approvedOts) {
-    if (ot.date !== log.date) continue;
+    if (!ot || (ot.status !== undefined && ot.status !== 'APPROVED')) continue;
+    if (!ot.date) continue;
     const fromTimeStr = ot.fromTime || '17:30';
     const toTimeStr = ot.toTime || '19:30';
     const { scheduledStart: otStart, scheduledEnd: otEnd } = parseShiftTimestamps(ot.date, fromTimeStr, toTimeStr);
+    const otStartMs = otStart.getTime();
+    const otEndMs = otEnd.getTime();
+    if (isNaN(otStartMs) || isNaN(otEndMs) || otEndMs <= otStartMs) continue;
 
-    const actOtStart = Math.max(actualStart.getTime(), otStart.getTime());
-    const actOtEnd = Math.min(actualEnd.getTime(), otEnd.getTime());
-    if (actOtEnd > actOtStart) {
-      const otMins = Math.round((actOtEnd - actOtStart) / 60000);
-      const computedOtH = Math.round((otMins / 60) * 100) / 100;
-      const maxAllowed = Number(ot.approvedHours ?? ot.requestedHours ?? 0);
-      shiftOtHours += Math.min(computedOtH, maxAllowed);
+    const eligibleSegments: TimeIntervalMs[] = [];
+    for (const [outStart, outEnd] of outsideShiftSegments) {
+      const ovStart = Math.max(outStart, otStartMs);
+      const ovEnd = Math.min(outEnd, otEndMs);
+      if (ovEnd > ovStart) {
+        const unclaimed = subtractClaimedIntervals([ovStart, ovEnd], claimedOtIntervals);
+        eligibleSegments.push(...unclaimed);
+      }
     }
+
+    if (eligibleSegments.length === 0) continue;
+
+    const maxAllowedHours = Math.max(0, Number(ot.approvedHours ?? ot.requestedHours ?? 0));
+    if (!isFinite(maxAllowedHours) || maxAllowedHours <= 0) continue;
+
+    let remainingAllowedMs = Math.round(maxAllowedHours * 60) * 60000;
+    let otContributionMs = 0;
+    for (const [segStart, segEnd] of eligibleSegments) {
+      if (remainingAllowedMs <= 0) break;
+      const takeMs = Math.min(segEnd - segStart, remainingAllowedMs);
+      if (takeMs > 0) {
+        claimedOtIntervals.push([segStart, segStart + takeMs]);
+        otContributionMs += takeMs;
+        remainingAllowedMs -= takeMs;
+      }
+    }
+
+    const computedOtH = Math.round((Math.round(otContributionMs / 60000) / 60) * 100) / 100;
+    shiftOtHours += Math.min(computedOtH, maxAllowedHours);
   }
 
-  return { regularHours, otHours: Math.round(shiftOtHours * 100) / 100 };
+  return {
+    regularHours: Math.round(regularHours * 100) / 100,
+    otHours: Math.round(shiftOtHours * 100) / 100,
+  };
 }
 
 export async function computeTechnicianMonthlyPerformance(
@@ -1601,6 +1688,8 @@ router.post(
       let checkInGps: AttendanceGpsSnapshot | null = null;
       let isWithinRadius = false;
       const hasGps = typeof latitude === 'number' && typeof longitude === 'number' && !isNaN(latitude) && !isNaN(longitude);
+      const rawCheckInAccuracy =
+        typeof accuracy === 'number' && !isNaN(accuracy) && isFinite(accuracy) ? accuracy : null;
 
       if (hasGps) {
         const distMeters = calculateDistanceMeters(latitude, longitude, buildingLoc.latitude, buildingLoc.longitude);
@@ -1608,8 +1697,8 @@ router.post(
         checkInGps = {
           latitude,
           longitude,
-          accuracyMeters: typeof accuracy === 'number' ? Math.round(accuracy) : null,
-          accuracy: typeof accuracy === 'number' ? Math.round(accuracy) : null,
+          accuracyMeters: rawCheckInAccuracy,
+          accuracy: rawCheckInAccuracy,
           distanceToBuildingMeters: distMeters,
           distanceMeters: distMeters,
           isWithinRadius,
@@ -1642,11 +1731,19 @@ router.post(
       if (!hasGps) {
         verificationStatus = 'PENDING_REVIEW';
         anomalyReasons.push('Không xác định được vị trí GPS khi check-in');
-      } else if (!isWithinRadius) {
-        verificationStatus = 'PENDING_REVIEW';
-        anomalyReasons.push(`Vị trí GPS ngoài phạm vi tòa nhà (${checkInGps?.distanceToBuildingMeters}m > ${buildingLoc.allowedRadiusMeters}m)`);
-      } else if (typeof accuracy === 'number' && accuracy > 100) {
-        anomalyReasons.push(`Độ chính xác GPS kém (±${Math.round(accuracy)}m > 100m), cần đối soát thực tế`);
+      } else {
+        if (!isWithinRadius) {
+          verificationStatus = 'PENDING_REVIEW';
+          anomalyReasons.push(`Vị trí GPS ngoài phạm vi tòa nhà (${checkInGps?.distanceToBuildingMeters}m > ${buildingLoc.allowedRadiusMeters}m)`);
+        }
+        // So sánh trực tiếp giá trị thực accuracy > 100m trước khi làm tròn hiển thị
+        if (rawCheckInAccuracy !== null && rawCheckInAccuracy > 100) {
+          verificationStatus = 'PENDING_REVIEW';
+          const displayAcc = Number.isInteger(rawCheckInAccuracy)
+            ? String(rawCheckInAccuracy)
+            : String(Math.round(rawCheckInAccuracy * 10) / 10);
+          anomalyReasons.push(`Độ chính xác GPS vào ca (check-in) kém (±${displayAcc}m > 100m), cần BMB đối soát`);
+        }
       }
 
       const photoValidation = validateAttendancePhoto(photoUrl);
@@ -1807,6 +1904,8 @@ router.post(
       let checkOutGps: AttendanceGpsSnapshot | null = null;
       let isWithinRadius = false;
       const hasGps = typeof latitude === 'number' && typeof longitude === 'number' && !isNaN(latitude) && !isNaN(longitude);
+      const rawCheckOutAccuracy =
+        typeof accuracy === 'number' && !isNaN(accuracy) && isFinite(accuracy) ? accuracy : null;
 
       if (hasGps) {
         const distMeters = calculateDistanceMeters(latitude, longitude, buildingLoc.latitude, buildingLoc.longitude);
@@ -1814,8 +1913,8 @@ router.post(
         checkOutGps = {
           latitude,
           longitude,
-          accuracyMeters: typeof accuracy === 'number' ? Math.round(accuracy) : null,
-          accuracy: typeof accuracy === 'number' ? Math.round(accuracy) : null,
+          accuracyMeters: rawCheckOutAccuracy,
+          accuracy: rawCheckOutAccuracy,
           distanceToBuildingMeters: distMeters,
           distanceMeters: distMeters,
           isWithinRadius,
@@ -1835,9 +1934,10 @@ router.post(
       // Phân bổ thời gian làm việc chính xác: khoảng đến sớm (tối đa 15 phút trước giờ vào ca) chỉ mở quyền check-in, không cộng vào giờ công
       const actualCheckInDate = new Date(activeRecord.checkIn);
       let effectiveWorkStart = actualCheckInDate;
+      let scheduledRegularHours: number | null = null;
       const checkoutShiftBounds = parseValidShiftBounds(activeRecord.shiftScheduled);
       if (checkoutShiftBounds && activeRecord.date) {
-        const { scheduledStart } = parseShiftTimestamps(
+        const { scheduledStart, scheduledEnd } = parseShiftTimestamps(
           activeRecord.date,
           checkoutShiftBounds.startLabel,
           checkoutShiftBounds.endLabel
@@ -1845,44 +1945,60 @@ router.post(
         if (!isNaN(scheduledStart.getTime()) && actualCheckInDate.getTime() < scheduledStart.getTime()) {
           effectiveWorkStart = scheduledStart;
         }
+        if (!isNaN(scheduledStart.getTime()) && !isNaN(scheduledEnd.getTime())) {
+          const regStartMs = Math.max(actualCheckInDate.getTime(), scheduledStart.getTime());
+          const regEndMs = Math.min(now.getTime(), scheduledEnd.getTime());
+          const regMins = regEndMs > regStartMs ? Math.round((regEndMs - regStartMs) / 60000) : 0;
+          scheduledRegularHours = Math.round((regMins / 60) * 100) / 100;
+        }
       }
       const breakdown = calculateWorkHoursBreakdown(effectiveWorkStart, now);
       activeRecord.workMinutes = breakdown.totalMinutes;
       activeRecord.workHours = breakdown.totalHours;
-      activeRecord.regularHours = breakdown.regularHours;
+      activeRecord.regularHours = scheduledRegularHours !== null ? scheduledRegularHours : breakdown.regularHours;
       activeRecord.nightHours = breakdown.nightHours;
 
       const checkoutAnomalies: string[] = [];
       if (!hasGps) {
         checkoutAnomalies.push('Không có GPS khi check-out');
-      } else if (!isWithinRadius) {
-        checkoutAnomalies.push(`GPS check-out ngoài phạm vi (${checkOutGps?.distanceToBuildingMeters}m)`);
+      } else {
+        if (!isWithinRadius) {
+          checkoutAnomalies.push(`GPS check-out ngoài phạm vi (${checkOutGps?.distanceToBuildingMeters}m)`);
+        }
+        // So sánh trực tiếp giá trị thực accuracy > 100m trước khi làm tròn hiển thị
+        if (rawCheckOutAccuracy !== null && rawCheckOutAccuracy > 100) {
+          const displayAcc = Number.isInteger(rawCheckOutAccuracy)
+            ? String(rawCheckOutAccuracy)
+            : String(Math.round(rawCheckOutAccuracy * 10) / 10);
+          checkoutAnomalies.push(`Độ chính xác GPS ra ca (check-out) kém (±${displayAcc}m > 100m), cần BMB đối soát`);
+        }
       }
 
       if (!hasPhoto) {
         checkoutAnomalies.push('Thiếu ảnh chụp hiện trường check-out');
       }
 
+      const regularBillableHours = scheduledRegularHours !== null ? scheduledRegularHours : activeRecord.workHours;
       if (checkoutAnomalies.length > 0) {
         activeRecord.verificationStatus = 'PENDING_REVIEW';
         const existingNotes = activeRecord.anomalyNotes ? `${activeRecord.anomalyNotes}; ` : '';
         activeRecord.anomalyNotes = `${existingNotes}${checkoutAnomalies.join('; ')}`;
-        activeRecord.billableHours = activeRecord.workHours;
+        activeRecord.billableHours = regularBillableHours;
         activeRecord.disputedHours = activeRecord.workHours;
       } else {
         if (activeRecord.verificationStatus !== 'PENDING_REVIEW') {
           activeRecord.verificationStatus = 'VERIFIED';
-          activeRecord.billableHours = activeRecord.workHours;
+          activeRecord.billableHours = regularBillableHours;
           activeRecord.disputedHours = 0;
         } else {
-          activeRecord.billableHours = activeRecord.workHours;
+          activeRecord.billableHours = regularBillableHours;
           activeRecord.disputedHours = activeRecord.workHours;
         }
       }
 
       if (!activeRecord.auditLogs) activeRecord.auditLogs = [];
       activeRecord.auditLogs.push({
-        action: checkoutAnomalies.length > 0 ? 'SYSTEM_FLAG' : 'AUTO_VERIFY',
+        action: checkoutAnomalies.length > 0 || activeRecord.verificationStatus === 'PENDING_REVIEW' ? 'SYSTEM_FLAG' : 'AUTO_VERIFY',
         performedById: techId,
         performedByName: activeRecord.techName,
         performedAt: serverIsoTime,

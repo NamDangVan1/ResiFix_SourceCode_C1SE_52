@@ -15,7 +15,7 @@ const isTestMode =
 
 const PROD_ENDPOINT_KEY = 'ao4yq1h0';
 const TEST_ENDPOINT_KEY = 'ao4iuzkq';
-const ALLOWED_TEST_ENDPOINT_KEYS = [TEST_ENDPOINT_KEY, 'old-sound', 'ep-little-mouse-aow87sxy'];
+const ALLOWED_TEST_ENDPOINT_KEYS = [TEST_ENDPOINT_KEY, 'old-sound', 'ep-little-mouse-aow87sxy', 'ep-soft-violet-ao2u9d8u'];
 
 // Tìm thư mục gốc backend (chứa package.json, .env, .env.test)
 const backendRoot = path.resolve(__dirname, '../../');
