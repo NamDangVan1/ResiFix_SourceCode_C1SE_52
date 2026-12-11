@@ -145,123 +145,193 @@ export function useUiPreferences(): UiPreferencesValue {
 }
 
 // ============================================================================
-// UNSLOP DESIGN TOKENS (TRUE BLACK & QUIET ENTERPRISE NEUTRALS)
+// RESIFIX EDITORIAL DESIGN SYSTEM TOKENS (ALIGNED WITH DESIGN.MD)
 // ============================================================================
+export const RADIUS = {
+  xs: 2,
+  sm: 6,
+  md: 10,
+  lg: 12,
+  full: 9999,
+} as const;
+
+export const SPACING = {
+  xs: 4,
+  sm: 8,
+  md: 12,
+  base: 16,
+  lg: 24,
+  xl: 32,
+  xxl: 48,
+} as const;
+
 export const DESIGN_TOKENS = {
   dark: {
-    bg: '#000000',
-    sidebar: '#080808',
-    surface: '#111111',
-    secondarySurface: '#171717',
-    border: '#292929',
-    textPrimary: '#F5F5F5',
-    textSecondary: '#B8B8B8',
-    textMuted: '#929292',
-    accent: '#2563EB',
+    bg: '#0E1117',
+    sidebar: '#131720',
+    surface: '#161B24',
+    secondarySurface: '#1D2330',
+    surfaceStrong: '#252C3A',
+    border: '#2C3340',
+    borderStrong: '#475166',
+    textPrimary: '#F5F7FA',
+    textBody: '#D5DAE2',
+    textSecondary: '#A3ACBC',
+    textMuted: '#8892A4',
+    primary: '#1D64D4',
+    primaryActive: '#1550B0',
+    link: '#60A5FA',
+    focusBorder: '#60A5FA',
+    accent: '#1D64D4',
+    signatureCoral: '#FB923C',
+    signatureForest: '#4CC38A',
+    signatureCream: '#1E2430',
+    signatureMint: '#132920',
     success: '#4CC38A',
     warning: '#E5A84B',
-    danger: '#E5484D',
+    danger: '#F87171',
   },
   light: {
-    bg: '#FAFAFA',
-    sidebar: '#F3F4F6',
+    bg: '#FFFFFF',
+    sidebar: '#F8FAFC',
     surface: '#FFFFFF',
-    secondarySurface: '#F8F9FA',
-    border: '#E5E7EB',
-    textPrimary: '#111827',
-    textSecondary: '#525252',
-    textMuted: '#737373',
-    accent: '#2563EB',
-    success: '#16A34A',
-    warning: '#D97706',
-    danger: '#DC2626',
+    secondarySurface: '#F8FAFC',
+    surfaceStrong: '#E0E2E6',
+    border: '#DDDDDD',
+    borderStrong: '#9297A0',
+    textPrimary: '#181D26',
+    textBody: '#333840',
+    textSecondary: '#41454D',
+    textMuted: '#64748B',
+    primary: '#181D26',
+    primaryActive: '#0D1218',
+    link: '#1B61C9',
+    focusBorder: '#458FFF',
+    accent: '#181D26',
+    signatureCoral: '#AA2D00',
+    signatureForest: '#0A2E0E',
+    signatureCream: '#F5E9D4',
+    signatureMint: '#A8D8C4',
+    success: '#006400',
+    warning: '#B45309',
+    danger: '#B91C1C',
   },
 } as const;
 
 const darkBackgrounds: Record<string, string> = {
-  '#FFFFFF': '#111111',
-  '#F8FAFC': '#000000',
-  '#FAFAF8': '#000000',
-  '#FAFAFA': '#000000',
-  '#F7F7F5': '#000000',
-  '#F9FAFB': '#000000',
-  '#F1F5F9': '#171717',
-  '#F3F4F6': '#171717',
-  '#F8F9FA': '#171717',
-  '#E2E8F0': '#171717',
-  '#E7E5E4': '#171717',
-  '#E5E7EB': '#171717',
-  '#CBD5E1': '#171717',
-  '#EFF6FF': '#171717',
-  '#DBEAFE': '#171717',
-  '#E0E7FF': '#171717',
-  '#E9D5FF': '#171717',
-  '#EEF2FF': '#171717',
-  '#BFDBFE': '#171717',
-  '#ECFDF5': '#112319',
-  '#D1FAE5': '#112319',
-  '#DCFCE7': '#112319',
-  '#CCFBF1': '#112319',
-  '#FEF2F2': '#261214',
-  '#FEE2E2': '#261214',
-  '#FEF3C7': '#261E10',
-  '#FFFBEB': '#261E10',
-  '#FFEDD5': '#261E10',
-  '#FAF5FF': '#171717',
-  '#0F172A': '#000000',
-  '#1E293B': '#111111',
+  '#FFFFFF': '#161B24',
+  '#F8FAFC': '#0E1117',
+  '#FAFAF8': '#0E1117',
+  '#FAFAFA': '#0E1117',
+  '#F7F7F5': '#0E1117',
+  '#F9FAFB': '#0E1117',
+  '#F1F5F9': '#1D2330',
+  '#F3F4F6': '#1D2330',
+  '#F8F9FA': '#1D2330',
+  '#E0E2E6': '#252C3A',
+  '#E2E8F0': '#1D2330',
+  '#E7E5E4': '#1D2330',
+  '#E5E7EB': '#1D2330',
+  '#CBD5E1': '#252C3A',
+  '#DDDDDD': '#252C3A',
+  '#181D26': '#1D64D4',
+  '#0D1218': '#1550B0',
+  '#EFF6FF': '#172236',
+  '#DBEAFE': '#172236',
+  '#E0E7FF': '#1B2238',
+  '#E9D5FF': '#221E33',
+  '#EEF2FF': '#1B2238',
+  '#BFDBFE': '#1D2E4C',
+  '#FAF5EB': '#1E2430',
+  '#F5E9D4': '#242A36',
+  '#E6F4EC': '#132920',
+  '#A8D8C4': '#183529',
+  '#ECFDF5': '#132920',
+  '#D1FAE5': '#132920',
+  '#DCFCE7': '#132920',
+  '#CCFBF1': '#132920',
+  '#FEF2F2': '#2B1518',
+  '#FEE2E2': '#2B1518',
+  '#FEF3C7': '#2A2012',
+  '#FFFBEB': '#2A2012',
+  '#FFEDD5': '#2A2012',
+  '#FAF5FF': '#1E2430',
+  '#0F172A': '#0E1117',
+  '#1E293B': '#161B24',
 };
 
 const darkTextColors: Record<string, string> = {
-  '#0F172A': '#F5F5F5',
-  '#111827': '#F5F5F5',
-  '#1E293B': '#F5F5F5',
-  '#334155': '#B8B8B8',
-  '#475569': '#B8B8B8',
-  '#525252': '#B8B8B8',
-  '#64748B': '#B8B8B8',
-  '#94A3B8': '#929292',
-  '#8A8A8A': '#929292',
-  '#737373': '#929292',
-  '#6B7280': '#929292',
+  '#181D26': '#F5F7FA',
+  '#0D1218': '#F5F7FA',
+  '#333840': '#D5DAE2',
+  '#41454D': '#A3ACBC',
+  '#0F172A': '#F5F7FA',
+  '#111827': '#F5F7FA',
+  '#1E293B': '#F5F7FA',
+  '#334155': '#D5DAE2',
+  '#475569': '#A3ACBC',
+  '#525252': '#A3ACBC',
+  '#64748B': '#9CA6B8',
+  '#94A3B8': '#8892A4',
+  '#9297A0': '#8892A4',
+  '#8A8A8A': '#8892A4',
+  '#737373': '#8892A4',
+  '#6B7280': '#8892A4',
+  '#0A2E0E': '#4CC38A',
+  '#006400': '#4CC38A',
   '#047857': '#4CC38A',
   '#059669': '#4CC38A',
   '#15803D': '#4CC38A',
   '#16A34A': '#4CC38A',
   '#10B981': '#4CC38A',
+  '#1B61C9': '#60A5FA',
+  '#1A3866': '#93C5FD',
+  '#254FAD': '#60A5FA',
   '#1D4ED8': '#60A5FA',
   '#1D61E7': '#60A5FA',
   '#2563EB': '#60A5FA',
   '#3B82F6': '#60A5FA',
-  '#4338CA': '#B8B8B8',
-  '#4F46E5': '#B8B8B8',
-  '#7E22CE': '#B8B8B8',
+  '#0284C7': '#60A5FA',
+  '#4338CA': '#A5B4FC',
+  '#4F46E5': '#A5B4FC',
+  '#7C3AED': '#C4B5FD',
+  '#7E22CE': '#C4B5FD',
+  '#AA2D00': '#FB923C',
   '#B45309': '#E5A84B',
-  '#C2410C': '#E5A84B',
+  '#C2410C': '#FB923C',
   '#D97706': '#E5A84B',
   '#F59E0B': '#E5A84B',
-  '#DC2626': '#E5484D',
-  '#EA580C': '#E5A84B',
-  '#EF4444': '#E5484D',
+  '#B91C1C': '#F87171',
+  '#DC2626': '#F87171',
+  '#EA580C': '#FB923C',
+  '#EF4444': '#F87171',
 };
 
 const darkBorders: Record<string, string> = {
   ...darkBackgrounds,
-  '#E2E8F0': '#292929',
-  '#E7E5E4': '#292929',
-  '#E5E7EB': '#292929',
-  '#CBD5E1': '#292929',
-  '#D1D5DB': '#292929',
-  '#94A3B8': '#292929',
-  '#DBEAFE': '#292929',
-  '#E0E7FF': '#292929',
-  '#E9D5FF': '#292929',
-  '#BFDBFE': '#292929',
-  '#D1FAE5': '#1B3B2B',
-  '#FDE68A': '#423218',
-  '#FECACA': '#441F23',
-  '#BBF7D0': '#1B3B2B',
-  '#A7F3D0': '#1B3B2B',
+  '#DDDDDD': '#2C3340',
+  '#9297A0': '#475166',
+  '#E0E2E6': '#2C3340',
+  '#E2D5BE': '#343D4F',
+  '#E2E8F0': '#2C3340',
+  '#E7E5E4': '#2C3340',
+  '#E5E7EB': '#2C3340',
+  '#CBD5E1': '#333C4D',
+  '#D1D5DB': '#333C4D',
+  '#94A3B8': '#475166',
+  '#181D26': '#458FFF',
+  '#458FFF': '#60A5FA',
+  '#DBEAFE': '#2C3B54',
+  '#E0E7FF': '#2C3B54',
+  '#E9D5FF': '#362D4D',
+  '#BFDBFE': '#2C3B54',
+  '#A8D8C4': '#245240',
+  '#D1FAE5': '#1E4232',
+  '#FDE68A': '#4D3A1A',
+  '#FECACA': '#52252A',
+  '#FCA5A5': '#5C292F',
+  '#BBF7D0': '#1E4232',
+  '#A7F3D0': '#1E4232',
 };
 
 function darkColor(value: unknown, property: string): unknown {
@@ -501,7 +571,15 @@ export function UiTextInput(props: ComponentProps<typeof NativeTextInput>) {
 
   const focusStyle = isFocused
     ? {
-        borderColor: themeMode === 'dark' ? '#60A5FA' : '#2563EB',
+        borderColor: themeMode === 'dark' ? '#60A5FA' : '#458FFF',
+        ...(Platform.OS === 'web'
+          ? ({
+              boxShadow:
+                themeMode === 'dark'
+                  ? '0 0 0 2px rgba(96, 165, 250, 0.25)'
+                  : '0 0 0 2px rgba(69, 143, 255, 0.22)',
+            } as any)
+          : null),
       }
     : null;
 
@@ -539,11 +617,14 @@ export function UiTouchableOpacity(props: ComponentProps<typeof NativeTouchableO
   const { themeMode } = useUiPreferences();
   const scale = useRef(new Animated.Value(1)).current;
 
+  const [isPressed, setIsPressed] = useState(false);
+
   const handlePressIn = useCallback(
     (e: any) => {
+      setIsPressed(true);
       Animated.timing(scale, {
-        toValue: 0.985,
-        duration: 160,
+        toValue: 0.988,
+        duration: 140,
         easing: CINEMATIC_EASING,
         useNativeDriver: Platform.OS !== 'web',
       }).start();
@@ -554,9 +635,10 @@ export function UiTouchableOpacity(props: ComponentProps<typeof NativeTouchableO
 
   const handlePressOut = useCallback(
     (e: any) => {
+      setIsPressed(false);
       Animated.timing(scale, {
         toValue: 1,
-        duration: 160,
+        duration: 140,
         easing: CINEMATIC_EASING,
         useNativeDriver: Platform.OS !== 'web',
       }).start();
@@ -568,21 +650,33 @@ export function UiTouchableOpacity(props: ComponentProps<typeof NativeTouchableO
   const webCursor =
     Platform.OS === 'web'
       ? ({
-          cursor: 'pointer',
+          cursor: props.disabled ? 'not-allowed' : 'pointer',
           transition:
-            'transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease',
+            'transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.14s ease, background-color 0.14s ease',
         } as any)
+      : null;
+
+  const resolvedStyle = themedStyle(props.style, themeMode);
+  const flatResolved = StyleSheet.flatten(resolvedStyle as never) as Record<string, any> | undefined;
+  const pressedBgOverride =
+    isPressed && !props.disabled && typeof flatResolved?.backgroundColor === 'string'
+      ? flatResolved.backgroundColor.toUpperCase() === '#181D26'
+        ? { backgroundColor: '#0D1218' }
+        : flatResolved.backgroundColor.toUpperCase() === '#1D64D4'
+          ? { backgroundColor: '#1550B0' }
+          : null
       : null;
 
   return (
     <AnimatedTouchableOpacity
-      activeOpacity={props.activeOpacity ?? 0.8}
+      activeOpacity={props.activeOpacity ?? 0.85}
       {...props}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
       style={[
         webCursor,
-        themedStyle(props.style, themeMode),
+        resolvedStyle,
+        pressedBgOverride,
         { transform: [{ scale }] },
       ]}
     />
@@ -641,11 +735,11 @@ export function PreferenceControls({
   const isDark = themeMode === 'dark';
 
   const optionStyle = (selected: boolean) => ({
-    backgroundColor: selected ? (isDark ? '#171717' : '#F3F4F6') : isDark ? '#111111' : '#FFFFFF',
-    borderColor: selected ? (isDark ? '#F5F5F5' : '#111827') : isDark ? '#292929' : '#E5E7EB',
+    backgroundColor: selected ? (isDark ? '#1D2330' : '#F8FAFC') : isDark ? '#161B24' : '#FFFFFF',
+    borderColor: selected ? (isDark ? '#60A5FA' : '#181D26') : isDark ? '#2C3340' : '#DDDDDD',
   });
   const optionTextStyle = (selected: boolean) => ({
-    color: selected ? (isDark ? '#F5F5F5' : '#111827') : isDark ? '#929292' : '#6B7487',
+    color: selected ? (isDark ? '#F5F7FA' : '#181D26') : isDark ? '#A3ACBC' : '#41454D',
     fontWeight: (selected ? '600' : '400') as '600' | '400',
   });
 
@@ -656,13 +750,13 @@ export function PreferenceControls({
         compact && preferenceStyles.compactCard,
         borderless && preferenceStyles.borderlessCard,
         {
-          backgroundColor: borderless ? 'transparent' : (isDark ? '#111111' : '#FFFFFF'),
-          borderColor: borderless ? 'transparent' : (isDark ? '#292929' : '#E5E7EB'),
+          backgroundColor: borderless ? 'transparent' : (isDark ? '#161B24' : '#FFFFFF'),
+          borderColor: borderless ? 'transparent' : (isDark ? '#2C3340' : '#DDDDDD'),
         },
       ]}
     >
       <NativeView style={preferenceStyles.row}>
-        <NativeText style={[preferenceStyles.label, { color: isDark ? '#B8B8B8' : '#525252' }]}>
+        <NativeText style={[preferenceStyles.label, { color: isDark ? '#A3ACBC' : '#41454D' }]}>
           {t('Giao diện')}
         </NativeText>
         <NativeView style={preferenceStyles.options}>
@@ -686,7 +780,7 @@ export function PreferenceControls({
       </NativeView>
 
       <NativeView style={preferenceStyles.row}>
-        <NativeText style={[preferenceStyles.label, { color: isDark ? '#B8B8B8' : '#525252' }]}>
+        <NativeText style={[preferenceStyles.label, { color: isDark ? '#A3ACBC' : '#41454D' }]}>
           {t('Ngôn ngữ')}
         </NativeText>
         <NativeView style={preferenceStyles.options}>
@@ -715,7 +809,7 @@ export function PreferenceControls({
 const preferenceStyles = StyleSheet.create({
   card: {
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 10,
     padding: 12,
     marginTop: 14,
     gap: 12,
@@ -736,26 +830,26 @@ const preferenceStyles = StyleSheet.create({
   label: {
     fontFamily: APP_FONT_FAMILY,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   options: {
     flexDirection: 'row',
     gap: 6,
   },
   option: {
-    minHeight: 34,
+    minHeight: 36,
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: 6,
     paddingHorizontal: 8,
     paddingVertical: 6,
   },
   optionText: {
     fontFamily: APP_FONT_FAMILY,
-    fontSize: 11.5,
-    fontWeight: '600',
+    fontSize: 12,
+    fontWeight: '500',
     textAlign: 'center',
   },
 });

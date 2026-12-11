@@ -249,14 +249,23 @@ function RealTimeClock({ style }: { style?: any }) {
 // Các biểu tượng được vẽ bằng View/Text thay vì emoji có màu khác nhau trên máy.
 // ============================================================================
 const UI = {
-  primary: '#2563EB',
-  primaryLight: '#EFF6FF',
-  aiPurple: '#7C3AED',
-  background: '#F8FAFC',
-  text: '#0F172A',
-  muted: '#64748B',
-  border: '#E2E8F0',
-  success: '#10B981',
+  primary: '#181D26',
+  primaryActive: '#0D1218',
+  primaryLight: '#F8FAFC',
+  link: '#1B61C9',
+  focusBorder: '#458FFF',
+  aiPurple: '#181D26',
+  background: '#FFFFFF',
+  surfaceSoft: '#F8FAFC',
+  text: '#181D26',
+  body: '#333840',
+  muted: '#41454D',
+  border: '#DDDDDD',
+  success: '#006400',
+  coral: '#AA2D00',
+  forest: '#0A2E0E',
+  cream: '#F5E9D4',
+  mint: '#A8D8C4',
 } as const;
 
 
@@ -267,15 +276,12 @@ function ResiFixLogoMark({ size = 68 }: { size?: number }) {
       style={{
         width: size,
         height: size,
-        borderRadius: size * 0.22,
-        backgroundColor: UI.primary,
+        borderRadius: Math.min(12, Math.round(size * 0.22)),
+        backgroundColor: '#181D26',
+        borderWidth: 1,
+        borderColor: 'rgba(255,255,255,0.16)',
         alignItems: 'center',
         justifyContent: 'center',
-        shadowColor: '#1E40AF',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.2,
-        shadowRadius: 8,
-        elevation: 4,
       }}
     >
       <View
@@ -305,10 +311,10 @@ function ResiFixLogoMark({ size = 68 }: { size?: number }) {
           width: size * 0.09,
           height: size * 0.34,
           borderWidth: stroke,
-          borderColor: '#FFFFFF',
+          borderColor: '#A8D8C4',
           borderRadius: size * 0.04,
           transform: [{ rotate: '35deg' }],
-          backgroundColor: UI.primary,
+          backgroundColor: '#181D26',
         }}
       />
     </View>
@@ -399,22 +405,22 @@ function AppContent() {
   const isDark = themeMode === 'dark';
 
   const bmbTheme = useMemo(() => ({
-    bg: isDark ? '#0F172A' : '#F8FAFC',
-    cardBg: isDark ? '#1E293B' : '#FFFFFF',
-    cardBorder: isDark ? '#334155' : '#E2E8F0',
-    textPrimary: isDark ? '#F8FAFC' : '#0F172A',
-    textSecondary: isDark ? '#94A3B8' : '#64748B',
-    sidebarBg: isDark ? '#0B0F19' : '#FFFFFF',
-    headerBg: isDark ? '#1E293B' : '#FFFFFF',
-    headerBorder: isDark ? '#334155' : '#E2E8F0',
-    inputBg: isDark ? '#0F172A' : '#FFFFFF',
-    inputBorder: isDark ? '#334155' : '#CBD5E1',
-    chipBg: isDark ? '#334155' : '#F1F5F9',
-    chipActiveBg: '#2563EB',
-    subTabActiveBg: isDark ? '#2563EB' : '#FFFFFF',
-    infoCardBg: isDark ? '#1E293B' : '#F8FAFC',
-    bluePanelBg: isDark ? '#1E293B' : '#EFF6FF',
-    bluePanelBorder: isDark ? '#2563EB' : '#BFDBFE',
+    bg: isDark ? '#0E1117' : '#FFFFFF',
+    cardBg: isDark ? '#161B24' : '#FFFFFF',
+    cardBorder: isDark ? '#2C3340' : '#DDDDDD',
+    textPrimary: isDark ? '#F5F7FA' : '#181D26',
+    textSecondary: isDark ? '#A3ACBC' : '#41454D',
+    sidebarBg: isDark ? '#131720' : '#F8FAFC',
+    headerBg: isDark ? '#161B24' : '#FFFFFF',
+    headerBorder: isDark ? '#2C3340' : '#DDDDDD',
+    inputBg: isDark ? '#161B24' : '#FFFFFF',
+    inputBorder: isDark ? '#333C4D' : '#DDDDDD',
+    chipBg: isDark ? '#1D2330' : '#F8FAFC',
+    chipActiveBg: isDark ? '#1D64D4' : '#181D26',
+    subTabActiveBg: isDark ? '#1D64D4' : '#FFFFFF',
+    infoCardBg: isDark ? '#1D2330' : '#F8FAFC',
+    bluePanelBg: isDark ? '#1E2430' : '#FAF5EB',
+    bluePanelBorder: isDark ? '#343D4F' : '#E2D5BE',
   }), [isDark]);
   // 1. State Xác thực & Chuyển đổi giao diện Login Web / Mobile (FR01)
   const [token, setToken] = useState<string | null>(null);
@@ -8118,60 +8124,62 @@ function AppContent() {
       );
     }
 
-    // A. Giao diện Đăng nhập Ban Quản Lý BMB Web (Split-Card 2 cột chuẩn Figma 00 BMB)
+    // A. Giao diện Đăng nhập Ban Quản Lý BMB Web (Split-Card 2 cột chuẩn DESIGN.md)
     if (loginMode === 'BMB_WEB') {
       return (
         <ScreenTransition transitionKey="BMB_WEB" style={{ flex: 1 }}>
           <SafeAreaView style={styles.bmbLoginOuterBg}>
             <View style={styles.bmbLoginSplitCard}>
-              {/* Cột trái màu xanh dương đậm */}
-              <View style={styles.bmbLoginLeftBlue}>
+              {/* Cột trái signature dark-ink (#181D26) */}
+              <View style={[styles.bmbLoginLeftBlue, isDark && { backgroundColor: '#131720' }]}>
                 <View>
                   <View style={styles.rowCenter}>
-                    <View style={{ marginRight: 10 }}><ResiFixLogoMark size={30} /></View>
+                    <View style={{ marginRight: 12 }}><ResiFixLogoMark size={34} /></View>
                     <View>
                       <Text style={styles.bmbLoginBrandText}>ResiFix BMB</Text>
-                      <Text style={{ fontSize: 11, color: '#93C5FD', fontWeight: '600', letterSpacing: 0.5 }}>ENTERPRISE CLOUD</Text>
+                      <Text style={{ fontSize: 11, color: '#A8D8C4', fontWeight: '500', letterSpacing: 0.8 }}>
+                        ENTERPRISE CLOUD
+                      </Text>
                     </View>
                   </View>
                   <Text style={styles.bmbLoginHeroTitle}>
                     {translate("Hệ thống Quản lý & Điều phối Sự cố Tòa nhà Thông minh")}
                   </Text>
-                  <Text style={{ fontSize: 13, color: '#BFDBFE', marginTop: 8, lineHeight: 20 }}>
+                  <Text style={{ fontSize: 14, color: '#D5DAE2', marginTop: 12, lineHeight: 22 }}>
                     {translate("Giải pháp tự động hóa vận hành, kiểm soát thời hạn xử lý và quản lý chi phí toàn diện.")}
                   </Text>
 
                   {/* 3 bullet feature badges */}
-                  <View style={{ marginTop: 24, gap: 12 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                      <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' }}>
-                        <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>✓</Text>
+                  <View style={{ marginTop: 28, gap: 14 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                      <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(168,216,196,0.18)', borderWidth: 1, borderColor: 'rgba(168,216,196,0.45)', alignItems: 'center', justifyContent: 'center' }}>
+                        <Text style={{ color: '#A8D8C4', fontSize: 12, fontWeight: '600' }}>✓</Text>
                       </View>
-                      <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '500' }}>
+                      <Text style={{ color: '#F5F7FA', fontSize: 13.5, fontWeight: '400', flex: 1, lineHeight: 20 }}>
                         {translate("Tối ưu phân công sự cố tự động bằng Gemini AI")}
                       </Text>
                     </View>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                      <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' }}>
-                        <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>✓</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                      <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(168,216,196,0.18)', borderWidth: 1, borderColor: 'rgba(168,216,196,0.45)', alignItems: 'center', justifyContent: 'center' }}>
+                        <Text style={{ color: '#A8D8C4', fontSize: 12, fontWeight: '600' }}>✓</Text>
                       </View>
-                      <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '500' }}>
+                      <Text style={{ color: '#F5F7FA', fontSize: 13.5, fontWeight: '400', flex: 1, lineHeight: 20 }}>
                         {translate("Giám sát chấm công GPS & ảnh chống gian lận")}
                       </Text>
                     </View>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                      <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' }}>
-                        <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>✓</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                      <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(168,216,196,0.18)', borderWidth: 1, borderColor: 'rgba(168,216,196,0.45)', alignItems: 'center', justifyContent: 'center' }}>
+                        <Text style={{ color: '#A8D8C4', fontSize: 12, fontWeight: '600' }}>✓</Text>
                       </View>
-                      <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '500' }}>
+                      <Text style={{ color: '#F5F7FA', fontSize: 13.5, fontWeight: '400', flex: 1, lineHeight: 20 }}>
                         {translate("Minh bạch bảng lương, tăng ca và chi phí vận hành")}
                       </Text>
                     </View>
                   </View>
                 </View>
 
-                <View style={{ marginTop: 32, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.15)', paddingTop: 14 }}>
-                  <Text style={{ color: '#93C5FD', fontSize: 11 }}>
+                <View style={{ marginTop: 32, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.12)', paddingTop: 16 }}>
+                  <Text style={{ color: '#A3ACBC', fontSize: 11.5 }}>
                     ResiFix Enterprise Platform • v2.4.0 • 2026
                   </Text>
                 </View>
@@ -8314,7 +8322,7 @@ function AppContent() {
                         setShowActivationModal(true);
                       }}
                     >
-                      <Text style={[styles.forgotText, { color: '#0284C7' }]}>
+                      <Text style={styles.forgotText}>
                         {translate("Kích hoạt tài khoản")}
                       </Text>
                     </TouchableOpacity>
@@ -8324,7 +8332,11 @@ function AppContent() {
                 <TouchableOpacity
                   style={[
                     styles.bmbWebLoginBtn,
-                    isLoginSubmitDisabled && { opacity: 0.55 },
+                    isLoginSubmitDisabled && {
+                      backgroundColor: '#E0E2E6',
+                      borderWidth: 1,
+                      borderColor: '#DDDDDD',
+                    },
                   ]}
                   onPress={() => {
                     if (isLoginSubmitDisabled) return;
@@ -8337,40 +8349,47 @@ function AppContent() {
                   {loading ? (
                     <ActivityIndicator color="#FFFFFF" />
                   ) : (
-                    <Text style={styles.bmbWebLoginBtnText}>{translate("Đăng nhập Hệ thống BMB")}</Text>
+                    <Text
+                      style={[
+                        styles.bmbWebLoginBtnText,
+                        isLoginSubmitDisabled && { color: isDark ? '#8892A4' : '#41454D' },
+                      ]}
+                    >
+                      {translate("Đăng nhập Hệ thống BMB")}
+                    </Text>
                   )}
                 </TouchableOpacity>
 
                 {/* Lựa chọn Quét QR báo sự cố cho Khách vãng lai (Không cần tài khoản) */}
-                <View style={{ marginTop: 14, alignItems: 'center' }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', marginVertical: 6, width: '100%' }}>
-                    <View style={{ flex: 1, height: 1, backgroundColor: '#E2E8F0' }} />
-                    <Text style={{ marginHorizontal: 8, color: '#94A3B8', fontSize: 11, fontWeight: '600' }}>
+                <View style={{ marginTop: 16, alignItems: 'center' }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', marginVertical: 8, width: '100%' }}>
+                    <View style={{ flex: 1, height: 1, backgroundColor: '#DDDDDD' }} />
+                    <Text style={{ marginHorizontal: 10, color: '#41454D', fontSize: 11, fontWeight: '500' }}>
                       {translate('HOẶC')}
                     </Text>
-                    <View style={{ flex: 1, height: 1, backgroundColor: '#E2E8F0' }} />
+                    <View style={{ flex: 1, height: 1, backgroundColor: '#DDDDDD' }} />
                   </View>
                   <TouchableOpacity
                     style={{
                       flexDirection: 'row',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      backgroundColor: '#ECFDF5',
-                      borderWidth: 1.5,
-                      borderColor: '#10B981',
+                      backgroundColor: '#FFFFFF',
+                      borderWidth: 1,
+                      borderColor: '#DDDDDD',
+                      minHeight: 44,
                       paddingVertical: 10,
-                      paddingHorizontal: 14,
-                      borderRadius: 10,
+                      paddingHorizontal: 16,
+                      borderRadius: 12,
                       width: '100%',
                     }}
                     onPress={() => setGuestQrModalVisible(true)}
                   >
-
-                    <Text style={{ color: '#047857', fontWeight: '700', fontSize: 13.5 }}>
+                    <Text style={{ color: '#181D26', fontWeight: '500', fontSize: 13.5, textAlign: 'center' }}>
                       {translate('Quét mã QR khu vực báo sự cố (Khách vãng lai)')}
                     </Text>
                   </TouchableOpacity>
-                  <Text style={{ fontSize: 11, color: '#64748B', marginTop: 4, textAlign: 'center' }}>
+                  <Text style={{ fontSize: 11.5, color: '#41454D', marginTop: 6, textAlign: 'center' }}>
                     {translate('Không cần đăng nhập • Tự động nhận diện khu vực tòa nhà')}
                   </Text>
                 </View>
@@ -8401,7 +8420,11 @@ function AppContent() {
       <ScreenTransition transitionKey="MOBILE" style={{ flex: 1 }}>
         <SafeAreaView style={styles.screenBg}>
           <ThemedStatusBar barStyle="dark-content" />
-          <ScrollView contentContainerStyle={styles.loginScroll}>
+          <ScrollView
+            contentContainerStyle={styles.loginScroll}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
             <View style={styles.mobileFrame}>
               <StaggeredCardEntrance index={0}>
                 <View style={styles.brandCenter}>
@@ -8551,7 +8574,7 @@ function AppContent() {
                     }}
                     style={{ marginTop: 2, marginBottom: 16, alignItems: 'center' }}
                   >
-                    <Text style={[styles.forgotText, { color: '#0284C7', fontWeight: '600' }]}>
+                    <Text style={[styles.forgotText, { fontWeight: '500' }]}>
                       {translate("Chưa kích hoạt tài khoản? Kích hoạt bằng mã OTP")}
                     </Text>
                   </TouchableOpacity>
@@ -8559,7 +8582,11 @@ function AppContent() {
                   <TouchableOpacity
                     style={[
                       styles.loginSubmitBtn,
-                      isLoginSubmitDisabled && { opacity: 0.55 },
+                      isLoginSubmitDisabled && {
+                        backgroundColor: '#E0E2E6',
+                        borderWidth: 1,
+                        borderColor: '#DDDDDD',
+                      },
                     ]}
                     onPress={() => {
                       if (isLoginSubmitDisabled) return;
@@ -8572,45 +8599,47 @@ function AppContent() {
                     {loading ? (
                       <ActivityIndicator color="#FFFFFF" />
                     ) : (
-                      <Text style={styles.loginSubmitText}>{translate("Đăng nhập")}</Text>
+                      <Text
+                        style={[
+                          styles.loginSubmitText,
+                          isLoginSubmitDisabled && { color: isDark ? '#8892A4' : '#41454D' },
+                        ]}
+                      >
+                        {translate("Đăng nhập")}
+                      </Text>
                     )}
                   </TouchableOpacity>
 
                   {/* Lựa chọn Quét QR báo sự cố cho Khách vãng lai (Không cần tài khoản) */}
                   <View style={{ marginTop: 16, alignItems: 'center' }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', marginVertical: 8, width: '100%' }}>
-                      <View style={{ flex: 1, height: 1, backgroundColor: '#E2E8F0' }} />
-                      <Text style={{ marginHorizontal: 10, color: '#94A3B8', fontSize: 12, fontWeight: '600' }}>
+                      <View style={{ flex: 1, height: 1, backgroundColor: '#DDDDDD' }} />
+                      <Text style={{ marginHorizontal: 10, color: '#41454D', fontSize: 11.5, fontWeight: '500' }}>
                         {translate('HOẶC')}
                       </Text>
-                      <View style={{ flex: 1, height: 1, backgroundColor: '#E2E8F0' }} />
+                      <View style={{ flex: 1, height: 1, backgroundColor: '#DDDDDD' }} />
                     </View>
                     <TouchableOpacity
                       style={{
                         flexDirection: 'row',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        backgroundColor: '#ECFDF5',
-                        borderWidth: 1.5,
-                        borderColor: '#10B981',
+                        backgroundColor: '#FFFFFF',
+                        borderWidth: 1,
+                        borderColor: '#DDDDDD',
+                        minHeight: 46,
                         paddingVertical: 12,
                         paddingHorizontal: 16,
-                        borderRadius: 10,
+                        borderRadius: 12,
                         width: '100%',
-                        shadowColor: '#10B981',
-                        shadowOffset: { width: 0, height: 2 },
-                        shadowOpacity: 0.1,
-                        shadowRadius: 4,
-                        elevation: 2,
                       }}
                       onPress={() => setGuestQrModalVisible(true)}
                     >
-
-                      <Text style={{ color: '#047857', fontWeight: '700', fontSize: 14 }}>
+                      <Text style={{ color: '#181D26', fontWeight: '500', fontSize: 14, textAlign: 'center' }}>
                         {translate('Quét mã QR khu vực báo sự cố (Khách vãng lai)')}
                       </Text>
                     </TouchableOpacity>
-                    <Text style={{ fontSize: 11.5, color: '#64748B', marginTop: 6, textAlign: 'center' }}>
+                    <Text style={{ fontSize: 11.5, color: '#41454D', marginTop: 6, textAlign: 'center' }}>
                       {translate('Không cần đăng nhập • Tự động nhận diện khu vực tòa nhà')}
                     </Text>
                   </View>
@@ -10993,255 +11022,255 @@ function AppContent() {
                     </View>
                   )}
 
-                  {/* Sub-tab 4: Lịch trực & Nghỉ phép */}
-                  {techPayrollSubTab === 'SCHEDULE' && (
-                    <>
-                      <View style={styles.whiteSectionCard}>
-                        <Text style={styles.cardBlockTitle}>{translate("Ca trực & Lịch làm việc")}</Text>
-                        <View style={styles.bmbStatRow}>
-                          <Text style={styles.bmbStatLabel}>{translate("Ca làm việc quy định:")}</Text>
-                          <Text style={[styles.bmbStatValue, { color: '#2563EB', fontWeight: '700' }]}>
-                            {formatShiftName(myScheduleData?.schedule?.shiftName || user.shiftName, locale)}
-                          </Text>
-                        </View>
-                        <View style={styles.bmbStatRow}>
-                          <Text style={styles.bmbStatLabel}>{translate("Trạng thái hiện tại:")}</Text>
-                          <View style={[styles.statusPill, { backgroundColor: myScheduleData?.schedule?.isCurrentlyInShift ? '#DCFCE7' : '#F1F5F9' }]}>
-                            <Text style={[styles.statusPillText, { color: myScheduleData?.schedule?.isCurrentlyInShift ? '#15803D' : '#64748B' }]}>
-                              {myScheduleData?.schedule?.isCurrentlyInShift ? translate('Đang trong ca trực') : translate('Ngoài ca')}
-                            </Text>
-                          </View>
-                        </View>
-                      </View>
-
-                      {/* Form Xin nghỉ phép */}
-                      <View style={[styles.whiteSectionCard, { marginTop: 12 }]}>
-                        <Text style={styles.cardBlockTitle}>{translate("Xin nghỉ phép")}</Text>
-                        <Text style={styles.fieldLabel}>{translate("Ngày nghỉ (YYYY-MM-DD) *")}</Text>
-                        <TextInput
-                          style={styles.textInputField}
-                          value={leaveDateInput}
-                          onChangeText={setLeaveDateInput}
-                          placeholder="2026-11-06"
-                          placeholderTextColor="#94A3B8"
-                        />
-
-                        <Text style={styles.fieldLabel}>{translate("Loại nghỉ phép")}</Text>
-                        <View style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
-                          {[
-                            { key: 'ANNUAL', label: 'Phép năm' },
-                            { key: 'SICK', label: 'Nghỉ ốm' },
-                            { key: 'UNPAID', label: 'Không lương' },
-                          ].map((lt) => (
-                            <TouchableOpacity
-                              key={lt.key}
-                              style={[
-                                styles.filterPill,
-                                leaveTypeInput === lt.key && styles.filterPillActive,
-                                { flex: 1, alignItems: 'center' },
-                              ]}
-                              onPress={() => setLeaveTypeInput(lt.key as any)}
-                            >
-                              <Text
-                                style={[
-                                  styles.filterPillText,
-                                  leaveTypeInput === lt.key && styles.filterPillTextActive,
-                                ]}
-                              >
-                                {translate(lt.label)}
-                              </Text>
-                            </TouchableOpacity>
-                          ))}
-                        </View>
-
-                        <Text style={styles.fieldLabel}>{translate("Lý do xin nghỉ *")}</Text>
-                        <TextInput
-                          style={[styles.textInputField, { height: 60, textAlignVertical: 'top' }]}
-                          value={leaveReasonInput}
-                          onChangeText={setLeaveReasonInput}
-                          multiline
-                          placeholder={translate("Ghi rõ lý do xin nghỉ phép...")}
-                          placeholderTextColor="#94A3B8"
-                        />
-
-                        <TouchableOpacity
-                          style={[styles.primaryActionBtn, { marginTop: 8 }]}
-                          onPress={handleTechSubmitLeave}
-                          disabled={loading}
-                        >
-                          <Text style={styles.primaryActionBtnText}>{translate("Gửi đơn xin nghỉ phép")}</Text>
-                        </TouchableOpacity>
-                      </View>
-
-                      {/* Form Đổi ca trực */}
-                      <View style={[styles.whiteSectionCard, { marginTop: 12 }]}>
-                        <Text style={styles.cardBlockTitle}>{translate("Đổi ca trực")}</Text>
-                        <Text style={styles.fieldLabel}>{translate("Ngày đổi ca (YYYY-MM-DD) *")}</Text>
-                        <TextInput
-                          style={styles.textInputField}
-                          value={swapDateInput}
-                          onChangeText={setSwapDateInput}
-                          placeholder="2026-11-06"
-                          placeholderTextColor="#94A3B8"
-                        />
-
-                        <Text style={styles.fieldLabel}>{translate("Ca trực đề xuất *")}</Text>
-                        <TextInput
-                          style={styles.textInputField}
-                          value={swapShiftInput}
-                          onChangeText={setSwapShiftInput}
-                          placeholder="08:00 - 17:00"
-                          placeholderTextColor="#94A3B8"
-                        />
-
-                        <Text style={styles.fieldLabel}>{translate("Chọn Kỹ thuật viên đổi ca *")}</Text>
-                        <TextInput
-                          style={styles.textInputField}
-                          value={swapTargetTechId}
-                          onChangeText={setSwapTargetTechId}
-                          placeholder={translate("Nhập ID hoặc tên KTV đối ứng")}
-                          placeholderTextColor="#94A3B8"
-                        />
-
-                        <Text style={styles.fieldLabel}>{translate("Lý do đổi ca *")}</Text>
-                        <TextInput
-                          style={[styles.textInputField, { height: 60, textAlignVertical: 'top' }]}
-                          value={swapReasonInput}
-                          onChangeText={setSwapReasonInput}
-                          multiline
-                          placeholder={translate("Lý do đổi ca với đồng nghiệp...")}
-                          placeholderTextColor="#94A3B8"
-                        />
-
-                        <TouchableOpacity
-                          style={[styles.primaryActionBtn, { marginTop: 8, backgroundColor: '#0284C7' }]}
-                          onPress={handleTechSubmitSwap}
-                          disabled={loading}
-                        >
-                          <Text style={styles.primaryActionBtnText}>{translate("Gửi đề xuất đổi ca")}</Text>
-                        </TouchableOpacity>
-                      </View>
-
-                      {/* Danh sách yêu cầu đã gửi */}
-                      <View style={[styles.whiteSectionCard, { marginTop: 12 }]}>
-                        <Text style={styles.cardBlockTitle}>{translate("Yêu cầu đã gửi")}</Text>
-                        {myScheduleRequests.length === 0 ? (
-                          <Text style={styles.techInfoLine}>{translate("Chưa có yêu cầu nào.")}</Text>
-                        ) : (
-                          myScheduleRequests.map((req) => (
-                            <View key={req.id} style={[styles.notiBlueItem, { paddingVertical: 10 }]}>
-                              <View style={{ flex: 1 }}>
-                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                                  <Text style={{ fontWeight: '700', color: '#0F172A', fontSize: 13.5 }}>
-                                    {req.type === 'LEAVE' ? `${translate('Xin nghỉ phép')}` : `${translate('Đổi ca')}`} • {req.date}
-                                  </Text>
+                            {/* Sub-tab 4: Lịch trực & Nghỉ phép */}
+                            {techPayrollSubTab === 'SCHEDULE' && (
+                              <>
+                                <View style={styles.whiteSectionCard}>
+                                  <Text style={styles.cardBlockTitle}>{translate("Ca trực & Lịch làm việc")}</Text>
+                                  <View style={styles.bmbStatRow}>
+                                    <Text style={styles.bmbStatLabel}>{translate("Ca làm việc quy định:")}</Text>
+                                    <Text style={[styles.bmbStatValue, { color: '#2563EB', fontWeight: '700' }]}>
+                                      {formatShiftName(myScheduleData?.schedule?.shiftName || user.shiftName, locale)}
+                                    </Text>
+                                  </View>
+                                  <View style={styles.bmbStatRow}>
+                                    <Text style={styles.bmbStatLabel}>{translate("Trạng thái hiện tại:")}</Text>
+                                    <View style={[styles.statusPill, { backgroundColor: myScheduleData?.schedule?.isCurrentlyInShift ? '#DCFCE7' : '#F1F5F9' }]}>
+                                      <Text style={[styles.statusPillText, { color: myScheduleData?.schedule?.isCurrentlyInShift ? '#15803D' : '#64748B' }]}>
+                                        {myScheduleData?.schedule?.isCurrentlyInShift ? translate('Đang trong ca trực') : translate('Ngoài ca')}
+                                      </Text>
+                                    </View>
+                                  </View>
                                 </View>
-                                <Text style={styles.techNotiBodyText}>{req.reason}</Text>
-                                {req.reviewNote && (
-                                  <Text style={{ fontSize: 11.5, color: '#64748B', fontStyle: 'italic', marginTop: 2 }}>
-                                    BMB: {req.reviewNote}
-                                  </Text>
-                                )}
-                              </View>
-                              <View style={{ alignItems: 'flex-end', gap: 6 }}>
-                                <View style={[
-                                  styles.statusPill,
-                                  req.status === 'APPROVED' ? { backgroundColor: '#DCFCE7' } : req.status === 'REJECTED' ? { backgroundColor: '#FEE2E2' } : { backgroundColor: '#FEF3C7' }
-                                ]}>
-                                  <Text style={[
-                                    styles.statusPillText,
-                                    req.status === 'APPROVED' ? { color: '#15803D' } : req.status === 'REJECTED' ? { color: '#B91C1C' } : { color: '#B45309' }
-                                  ]}>
-                                    {req.status === 'APPROVED' ? translate('Đã duyệt') : req.status === 'REJECTED' ? translate('Từ chối') : req.status === 'CANCELLED' ? translate('Đã hủy') : translate('Chờ duyệt')}
-                                  </Text>
-                                </View>
-                                {req.status === 'PENDING' && (
+
+                                {/* Form Xin nghỉ phép */}
+                                <View style={[styles.whiteSectionCard, { marginTop: 12 }]}>
+                                  <Text style={styles.cardBlockTitle}>{translate("Xin nghỉ phép")}</Text>
+                                  <Text style={styles.fieldLabel}>{translate("Ngày nghỉ (YYYY-MM-DD) *")}</Text>
+                                  <TextInput
+                                    style={styles.textInputField}
+                                    value={leaveDateInput}
+                                    onChangeText={setLeaveDateInput}
+                                    placeholder="2026-11-06"
+                                    placeholderTextColor="#94A3B8"
+                                  />
+
+                                  <Text style={styles.fieldLabel}>{translate("Loại nghỉ phép")}</Text>
+                                  <View style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
+                                    {[
+                                      { key: 'ANNUAL', label: 'Phép năm' },
+                                      { key: 'SICK', label: 'Nghỉ ốm' },
+                                      { key: 'UNPAID', label: 'Không lương' },
+                                    ].map((lt) => (
+                                      <TouchableOpacity
+                                        key={lt.key}
+                                        style={[
+                                          styles.filterPill,
+                                          leaveTypeInput === lt.key && styles.filterPillActive,
+                                          { flex: 1, alignItems: 'center' },
+                                        ]}
+                                        onPress={() => setLeaveTypeInput(lt.key as any)}
+                                      >
+                                        <Text
+                                          style={[
+                                            styles.filterPillText,
+                                            leaveTypeInput === lt.key && styles.filterPillTextActive,
+                                          ]}
+                                        >
+                                          {translate(lt.label)}
+                                        </Text>
+                                      </TouchableOpacity>
+                                    ))}
+                                  </View>
+
+                                  <Text style={styles.fieldLabel}>{translate("Lý do xin nghỉ *")}</Text>
+                                  <TextInput
+                                    style={[styles.textInputField, { height: 60, textAlignVertical: 'top' }]}
+                                    value={leaveReasonInput}
+                                    onChangeText={setLeaveReasonInput}
+                                    multiline
+                                    placeholder={translate("Ghi rõ lý do xin nghỉ phép...")}
+                                    placeholderTextColor="#94A3B8"
+                                  />
+
                                   <TouchableOpacity
-                                    style={{ paddingHorizontal: 8, paddingVertical: 4, backgroundColor: '#F1F5F9', borderRadius: 6 }}
-                                    onPress={() => handleTechCancelSchedule(req.id)}
+                                    style={[styles.primaryActionBtn, { marginTop: 8 }]}
+                                    onPress={handleTechSubmitLeave}
+                                    disabled={loading}
                                   >
-                                    <Text style={{ fontSize: 11, color: '#DC2626', fontWeight: '600' }}>{translate('Hủy')}</Text>
+                                    <Text style={styles.primaryActionBtnText}>{translate("Gửi đơn xin nghỉ phép")}</Text>
                                   </TouchableOpacity>
-                                )}
-                              </View>
-                            </View>
-                          ))
-                        )}
-                      </View>
-                    </>
-                  )}
-                </ScreenTransition>
-              </ScrollView>
-            )}
-          </ScreenTransition>
+                                </View>
+
+                                {/* Form Đổi ca trực */}
+                                <View style={[styles.whiteSectionCard, { marginTop: 12 }]}>
+                                  <Text style={styles.cardBlockTitle}>{translate("Đổi ca trực")}</Text>
+                                  <Text style={styles.fieldLabel}>{translate("Ngày đổi ca (YYYY-MM-DD) *")}</Text>
+                                  <TextInput
+                                    style={styles.textInputField}
+                                    value={swapDateInput}
+                                    onChangeText={setSwapDateInput}
+                                    placeholder="2026-11-06"
+                                    placeholderTextColor="#94A3B8"
+                                  />
+
+                                  <Text style={styles.fieldLabel}>{translate("Ca trực đề xuất *")}</Text>
+                                  <TextInput
+                                    style={styles.textInputField}
+                                    value={swapShiftInput}
+                                    onChangeText={setSwapShiftInput}
+                                    placeholder="08:00 - 17:00"
+                                    placeholderTextColor="#94A3B8"
+                                  />
+
+                                  <Text style={styles.fieldLabel}>{translate("Chọn Kỹ thuật viên đổi ca *")}</Text>
+                                  <TextInput
+                                    style={styles.textInputField}
+                                    value={swapTargetTechId}
+                                    onChangeText={setSwapTargetTechId}
+                                    placeholder={translate("Nhập ID hoặc tên KTV đối ứng")}
+                                    placeholderTextColor="#94A3B8"
+                                  />
+
+                                  <Text style={styles.fieldLabel}>{translate("Lý do đổi ca *")}</Text>
+                                  <TextInput
+                                    style={[styles.textInputField, { height: 60, textAlignVertical: 'top' }]}
+                                    value={swapReasonInput}
+                                    onChangeText={setSwapReasonInput}
+                                    multiline
+                                    placeholder={translate("Lý do đổi ca với đồng nghiệp...")}
+                                    placeholderTextColor="#94A3B8"
+                                  />
+
+                                  <TouchableOpacity
+                                    style={[styles.primaryActionBtn, { marginTop: 8, backgroundColor: '#0284C7' }]}
+                                    onPress={handleTechSubmitSwap}
+                                    disabled={loading}
+                                  >
+                                    <Text style={styles.primaryActionBtnText}>{translate("Gửi đề xuất đổi ca")}</Text>
+                                  </TouchableOpacity>
+                                </View>
+
+                                {/* Danh sách yêu cầu đã gửi */}
+                                <View style={[styles.whiteSectionCard, { marginTop: 12 }]}>
+                                  <Text style={styles.cardBlockTitle}>{translate("Yêu cầu đã gửi")}</Text>
+                                  {myScheduleRequests.length === 0 ? (
+                                    <Text style={styles.techInfoLine}>{translate("Chưa có yêu cầu nào.")}</Text>
+                                  ) : (
+                                    myScheduleRequests.map((req) => (
+                                      <View key={req.id} style={[styles.notiBlueItem, { paddingVertical: 10 }]}>
+                                        <View style={{ flex: 1 }}>
+                                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                                            <Text style={{ fontWeight: '700', color: '#0F172A', fontSize: 13.5 }}>
+                                              {req.type === 'LEAVE' ? `${translate('Xin nghỉ phép')}` : `${translate('Đổi ca')}`} • {req.date}
+                                            </Text>
+                                          </View>
+                                          <Text style={styles.techNotiBodyText}>{req.reason}</Text>
+                                          {req.reviewNote && (
+                                            <Text style={{ fontSize: 11.5, color: '#64748B', fontStyle: 'italic', marginTop: 2 }}>
+                                              BMB: {req.reviewNote}
+                                            </Text>
+                                          )}
+                                        </View>
+                                        <View style={{ alignItems: 'flex-end', gap: 6 }}>
+                                          <View style={[
+                                            styles.statusPill,
+                                            req.status === 'APPROVED' ? { backgroundColor: '#DCFCE7' } : req.status === 'REJECTED' ? { backgroundColor: '#FEE2E2' } : { backgroundColor: '#FEF3C7' }
+                                          ]}>
+                                            <Text style={[
+                                              styles.statusPillText,
+                                              req.status === 'APPROVED' ? { color: '#15803D' } : req.status === 'REJECTED' ? { color: '#B91C1C' } : { color: '#B45309' }
+                                            ]}>
+                                              {req.status === 'APPROVED' ? translate('Đã duyệt') : req.status === 'REJECTED' ? translate('Từ chối') : req.status === 'CANCELLED' ? translate('Đã hủy') : translate('Chờ duyệt')}
+                                            </Text>
+                                          </View>
+                                          {req.status === 'PENDING' && (
+                                            <TouchableOpacity
+                                              style={{ paddingHorizontal: 8, paddingVertical: 4, backgroundColor: '#F1F5F9', borderRadius: 6 }}
+                                              onPress={() => handleTechCancelSchedule(req.id)}
+                                            >
+                                              <Text style={{ fontSize: 11, color: '#DC2626', fontWeight: '600' }}>{translate('Hủy')}</Text>
+                                            </TouchableOpacity>
+                                          )}
+                                        </View>
+                                      </View>
+                                    ))
+                                  )}
+                                </View>
+                              </>
+                            )}
+                          </ScreenTransition>
+                        </ScrollView>
+                      )}
+                    </ScreenTransition>
 
           {(techScreen === 'HOME' ||
-            techScreen === 'HISTORY' ||
-            techScreen === 'NOTI_PROFILE' ||
-            techScreen === 'PAYROLL') && (
-              <View style={styles.figmaBottomNav}>
-                <TouchableOpacity
-                  style={styles.figmaNavTab}
-                  onPress={() => setTechScreen('HOME')}
-                >
-                  <OutlineIcon name="home" size={21} active={techScreen === 'HOME'} />
-                  <Text
-                    style={[
-                      styles.figmaNavLabel,
-                      techScreen === 'HOME' && styles.figmaNavLabelActive,
-                    ]}
-                  >
-                    {translate("Trang chủ")}</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.figmaNavTab}
-                  onPress={() => setTechScreen('HISTORY')}
-                >
-                  <OutlineIcon name="history" size={21} active={techScreen === 'HISTORY'} />
-                  <Text
-                    style={[
-                      styles.figmaNavLabel,
-                      techScreen === 'HISTORY' && styles.figmaNavLabelActive,
-                    ]}
-                  >
-                    {translate("Lịch sử")}</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.figmaNavTab}
-                  onPress={() => setTechScreen('PAYROLL')}
-                >
-                  <OutlineIcon name="bell" size={21} active={techScreen === 'PAYROLL'} />
-                  <Text
-                    style={[
-                      styles.figmaNavLabel,
-                      techScreen === 'PAYROLL' && styles.figmaNavLabelActive,
-                    ]}
-                  >
-                    {translate("Chấm công")}</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.figmaNavTab}
-                  onPress={() => setTechScreen('NOTI_PROFILE')}
-                >
-                  <OutlineIcon name="profile" size={21} active={techScreen === 'NOTI_PROFILE'} />
-                  <Text
-                    style={[
-                      styles.figmaNavLabel,
-                      techScreen === 'NOTI_PROFILE' && styles.figmaNavLabelActive,
-                    ]}
-                  >
-                    {translate("Hồ sơ")}</Text>
-                </TouchableOpacity>
-              </View>
-            )}
-        </View>
-        {renderTechCheckInModal()}
-        {renderTechExplanationModal()}
-        {renderPhotoViewerModal()}
-        {renderBmbIncidentPhotoModal()}
-        {renderAiChatModal()}
-      </SafeAreaView>
-    );
+                    techScreen === 'HISTORY' ||
+                    techScreen === 'NOTI_PROFILE' ||
+                    techScreen === 'PAYROLL') && (
+                      <View style={styles.figmaBottomNav}>
+                        <TouchableOpacity
+                          style={styles.figmaNavTab}
+                          onPress={() => setTechScreen('HOME')}
+                        >
+                          <OutlineIcon name="home" size={21} active={techScreen === 'HOME'} />
+                          <Text
+                            style={[
+                              styles.figmaNavLabel,
+                              techScreen === 'HOME' && styles.figmaNavLabelActive,
+                            ]}
+                          >
+                            {translate("Trang chủ")}</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={styles.figmaNavTab}
+                          onPress={() => setTechScreen('HISTORY')}
+                        >
+                          <OutlineIcon name="history" size={21} active={techScreen === 'HISTORY'} />
+                          <Text
+                            style={[
+                              styles.figmaNavLabel,
+                              techScreen === 'HISTORY' && styles.figmaNavLabelActive,
+                            ]}
+                          >
+                            {translate("Lịch sử")}</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={styles.figmaNavTab}
+                          onPress={() => setTechScreen('PAYROLL')}
+                        >
+                          <OutlineIcon name="bell" size={21} active={techScreen === 'PAYROLL'} />
+                          <Text
+                            style={[
+                              styles.figmaNavLabel,
+                              techScreen === 'PAYROLL' && styles.figmaNavLabelActive,
+                            ]}
+                          >
+                            {translate("Chấm công")}</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={styles.figmaNavTab}
+                          onPress={() => setTechScreen('NOTI_PROFILE')}
+                        >
+                          <OutlineIcon name="profile" size={21} active={techScreen === 'NOTI_PROFILE'} />
+                          <Text
+                            style={[
+                              styles.figmaNavLabel,
+                              techScreen === 'NOTI_PROFILE' && styles.figmaNavLabelActive,
+                            ]}
+                          >
+                            {translate("Hồ sơ")}</Text>
+                        </TouchableOpacity>
+                      </View>
+                    )}
+                </View>
+                {renderTechCheckInModal()}
+                {renderTechExplanationModal()}
+                {renderPhotoViewerModal()}
+                {renderBmbIncidentPhotoModal()}
+                {renderAiChatModal()}
+              </SafeAreaView>
+            );
   }
 
   // ============================================================================
@@ -11250,8034 +11279,8083 @@ function AppContent() {
   // PHÂN HỆ 3: BAN QUẢN LÝ TÒA NHÀ (BMB WEB APPLICATION) — BÁM BỐ CỤC 4 MÀN HÌNH FIGMA BMB
   // ============================================================================
   const bmbPendingCount = tickets.filter((t) => t.status === 'PENDING').length;
-  const bmbGuestPendingVerifyCount = tickets.filter(
+            const bmbGuestPendingVerifyCount = tickets.filter(
     (t) => t.status === 'PENDING' && t.isAnonymous && (t.guestVerificationStatus === 'PENDING_VERIFICATION' || (!t.guestVerificationStatus && !t.bmbApprovedById))
-  ).length;
+            ).length;
   const bmbAssignedCount = tickets.filter((t) => t.status === 'ASSIGNED').length;
   const bmbInProgressCount = tickets.filter((t) => t.status === 'IN_PROGRESS').length;
   const bmbCompletedCount = tickets.filter((t) => t.status === 'COMPLETED').length;
   const bmbClosedCount = tickets.filter((t) => t.status === 'CLOSED').length;
   const onDutyTechnicianCount = technicians.filter((tech) => Boolean(tech.isEligibleForAssignment ?? tech.isOnDuty)).length;
-  const openTechnicianWorkCount = tickets.filter(
+            const openTechnicianWorkCount = tickets.filter(
     (ticket) => (ticket.status === 'ASSIGNED' || ticket.status === 'IN_PROGRESS') && ticket.assignedTechId
-  ).length;
-  const availableTechnicianCount = technicians.filter(
+            ).length;
+            const availableTechnicianCount = technicians.filter(
     (tech) => Boolean(tech.isEligibleForAssignment ?? tech.isOnDuty) && (tech.assignedTickets?.length ?? 0) === 0
-  ).length;
-  const startOfToday = new Date();
-  startOfToday.setHours(0, 0, 0, 0);
+            ).length;
+            const startOfToday = new Date();
+            startOfToday.setHours(0, 0, 0, 0);
   const ticketsCreatedToday = tickets.filter((ticket) => ticket.createdAt && new Date(ticket.createdAt) >= startOfToday).length;
   const notificationsCreatedToday = notifications.filter((notification) => notification.createdAt && new Date(notification.createdAt) >= startOfToday).length;
 
   const filteredBmbTickets = tickets.filter((t) => {
     const cleanSearch = searchQuery.trim().toLowerCase();
-    if (cleanSearch) {
+            if (cleanSearch) {
       const matchSearch =
-        t.ticketCode?.toLowerCase().includes(cleanSearch) ||
-        t.title?.toLowerCase().includes(cleanSearch) ||
-        t.locationNote?.toLowerCase().includes(cleanSearch);
-      if (!matchSearch) return false;
+            t.ticketCode?.toLowerCase().includes(cleanSearch) ||
+            t.title?.toLowerCase().includes(cleanSearch) ||
+            t.locationNote?.toLowerCase().includes(cleanSearch);
+            if (!matchSearch) return false;
     }
-    if (bmbTicketFilter === 'GUEST_REVIEW') {
+            if (bmbTicketFilter === 'GUEST_REVIEW') {
       return Boolean(t.isAnonymous);
     }
-    if (bmbTicketFilter !== 'ALL') return t.status === bmbTicketFilter;
-    return true;
+            if (bmbTicketFilter !== 'ALL') return t.status === bmbTicketFilter;
+            return true;
   });
 
   const pendingTicketsForRadio = tickets.filter((t) => t.status === 'PENDING');
 
-  const viewingTechTickets = tickets.filter(
+            const viewingTechTickets = tickets.filter(
     (ticket) => ticket.assignedTechId === bmbViewingWorkloadTech?.id &&
-      (ticket.status === 'ASSIGNED' || ticket.status === 'IN_PROGRESS')
-  );
+            (ticket.status === 'ASSIGNED' || ticket.status === 'IN_PROGRESS')
+            );
   const isUrgentNotification = (notification: any) =>
-    notification.type === 'NEW_INCIDENT_AI' ||
-    notification.type === 'AI_TIMEOUT_ALERT' ||
-    notification.ticket?.finalPriority === 'HIGH';
+            notification.type === 'NEW_INCIDENT_AI' ||
+            notification.type === 'AI_TIMEOUT_ALERT' ||
+            notification.ticket?.finalPriority === 'HIGH';
   const isTechnicianNotification = (notification: any) =>
-    notification.type === 'TASK_ASSIGNED' || notification.type === 'STATUS_UPDATED';
+            notification.type === 'TASK_ASSIGNED' || notification.type === 'STATUS_UPDATED';
   const filteredBmbNotifications = notifications.filter((notification) => {
     if (bmbNotiFilter === 'UNREAD') return !notification.isRead;
-    if (bmbNotiFilter === 'URGENT') return isUrgentNotification(notification);
-    if (bmbNotiFilter === 'TECH') return isTechnicianNotification(notification);
-    return true;
+            if (bmbNotiFilter === 'URGENT') return isUrgentNotification(notification);
+            if (bmbNotiFilter === 'TECH') return isTechnicianNotification(notification);
+            return true;
   });
-  const urgentNotificationCount = notifications.filter(isUrgentNotification).length;
-  const technicianNotificationCount = notifications.filter(isTechnicianNotification).length;
+            const urgentNotificationCount = notifications.filter(isUrgentNotification).length;
+            const technicianNotificationCount = notifications.filter(isTechnicianNotification).length;
 
-  // Mobile BMB: select a full-height pane instead of splitting the viewport.
-  // Reuses existing AppContent state; no new Hooks or business logic.
-  const renderBmbMobilePaneTabs = (
-    firstLabel: string,
-    secondLabel: string,
-    firstSelected: boolean,
+            // Mobile BMB: select a full-height pane instead of splitting the viewport.
+            // Reuses existing AppContent state; no new Hooks or business logic.
+            const renderBmbMobilePaneTabs = (
+            firstLabel: string,
+            secondLabel: string,
+            firstSelected: boolean,
     onFirst: () => void,
     onSecond: () => void,
   ) => (
-    <View style={[styles.bmbMobilePaneTabs, { backgroundColor: bmbTheme.chipBg }]}>
-      <TouchableOpacity
-        accessibilityRole="tab"
-        accessibilityState={{ selected: firstSelected }}
-        onPress={onFirst}
-        style={[styles.bmbMobilePaneTab, firstSelected && { backgroundColor: '#2563EB' }]}
-      >
-        <Text style={[styles.bmbMobilePaneTabText, { color: firstSelected ? '#FFFFFF' : bmbTheme.textSecondary }]}>{firstLabel}</Text>
-      </TouchableOpacity>
-      <TouchableOpacity
-        accessibilityRole="tab"
-        accessibilityState={{ selected: !firstSelected }}
-        onPress={onSecond}
-        style={[styles.bmbMobilePaneTab, !firstSelected && { backgroundColor: '#2563EB' }]}
-      >
-        <Text style={[styles.bmbMobilePaneTabText, { color: !firstSelected ? '#FFFFFF' : bmbTheme.textSecondary }]}>{secondLabel}</Text>
-      </TouchableOpacity>
-    </View>
-  );
-
-  return (
-    <SafeAreaView style={styles.bmbWebRoot}>
-      <View style={[styles.bmbDesktopLayout, isMobileLayout && { flexDirection: 'column' }]}>
-        {dataLoadError && (
-          <TouchableOpacity
-            style={[styles.toastBanner, { position: 'absolute', zIndex: 100, top: 8, right: 8 }]}
-            onPress={() => void fetchAllData()}
-          >
-            <Text style={styles.toastText}>{translate('Tải dữ liệu thất bại. Nhấn để thử lại: ')}{dataLoadError}</Text>
-          </TouchableOpacity>
-        )}
-        {/* ==================================================================== */}
-        {/* CỘT 1: SIDEBAR TRÁI CỐ ĐỊNH CHUẨN FIGMA BMB 01, 02, 03               */}
-        {/* ==================================================================== */}
-        {isMobileLayout ? (
-          /* THANH ĐIỀU HƯỚNG TRÊN CÙNG & TAB CUỘN NGANG CHO MOBILE / MÀN HÌNH HẸP */
-          <View style={{ backgroundColor: bmbTheme.headerBg, borderBottomWidth: 1, borderBottomColor: bmbTheme.headerBorder, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8, zIndex: 10, flexShrink: 0 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
-                <ResiFixLogoMark size={24} />
-                <Text style={{ fontSize: 16, fontWeight: '800', color: '#2563EB', letterSpacing: -0.3 }}>ResiFix BMB</Text>
-                <View style={{ backgroundColor: isDark ? '#1E3A8A' : '#EFF6FF', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }}>
-                  <Text style={{ fontSize: 11, color: isDark ? '#93C5FD' : '#1D4ED8', fontWeight: '700' }}>Admin</Text>
-                </View>
-              </View>
-
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                {/* Locale Quick Toggle */}
-                <TouchableOpacity
-                  onPress={() => setLocale(locale === 'vi' ? 'en' : 'vi')}
-                  style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 4, paddingHorizontal: 8, borderRadius: 6, backgroundColor: bmbTheme.chipBg, borderWidth: 1, borderColor: bmbTheme.cardBorder }}
-                  accessibilityLabel="Chuyển đổi ngôn ngữ / Switch language"
-                >
-                  <Text style={{ fontSize: 11.5, fontWeight: '700', color: bmbTheme.textPrimary }}>
-                    {locale === 'vi' ? '🇻🇳 VI' : '🇬🇧 EN'}
-                  </Text>
-                </TouchableOpacity>
-
-                {/* Theme Quick Toggle */}
-                <TouchableOpacity
-                  onPress={() => setThemeMode(isDark ? 'light' : 'dark')}
-                  style={{ paddingVertical: 4, paddingHorizontal: 8, borderRadius: 6, backgroundColor: bmbTheme.chipBg, borderWidth: 1, borderColor: bmbTheme.cardBorder }}
-                  accessibilityLabel="Chuyển đổi chế độ sáng/tối / Switch theme"
-                >
-                  <Text style={{ fontSize: 12 }}>{isDark ? '🌙' : '☀️'}</Text>
-                </TouchableOpacity>
-
-                {/* Settings Cog Button */}
-                <TouchableOpacity
-                  onPress={() => setShowAdminSettingsModal(true)}
-                  style={{ paddingVertical: 4, paddingHorizontal: 7, borderRadius: 6, backgroundColor: bmbTheme.chipBg, borderWidth: 1, borderColor: bmbTheme.cardBorder }}
-                  accessibilityLabel="Cài đặt hệ thống / System settings"
-                >
-                  <Text style={{ fontSize: 12 }}>⚙️</Text>
-                </TouchableOpacity>
-
-                {/* Logout Button */}
-                <TouchableOpacity
-                  onPress={handleLogout}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4, paddingHorizontal: 8, borderRadius: 6, backgroundColor: '#FEE2E2' }}
-                >
-                  <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#DC2626' }}>{translate('Đăng xuất')}</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            <ScrollView horizontal style={{ flexGrow: 0, flexShrink: 0 }} showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingTop: 10, paddingBottom: 2 }}>
+            <View style={[styles.bmbMobilePaneTabs, { backgroundColor: bmbTheme.chipBg }]}>
               <TouchableOpacity
-                style={[{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 20, backgroundColor: bmbTheme.chipBg }, bmbNavTab === 'TICKETS' && { backgroundColor: '#2563EB' }]}
-                onPress={() => setBmbNavTab('TICKETS')}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: firstSelected }}
+                onPress={onFirst}
+                style={[styles.bmbMobilePaneTab, firstSelected && { backgroundColor: '#2563EB' }]}
               >
-                <Text style={[{ fontSize: 12, fontWeight: '600', color: bmbTheme.textSecondary }, bmbNavTab === 'TICKETS' && { color: '#FFFFFF', fontWeight: '700' }]}>{translate('Sự cố')}</Text>
+                <Text style={[styles.bmbMobilePaneTabText, { color: firstSelected ? '#FFFFFF' : bmbTheme.textSecondary }]}>{firstLabel}</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 20, backgroundColor: bmbTheme.chipBg }, bmbNavTab === 'TECHNICIANS' && { backgroundColor: '#2563EB' }]}
-                onPress={() => setBmbNavTab('TECHNICIANS')}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: !firstSelected }}
+                onPress={onSecond}
+                style={[styles.bmbMobilePaneTab, !firstSelected && { backgroundColor: '#2563EB' }]}
               >
-                <Text style={[{ fontSize: 12, fontWeight: '600', color: bmbTheme.textSecondary }, bmbNavTab === 'TECHNICIANS' && { color: '#FFFFFF', fontWeight: '700' }]}>{translate('Kỹ thuật viên')}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 20, backgroundColor: bmbTheme.chipBg }, bmbNavTab === 'APARTMENTS' && { backgroundColor: '#2563EB' }]}
-                onPress={() => setBmbNavTab('APARTMENTS')}
-              >
-                <Text style={[{ fontSize: 12, fontWeight: '600', color: bmbTheme.textSecondary }, bmbNavTab === 'APARTMENTS' && { color: '#FFFFFF', fontWeight: '700' }]}>{translate('Căn hộ & Cư dân')}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 20, backgroundColor: bmbTheme.chipBg }, bmbNavTab === 'ATTENDANCE' && { backgroundColor: '#2563EB' }]}
-                onPress={() => {
-                  setBmbNavTab('ATTENDANCE');
-                  void fetchBmbAttendance();
-                }}
-              >
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                  <Text style={[{ fontSize: 12, fontWeight: '600', color: bmbTheme.textSecondary }, bmbNavTab === 'ATTENDANCE' && { color: '#FFFFFF', fontWeight: '700' }]}>{translate('Chấm công')}</Text>
-                  {bmbAttendanceStats.pendingReviewCount > 0 && (
-                    <View style={{ backgroundColor: '#EF4444', borderRadius: 8, paddingHorizontal: 5, paddingVertical: 1 }}>
-                      <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '700' }}>{bmbAttendanceStats.pendingReviewCount}</Text>
-                    </View>
-                  )}
-                </View>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 20, backgroundColor: bmbTheme.chipBg }, bmbNavTab === 'PAYROLL' && { backgroundColor: '#2563EB' }]}
-                onPress={() => setBmbNavTab('PAYROLL')}
-              >
-                <Text style={[{ fontSize: 12, fontWeight: '600', color: bmbTheme.textSecondary }, bmbNavTab === 'PAYROLL' && { color: '#FFFFFF', fontWeight: '700' }]}>{translate('Tính lương')}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 20, backgroundColor: bmbTheme.chipBg }, bmbNavTab === 'NOTIFICATIONS' && { backgroundColor: '#2563EB' }]}
-                onPress={() => setBmbNavTab('NOTIFICATIONS')}
-              >
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                  <Text style={[{ fontSize: 12, fontWeight: '600', color: bmbTheme.textSecondary }, bmbNavTab === 'NOTIFICATIONS' && { color: '#FFFFFF', fontWeight: '700' }]}>{translate('Thông báo')}</Text>
-                  {unreadCount > 0 && (
-                    <View style={{ backgroundColor: '#EF4444', borderRadius: 8, paddingHorizontal: 5, paddingVertical: 1 }}>
-                      <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '700' }}>{unreadCount}</Text>
-                    </View>
-                  )}
-                </View>
-              </TouchableOpacity>
-            </ScrollView>
-          </View>
-        ) : (
-          <View style={styles.bmbSidebar}>
-            <ScrollView
-              style={styles.bmbSidebarNavigation}
-              contentContainerStyle={{ paddingBottom: 8 }}
-              showsVerticalScrollIndicator={false}
-            >
-              <View style={styles.bmbSidebarBrandRow}>
-                <View style={{ marginRight: 9 }}><ResiFixLogoMark size={26} /></View>
-                <Text style={styles.bmbSidebarLogoText}>ResiFix BMB</Text>
-                <View style={{ flex: 1 }} />
-                <RealTimeClock />
-              </View>
-              <Text style={styles.bmbSidebarSubText}>{translate("Hệ thống Quản lý Tòa nhà")}</Text>
-
-              <Text style={styles.bmbWorkspaceHeading}>{translate("KHÔNG GIAN QUẢN LÝ")}</Text>
-
-              <TouchableOpacity
-                style={[
-                  styles.bmbMenuBtn,
-                  bmbNavTab === 'TICKETS' && styles.bmbMenuBtnActive,
-                ]}
-                onPress={() => setBmbNavTab('TICKETS')}
-              >
-                <View style={styles.bmbMenuBtnInner}>
-
-                  <Text
-                    style={[
-                      styles.bmbMenuBtnText,
-                      bmbNavTab === 'TICKETS' && styles.bmbMenuBtnTextActive,
-                    ]}
-                  >
-                    {translate("Quản lý sự cố")}
-                  </Text>
-                </View>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[
-                  styles.bmbMenuBtn,
-                  bmbNavTab === 'TECHNICIANS' && styles.bmbMenuBtnActive,
-                ]}
-                onPress={() => setBmbNavTab('TECHNICIANS')}
-              >
-                <View style={styles.bmbMenuBtnInner}>
-
-                  <Text
-                    style={[
-                      styles.bmbMenuBtnText,
-                      bmbNavTab === 'TECHNICIANS' && styles.bmbMenuBtnTextActive,
-                    ]}
-                  >
-                    {translate("Kỹ thuật viên ca trực")}
-                  </Text>
-                </View>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[
-                  styles.bmbMenuBtn,
-                  bmbNavTab === 'NOTIFICATIONS' && styles.bmbMenuBtnActive,
-                ]}
-                onPress={() => setBmbNavTab('NOTIFICATIONS')}
-              >
-                <View style={styles.rowBetween}>
-                  <Text
-                    style={[
-                      styles.bmbMenuBtnText,
-                      bmbNavTab === 'NOTIFICATIONS' && styles.bmbMenuBtnTextActive,
-                    ]}
-                  >
-                    {translate("Thông báo hệ thống")}</Text>
-                  {unreadCount > 0 && (
-                    <View style={styles.bmbSidebarNewRedTag}>
-                      <Text style={styles.bmbSidebarNewRedText}>
-                        {unreadCount}
-                      </Text>
-                    </View>
-                  )}
-                </View>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[
-                  styles.bmbMenuBtn,
-                  bmbNavTab === 'APARTMENTS' && styles.bmbMenuBtnActive,
-                ]}
-                onPress={() => setBmbNavTab('APARTMENTS')}
-              >
-                <View style={styles.bmbMenuBtnInner}>
-
-                  <Text
-                    style={[
-                      styles.bmbMenuBtnText,
-                      bmbNavTab === 'APARTMENTS' && styles.bmbMenuBtnTextActive,
-                    ]}
-                  >
-                    {translate("Căn hộ & Cư dân")}
-                  </Text>
-                </View>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[
-                  styles.bmbMenuBtn,
-                  bmbNavTab === 'ATTENDANCE' && styles.bmbMenuBtnActive,
-                ]}
-                onPress={() => {
-                  setBmbNavTab('ATTENDANCE');
-                  void fetchBmbAttendance();
-                }}
-              >
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-                  <Text
-                    style={[
-                      styles.bmbMenuBtnText,
-                      bmbNavTab === 'ATTENDANCE' && styles.bmbMenuBtnTextActive,
-                    ]}
-                  >
-                    {translate("Quản lý chấm công")}
-                  </Text>
-                  {bmbAttendanceStats.pendingReviewCount > 0 && (
-                    <View style={{ backgroundColor: '#EF4444', borderRadius: 10, paddingHorizontal: 6, paddingVertical: 1 }}>
-                      <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '700' }}>
-                        {bmbAttendanceStats.pendingReviewCount}
-                      </Text>
-                    </View>
-                  )}
-                </View>
-              </TouchableOpacity>
-
-
-              <TouchableOpacity
-                style={[
-                  styles.bmbMenuBtn,
-                  bmbNavTab === 'PAYROLL' && styles.bmbMenuBtnActive,
-                ]}
-                onPress={() => {
-                  setBmbNavTab('PAYROLL');
-                  void fetchBmbPayrollSummary();
-                }}
-              >
-                <View style={styles.bmbMenuBtnInner}>
-                  <Text
-                    style={[
-                      styles.bmbMenuBtnText,
-                      bmbNavTab === 'PAYROLL' && styles.bmbMenuBtnTextActive,
-                    ]}
-                  >
-                    {translate("Tính lương & Vận hành")}
-                  </Text>
-                </View>
-              </TouchableOpacity>
-            </ScrollView>
-
-            {/* Quick Settings Bar in Sidebar: Language, Theme, Settings, Logout */}
-            <View style={{ padding: 12, borderTopWidth: 1, borderTopColor: bmbTheme.cardBorder, backgroundColor: bmbTheme.cardBg }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                <TouchableOpacity
-                  onPress={() => setLocale(locale === 'vi' ? 'en' : 'vi')}
-                  style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 4, paddingHorizontal: 8, borderRadius: 6, backgroundColor: bmbTheme.chipBg, borderWidth: 1, borderColor: bmbTheme.cardBorder }}
-                  accessibilityLabel="Chuyển đổi ngôn ngữ / Switch language"
-                >
-                  <Text style={{ fontSize: 13, marginRight: 4 }}>🌐</Text>
-                  <Text style={{ fontSize: 12, fontWeight: '700', color: bmbTheme.textPrimary }}>
-                    {locale.toUpperCase()}
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  onPress={() => setThemeMode(isDark ? 'light' : 'dark')}
-                  style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 4, paddingHorizontal: 8, borderRadius: 6, backgroundColor: bmbTheme.chipBg, borderWidth: 1, borderColor: bmbTheme.cardBorder }}
-                  accessibilityLabel="Chuyển đổi giao diện Sáng/Tối / Switch theme"
-                >
-                  <Text style={{ fontSize: 13 }}>{isDark ? '🌙' : '☀️'}</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  onPress={() => setShowAdminSettingsModal(true)}
-                  style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 4, paddingHorizontal: 8, borderRadius: 6, backgroundColor: bmbTheme.chipBg, borderWidth: 1, borderColor: bmbTheme.cardBorder }}
-                  accessibilityLabel="Cài đặt hệ thống / System settings"
-                >
-                  <Text style={{ fontSize: 13 }}>⚙️</Text>
-                </TouchableOpacity>
-              </View>
-
-              <TouchableOpacity
-                style={{ paddingVertical: 4, paddingHorizontal: 6, marginTop: 4 }}
-                onPress={handleLogout}
-              >
-                <Text style={styles.bmbSidebarLogoutText}>{translate("Đăng xuất")}</Text>
+                <Text style={[styles.bmbMobilePaneTabText, { color: !firstSelected ? '#FFFFFF' : bmbTheme.textSecondary }]}>{secondLabel}</Text>
               </TouchableOpacity>
             </View>
-          </View>
-        )}
+            );
 
-        <ScreenTransition transitionKey={bmbNavTab} style={{ flex: 1, flexDirection: isMobileLayout ? 'column' : 'row' }}>
-          {bmbNavTab === 'TICKETS' && (
-            <View style={[styles.bmbContentTwoCols, isMobileLayout && { flexDirection: 'column', padding: 12, gap: 12 }]}>
-              {/* CỘT GIỮA: DANH SÁCH SỰ CỐ TÒA NHÀ - HIỂN THỊ KHI DESKTOP HOẶC CHƯA CHỌN TICKET */}
-              {(!isMobileLayout || !bmbSelectedTicket) && (
-                <ScrollView
-                  style={[styles.bmbCenterColumn, isMobileLayout && styles.bmbMobilePane]}
-                  contentContainerStyle={isMobileLayout ? styles.bmbMobilePaneContent : undefined}
-                  showsVerticalScrollIndicator={false}
-                >
-                  {toastMsg && (
-                    <View style={[styles.toastBanner, { marginHorizontal: 0 }]}>
-                      <Text style={styles.toastText}>{toastMsg}</Text>
-                    </View>
-                  )}
-
-                  <View style={[styles.cardTopRow, isMobileLayout && styles.bmbMobileHeaderRow]}>
-                    <View style={isMobileLayout ? styles.bmbMobileHeaderText : undefined}>
-                      <Text style={styles.bmbPageTitle}>{translate("Danh sách Sự cố Tòa nhà")}</Text>
-                      <Text style={styles.bmbPageSubtitle}>
-                        {translate("Theo dõi, phê duyệt và điều phối xử lý sự cố")}</Text>
-                    </View>
-                    <View style={styles.rowCenter}>
-                      <RealTimeClock style={{ marginRight: 8 }} />
-                      <Text style={styles.bmbDateLabel}>{new Date().toLocaleDateString('vi-VN')}</Text>
-                    </View>
-                  </View>
-
-                  {/* 4 Thẻ KPI */}
-                  <View style={styles.bmbKpiRow}>
-                    <StaggeredCardEntrance index={0} style={{ flex: 1 }}>
-                      <View style={styles.bmbKpiCard}>
-                        <Text style={styles.bmbKpiLabel}>{translate("Chờ duyệt AI")}</Text>
-                        <Text style={[styles.bmbKpiNumber, { color: '#EA580C' }]}>
-                          {String(bmbPendingCount).padStart(2, '0')}
-                        </Text>
+            return (
+            <SafeAreaView style={styles.bmbWebRoot}>
+              <View style={[styles.bmbDesktopLayout, isMobileLayout && { flexDirection: 'column' }]}>
+                {dataLoadError && (
+                  <TouchableOpacity
+                    style={[styles.toastBanner, { position: 'absolute', zIndex: 100, top: 8, right: 8 }]}
+                    onPress={() => void fetchAllData()}
+                  >
+                    <Text style={styles.toastText}>{translate('Tải dữ liệu thất bại. Nhấn để thử lại: ')}{dataLoadError}</Text>
+                  </TouchableOpacity>
+                )}
+                {/* ==================================================================== */}
+                {/* CỘT 1: SIDEBAR TRÁI CỐ ĐỊNH CHUẨN FIGMA BMB 01, 02, 03               */}
+                {/* ==================================================================== */}
+                {isMobileLayout ? (
+                  /* THANH ĐIỀU HƯỚNG TRÊN CÙNG & TAB CUỘN NGANG CHO MOBILE / MÀN HÌNH HẸP */
+                  <View style={{ backgroundColor: bmbTheme.headerBg, borderBottomWidth: 1, borderBottomColor: bmbTheme.headerBorder, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8, zIndex: 10, flexShrink: 0 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
+                        <ResiFixLogoMark size={24} />
+                        <Text style={{ fontSize: 16, fontWeight: '800', color: '#2563EB', letterSpacing: -0.3 }}>ResiFix BMB</Text>
+                        <View style={{ backgroundColor: isDark ? '#1E3A8A' : '#EFF6FF', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }}>
+                          <Text style={{ fontSize: 11, color: isDark ? '#93C5FD' : '#1D4ED8', fontWeight: '700' }}>Admin</Text>
+                        </View>
                       </View>
-                    </StaggeredCardEntrance>
 
-                    <StaggeredCardEntrance index={1} style={{ flex: 1 }}>
-                      <View style={styles.bmbKpiCard}>
-                        <Text style={styles.bmbKpiLabel}>{translate("Đã phân công")}</Text>
-                        <Text style={[styles.bmbKpiNumber, { color: '#2563EB' }]}>
-                          {String(bmbAssignedCount).padStart(2, '0')}
-                        </Text>
-                      </View>
-                    </StaggeredCardEntrance>
-
-                    <StaggeredCardEntrance index={2} style={{ flex: 1 }}>
-                      <View style={styles.bmbKpiCard}>
-                        <Text style={styles.bmbKpiLabel}>{translate("Đang xử lý")}</Text>
-                        <Text style={[styles.bmbKpiNumber, { color: '#4F46E5' }]}>
-                          {String(bmbInProgressCount).padStart(2, '0')}
-                        </Text>
-                      </View>
-                    </StaggeredCardEntrance>
-
-                    <StaggeredCardEntrance index={3} style={{ flex: 1 }}>
-                      <View style={styles.bmbKpiCard}>
-                        <Text style={styles.bmbKpiLabel}>{translate("Hoàn thành/Đóng")}</Text>
-                        <Text style={[styles.bmbKpiNumber, { color: '#16A34A' }]}>
-                          {bmbCompletedCount + bmbClosedCount}
-                        </Text>
-                      </View>
-                    </StaggeredCardEntrance>
-                  </View>
-
-                  {/* Thanh tìm kiếm */}
-                  <View style={styles.searchBarBox}>
-                    <TextInput
-                      style={styles.searchBarInput}
-                      placeholder={translate("Tìm mã sự cố, căn hộ hoặc thiết bị...")}
-                      placeholderTextColor="#94A3B8"
-                      value={searchQuery}
-                      onChangeText={setSearchQuery}
-                    />
-                  </View>
-
-                  {/* Hàng lọc trạng thái */}
-                  <View style={styles.chipWrapRow}>
-                    {[
-                      { key: 'ALL', label: `${translate('Tất cả')} (${tickets.length})` },
-                      {
-                        key: 'PENDING',
-                        label: `${translate('Chờ duyệt AI')} (${bmbPendingCount})`,
-                      },
-                      {
-                        key: 'GUEST_REVIEW',
-                        label: `${translate('Duyệt khách vãng lai')} (${bmbGuestPendingVerifyCount})`,
-                      },
-                      {
-                        key: 'ASSIGNED',
-                        label: `${translate('Đã giao kỹ thuật viên')} (${bmbAssignedCount})`,
-                      },
-                      {
-                        key: 'IN_PROGRESS',
-                        label: `${translate('Đang xử lý')} (${bmbInProgressCount})`,
-                      },
-                      {
-                        key: 'COMPLETED',
-                        label: `${translate('Đã sửa xong')} (${bmbCompletedCount})`,
-                      },
-                      { key: 'CLOSED', label: `${translate('Đã đóng')} (${bmbClosedCount})` },
-                    ].map((tab: any) => (
-                      <TouchableOpacity
-                        key={tab.key}
-                        style={[
-                          styles.bmbFilterChip,
-                          bmbTicketFilter === tab.key && styles.bmbFilterChipActive,
-                        ]}
-                        onPress={() => setBmbTicketFilter(tab.key)}
-                      >
-                        <Text
-                          style={[
-                            styles.bmbFilterChipText,
-                            bmbTicketFilter === tab.key && styles.bmbFilterChipTextActive,
-                          ]}
-                        >
-                          {tab.label}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-
-                  <View style={[styles.cardTopRow, { marginVertical: 8 }]}>
-                    <Text style={{ fontWeight: '700', color: '#0F172A', fontSize: 13.5 }}>
-                      {translate("Tất cả sự cố (")}{filteredBmbTickets.length})
-                    </Text>
-                    <Text style={{ color: '#64748B', fontSize: 12.5 }}>{translate("Mới nhất trước")}</Text>
-                  </View>
-
-                  {/* Danh sách Thẻ Sự cố */}
-                  {filteredBmbTickets.map((t, idx) => {
-                    const isSelected = bmbSelectedTicket?.id === t.id;
-                    const isPending = t.status === 'PENDING';
-                    const isAssigned = t.status === 'ASSIGNED';
-                    const isHigh =
-                      (t.finalPriority || t.aiSuggestedPriority) === 'HIGH';
-                    const isAnalyzing = t.aiStatus === 'ANALYZING';
-                    const isManualReview =
-                      t.aiStatus === 'MANUAL_REVIEW' ||
-                      (!isAnalyzing && (t.isAiFallbackManual || !t.aiSuggestedCategory));
-
-                    return (
-                      <StaggeredCardEntrance key={t.id} index={idx}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                        {/* Locale Quick Toggle */}
                         <TouchableOpacity
-                          style={[
-                            styles.resTicketCard,
-                            isSelected && { borderColor: '#2563EB', borderWidth: 2 },
-                          ]}
-                          onPress={() => handleSelectBmbTicket(t)}
+                          onPress={() => setLocale(locale === 'vi' ? 'en' : 'vi')}
+                          style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 4, paddingHorizontal: 8, borderRadius: 6, backgroundColor: bmbTheme.chipBg, borderWidth: 1, borderColor: bmbTheme.cardBorder }}
+                          accessibilityLabel="Chuyển đổi ngôn ngữ / Switch language"
                         >
-                          <View style={styles.cardTopRow}>
-                            <View style={[styles.rowCenter, { flexWrap: 'wrap', gap: 4 }]}>
-                              <Text
-                                style={[
-                                  styles.cardCodeText,
-                                  isSelected && { color: '#2563EB', fontWeight: '800' },
-                                ]}
-                              >
-                                {t.ticketCode}
-                              </Text>
-                              {t.isAnonymous && (
-                                <View style={{ backgroundColor: '#F1F5F9', paddingHorizontal: 5, paddingVertical: 1.5, borderRadius: 4, borderWidth: 1, borderColor: '#CBD5E1' }}>
-                                  <Text style={{ fontSize: 10, fontWeight: '700', color: '#475569' }}>{translate('Ẩn danh')}</Text>
-                                </View>
-                              )}
-                              {t.locationVerificationStatus === 'VERIFIED' ? (
-                                <View style={{ backgroundColor: '#ECFDF5', paddingHorizontal: 5, paddingVertical: 1.5, borderRadius: 4, borderWidth: 1, borderColor: '#A7F3D0' }}>
-                                  <Text style={{ fontSize: 10, fontWeight: '700', color: '#059669' }}>{translate('Đã xác minh vị trí')}</Text>
-                                </View>
-                              ) : t.locationVerificationStatus === 'UNVERIFIED' ? (
-                                <View style={{ backgroundColor: '#FFFBEB', paddingHorizontal: 5, paddingVertical: 1.5, borderRadius: 4, borderWidth: 1, borderColor: '#FDE68A' }}>
-                                  <Text style={{ fontSize: 10, fontWeight: '700', color: '#D97706' }}>{translate('Chưa xác minh vị trí')}</Text>
-                                </View>
-                              ) : null}
-                              {isHigh && (
-                                <Text style={styles.bmbUrgentInlineDot}> {translate("Khẩn cấp")}</Text>
-                              )}
-                            </View>
-                            <View
-                              style={[
-                                styles.statusPill,
-                                { backgroundColor: getStatusBadgeTheme(t.status).bg },
-                              ]}
-                            >
-                              <Text
-                                style={[
-                                  styles.statusPillText,
-                                  { color: getStatusBadgeTheme(t.status).fg },
-                                ]}
-                              >
-                                {formatIncidentStatus(t.status, locale)}
-                              </Text>
-                            </View>
-                          </View>
-
-                          <Text style={styles.cardMainTitle}>{t.title}</Text>
-                          <Text style={styles.cardLocationText}>{formatFriendlyLocationName(t.locationNote, locale)}</Text>
-
-                          <View style={[styles.cardTopRow, { marginTop: 10, marginBottom: 0 }]}>
-                            {isAnalyzing ? (
-                              <View style={{ backgroundColor: '#EFF6FF', borderColor: '#BFDBFE', borderWidth: 1, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, flexDirection: 'row', alignItems: 'center' }}>
-                                <Text style={{ fontSize: 11, fontWeight: '700', color: '#2563EB' }}>
-                                  ⏳ {translate("Đang phân tích")}
-                                </Text>
-                              </View>
-                            ) : isManualReview && !t.finalCategory ? (
-                              <View style={styles.bmbAiTimeoutTag}>
-                                <Text style={styles.bmbAiTimeoutText}>
-                                  {translate("Cần đánh giá thủ công")}</Text>
-                              </View>
-                            ) : (
-                              <View style={styles.bmbAiPurpleMiniTag}>
-                                <Text style={styles.bmbAiPurpleMiniText}>
-                                  {translate(t.finalCategory ? "BMB đã duyệt" : "Gemini:")}{' '}
-                                  {translate(CATEGORY_SHORT_VN[
-                                    t.finalCategory || t.aiSuggestedCategory
-                                  ] || 'Điện - Nước')}
-                                </Text>
-                              </View>
-                            )}
-                            <Text style={{ fontSize: 11.5, color: '#64748B' }}>
-                              {formatDateTime(t.createdAt)}</Text>
-                          </View>
-                        </TouchableOpacity>
-                      </StaggeredCardEntrance>
-                    );
-                  })}
-
-                  {/* Thanh phân trang */}
-                  <View style={[styles.cardTopRow, { marginTop: 8, paddingBottom: 24 }]}>
-                    <Text style={{ fontSize: 12, color: '#64748B' }}>
-                      {translate("Hiển thị ")}{filteredBmbTickets.length} {translate("trong tổng số ")}{tickets.length} {translate("sự cố")}</Text>
-                    <View style={styles.rowCenter}>
-                      <View style={styles.pageNumActive}>
-                        <Text style={{ color: '#2563EB', fontWeight: '800', fontSize: 12 }}>
-                          1
-                        </Text>
-                      </View>
-                      <Text style={styles.pageNumInactive}>2</Text>
-                      <Text style={styles.pageNumInactive}>3</Text>
-                      <Text style={styles.pageNumInactive}>&gt;</Text>
-                    </View>
-                  </View>
-                </ScrollView>
-              )}
-
-              {/* CỘT PHẢI: CHI TIẾT SỰ CỐ & TRỢ LÝ QUYẾT ĐỊNH GEMINI FLASH AI */}
-              {(!isMobileLayout || bmbSelectedTicket) && (
-                <ScrollView
-                  style={[styles.bmbRightInspector, isMobileLayout && styles.bmbMobilePane, isMobileLayout && { borderRadius: 10, padding: 14 }]}
-                  contentContainerStyle={isMobileLayout ? styles.bmbMobilePaneContent : undefined}
-                  showsVerticalScrollIndicator={false}
-                >
-                  {bmbSelectedTicket ? (
-                    <View>
-                      {isMobileLayout && (
-                        <TouchableOpacity
-                          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 14, paddingVertical: 8, paddingHorizontal: 12, backgroundColor: '#EFF6FF', borderRadius: 8, alignSelf: 'flex-start' }}
-                          onPress={() => setBmbSelectedTicket(null)}
-                        >
-                          <Text style={{ fontSize: 13.5, fontWeight: '700', color: '#2563EB' }}>
-                            ← {translate('Quay lại danh sách sự cố')}
+                          <Text style={{ fontSize: 11.5, fontWeight: '700', color: bmbTheme.textPrimary }}>
+                            {locale === 'vi' ? '🇻🇳 VI' : '🇬🇧 EN'}
                           </Text>
                         </TouchableOpacity>
-                      )}
-                      <View style={styles.cardTopRow}>
-                        <Text style={styles.bmbInspectorTitle}>
-                          {translate("Chi tiết sự cố ")}{bmbSelectedTicket.ticketCode}
-                        </Text>
-                        <TouchableOpacity onPress={() => setBmbSelectedTicket(null)}>
-                          <Text style={{ fontSize: 18, color: '#64748B', fontWeight: '700', padding: 4 }}>✕</Text>
+
+                        {/* Theme Quick Toggle */}
+                        <TouchableOpacity
+                          onPress={() => setThemeMode(isDark ? 'light' : 'dark')}
+                          style={{ paddingVertical: 4, paddingHorizontal: 8, borderRadius: 6, backgroundColor: bmbTheme.chipBg, borderWidth: 1, borderColor: bmbTheme.cardBorder }}
+                          accessibilityLabel="Chuyển đổi chế độ sáng/tối / Switch theme"
+                        >
+                          <Text style={{ fontSize: 12 }}>{isDark ? '🌙' : '☀️'}</Text>
+                        </TouchableOpacity>
+
+                        {/* Settings Cog Button */}
+                        <TouchableOpacity
+                          onPress={() => setShowAdminSettingsModal(true)}
+                          style={{ paddingVertical: 4, paddingHorizontal: 7, borderRadius: 6, backgroundColor: bmbTheme.chipBg, borderWidth: 1, borderColor: bmbTheme.cardBorder }}
+                          accessibilityLabel="Cài đặt hệ thống / System settings"
+                        >
+                          <Text style={{ fontSize: 12 }}>⚙️</Text>
+                        </TouchableOpacity>
+
+                        {/* Logout Button */}
+                        <TouchableOpacity
+                          onPress={handleLogout}
+                          style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4, paddingHorizontal: 8, borderRadius: 6, backgroundColor: '#FEE2E2' }}
+                        >
+                          <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#DC2626' }}>{translate('Đăng xuất')}</Text>
                         </TouchableOpacity>
                       </View>
-                      {bmbSelectedTicket.title ? (
-                        <Text
-                          style={{
-                            fontSize: 16,
-                            fontWeight: '700',
-                            color: '#1D4ED8',
-                            marginTop: 2,
-                            marginBottom: 8,
-                          }}
-                        >
-                          {bmbSelectedTicket.title}
-                        </Text>
-                      ) : null}
+                    </View>
 
-                      <View style={[styles.cardTopRow, { marginBottom: 14 }]}>
-                        <View style={[styles.statusPill, { backgroundColor: getStatusBadgeTheme(bmbSelectedTicket.status).bg }]}>
-                          <Text style={[styles.statusPillText, { color: getStatusBadgeTheme(bmbSelectedTicket.status).fg }]}>
-                            {formatIncidentStatus(bmbSelectedTicket.status, locale)}
+                    <ScrollView horizontal style={{ flexGrow: 0, flexShrink: 0 }} showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingTop: 10, paddingBottom: 2 }}>
+                      <TouchableOpacity
+                        style={[{ paddingVertical: 7, paddingHorizontal: 12, borderRadius: 6, backgroundColor: bmbTheme.chipBg, borderWidth: 1, borderColor: bmbTheme.cardBorder }, bmbNavTab === 'TICKETS' && { backgroundColor: bmbTheme.chipActiveBg, borderColor: bmbTheme.chipActiveBg }]}
+                        onPress={() => setBmbNavTab('TICKETS')}
+                      >
+                        <Text style={[{ fontSize: 12, fontWeight: '500', color: bmbTheme.textSecondary }, bmbNavTab === 'TICKETS' && { color: '#FFFFFF', fontWeight: '600' }]}>{translate('Sự cố')}</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={[{ paddingVertical: 7, paddingHorizontal: 12, borderRadius: 6, backgroundColor: bmbTheme.chipBg, borderWidth: 1, borderColor: bmbTheme.cardBorder }, bmbNavTab === 'TECHNICIANS' && { backgroundColor: bmbTheme.chipActiveBg, borderColor: bmbTheme.chipActiveBg }]}
+                        onPress={() => setBmbNavTab('TECHNICIANS')}
+                      >
+                        <Text style={[{ fontSize: 12, fontWeight: '500', color: bmbTheme.textSecondary }, bmbNavTab === 'TECHNICIANS' && { color: '#FFFFFF', fontWeight: '600' }]}>{translate('Kỹ thuật viên')}</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={[{ paddingVertical: 7, paddingHorizontal: 12, borderRadius: 6, backgroundColor: bmbTheme.chipBg, borderWidth: 1, borderColor: bmbTheme.cardBorder }, bmbNavTab === 'APARTMENTS' && { backgroundColor: bmbTheme.chipActiveBg, borderColor: bmbTheme.chipActiveBg }]}
+                        onPress={() => setBmbNavTab('APARTMENTS')}
+                      >
+                        <Text style={[{ fontSize: 12, fontWeight: '500', color: bmbTheme.textSecondary }, bmbNavTab === 'APARTMENTS' && { color: '#FFFFFF', fontWeight: '600' }]}>{translate('Căn hộ & Cư dân')}</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={[{ paddingVertical: 7, paddingHorizontal: 12, borderRadius: 6, backgroundColor: bmbTheme.chipBg, borderWidth: 1, borderColor: bmbTheme.cardBorder }, bmbNavTab === 'ATTENDANCE' && { backgroundColor: bmbTheme.chipActiveBg, borderColor: bmbTheme.chipActiveBg }]}
+                        onPress={() => {
+                          setBmbNavTab('ATTENDANCE');
+                          void fetchBmbAttendance();
+                        }}
+                      >
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                          <Text style={[{ fontSize: 12, fontWeight: '500', color: bmbTheme.textSecondary }, bmbNavTab === 'ATTENDANCE' && { color: '#FFFFFF', fontWeight: '600' }]}>{translate('Chấm công')}</Text>
+                          {bmbAttendanceStats.pendingReviewCount > 0 && (
+                            <View style={{ backgroundColor: '#B91C1C', borderRadius: 6, paddingHorizontal: 5, paddingVertical: 1 }}>
+                              <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '600' }}>{bmbAttendanceStats.pendingReviewCount}</Text>
+                            </View>
+                          )}
+                        </View>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={[{ paddingVertical: 7, paddingHorizontal: 12, borderRadius: 6, backgroundColor: bmbTheme.chipBg, borderWidth: 1, borderColor: bmbTheme.cardBorder }, bmbNavTab === 'PAYROLL' && { backgroundColor: bmbTheme.chipActiveBg, borderColor: bmbTheme.chipActiveBg }]}
+                        onPress={() => setBmbNavTab('PAYROLL')}
+                      >
+                        <Text style={[{ fontSize: 12, fontWeight: '500', color: bmbTheme.textSecondary }, bmbNavTab === 'PAYROLL' && { color: '#FFFFFF', fontWeight: '600' }]}>{translate('Tính lương')}</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={[{ paddingVertical: 7, paddingHorizontal: 12, borderRadius: 6, backgroundColor: bmbTheme.chipBg, borderWidth: 1, borderColor: bmbTheme.cardBorder }, bmbNavTab === 'NOTIFICATIONS' && { backgroundColor: bmbTheme.chipActiveBg, borderColor: bmbTheme.chipActiveBg }]}
+                        onPress={() => setBmbNavTab('NOTIFICATIONS')}
+                      >
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                          <Text style={[{ fontSize: 12, fontWeight: '500', color: bmbTheme.textSecondary }, bmbNavTab === 'NOTIFICATIONS' && { color: '#FFFFFF', fontWeight: '600' }]}>{translate('Thông báo')}</Text>
+                          {unreadCount > 0 && (
+                            <View style={{ backgroundColor: '#B91C1C', borderRadius: 6, paddingHorizontal: 5, paddingVertical: 1 }}>
+                              <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '600' }}>{unreadCount}</Text>
+                            </View>
+                          )}
+                        </View>
+                      </TouchableOpacity>
+                    </ScrollView>
+                  </View>
+                ) : (
+                  <View style={styles.bmbSidebar}>
+                    <ScrollView
+                      style={styles.bmbSidebarNavigation}
+                      contentContainerStyle={{ paddingBottom: 8 }}
+                      showsVerticalScrollIndicator={false}
+                    >
+                      <View style={styles.bmbSidebarBrandRow}>
+                        <View style={{ marginRight: 10 }}><ResiFixLogoMark size={28} /></View>
+                        <Text style={styles.bmbSidebarLogoText} numberOfLines={1}>ResiFix BMB</Text>
+                      </View>
+                      <Text style={styles.bmbSidebarSubText}>{translate("Hệ thống Quản lý Tòa nhà")}</Text>
+
+                      <Text style={styles.bmbWorkspaceHeading}>{translate("KHÔNG GIAN QUẢN LÝ")}</Text>
+
+                      <TouchableOpacity
+                        style={[
+                          styles.bmbMenuBtn,
+                          bmbNavTab === 'TICKETS' && styles.bmbMenuBtnActive,
+                        ]}
+                        onPress={() => setBmbNavTab('TICKETS')}
+                      >
+                        <View style={styles.bmbMenuBtnInner}>
+
+                          <Text
+                            style={[
+                              styles.bmbMenuBtnText,
+                              bmbNavTab === 'TICKETS' && styles.bmbMenuBtnTextActive,
+                            ]}
+                          >
+                            {translate("Quản lý sự cố")}
                           </Text>
                         </View>
-                        <Text style={{ fontSize: 12, color: '#64748B' }}>
-                          {formatDateTime(bmbSelectedTicket.createdAt)}</Text>
+                      </TouchableOpacity>
+
+                      <TouchableOpacity
+                        style={[
+                          styles.bmbMenuBtn,
+                          bmbNavTab === 'TECHNICIANS' && styles.bmbMenuBtnActive,
+                        ]}
+                        onPress={() => setBmbNavTab('TECHNICIANS')}
+                      >
+                        <View style={styles.bmbMenuBtnInner}>
+
+                          <Text
+                            style={[
+                              styles.bmbMenuBtnText,
+                              bmbNavTab === 'TECHNICIANS' && styles.bmbMenuBtnTextActive,
+                            ]}
+                          >
+                            {translate("Kỹ thuật viên ca trực")}
+                          </Text>
+                        </View>
+                      </TouchableOpacity>
+
+                      <TouchableOpacity
+                        style={[
+                          styles.bmbMenuBtn,
+                          bmbNavTab === 'NOTIFICATIONS' && styles.bmbMenuBtnActive,
+                        ]}
+                        onPress={() => setBmbNavTab('NOTIFICATIONS')}
+                      >
+                        <View style={styles.rowBetween}>
+                          <Text
+                            style={[
+                              styles.bmbMenuBtnText,
+                              bmbNavTab === 'NOTIFICATIONS' && styles.bmbMenuBtnTextActive,
+                            ]}
+                          >
+                            {translate("Thông báo hệ thống")}</Text>
+                          {unreadCount > 0 && (
+                            <View style={styles.bmbSidebarNewRedTag}>
+                              <Text style={styles.bmbSidebarNewRedText}>
+                                {unreadCount}
+                              </Text>
+                            </View>
+                          )}
+                        </View>
+                      </TouchableOpacity>
+
+                      <TouchableOpacity
+                        style={[
+                          styles.bmbMenuBtn,
+                          bmbNavTab === 'APARTMENTS' && styles.bmbMenuBtnActive,
+                        ]}
+                        onPress={() => setBmbNavTab('APARTMENTS')}
+                      >
+                        <View style={styles.bmbMenuBtnInner}>
+
+                          <Text
+                            style={[
+                              styles.bmbMenuBtnText,
+                              bmbNavTab === 'APARTMENTS' && styles.bmbMenuBtnTextActive,
+                            ]}
+                          >
+                            {translate("Căn hộ & Cư dân")}
+                          </Text>
+                        </View>
+                      </TouchableOpacity>
+
+                      <TouchableOpacity
+                        style={[
+                          styles.bmbMenuBtn,
+                          bmbNavTab === 'ATTENDANCE' && styles.bmbMenuBtnActive,
+                        ]}
+                        onPress={() => {
+                          setBmbNavTab('ATTENDANCE');
+                          void fetchBmbAttendance();
+                        }}
+                      >
+                        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                          <Text
+                            style={[
+                              styles.bmbMenuBtnText,
+                              bmbNavTab === 'ATTENDANCE' && styles.bmbMenuBtnTextActive,
+                            ]}
+                          >
+                            {translate("Quản lý chấm công")}
+                          </Text>
+                          {bmbAttendanceStats.pendingReviewCount > 0 && (
+                            <View style={{ backgroundColor: '#EF4444', borderRadius: 10, paddingHorizontal: 6, paddingVertical: 1 }}>
+                              <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '700' }}>
+                                {bmbAttendanceStats.pendingReviewCount}
+                              </Text>
+                            </View>
+                          )}
+                        </View>
+                      </TouchableOpacity>
+
+
+                      <TouchableOpacity
+                        style={[
+                          styles.bmbMenuBtn,
+                          bmbNavTab === 'PAYROLL' && styles.bmbMenuBtnActive,
+                        ]}
+                        onPress={() => {
+                          setBmbNavTab('PAYROLL');
+                          void fetchBmbPayrollSummary();
+                        }}
+                      >
+                        <View style={styles.bmbMenuBtnInner}>
+                          <Text
+                            style={[
+                              styles.bmbMenuBtnText,
+                              bmbNavTab === 'PAYROLL' && styles.bmbMenuBtnTextActive,
+                            ]}
+                          >
+                            {translate("Tính lương & Vận hành")}
+                          </Text>
+                        </View>
+                      </TouchableOpacity>
+                    </ScrollView>
+
+                    {/* Quick Settings Bar in Sidebar: Language, Theme, Settings, Logout */}
+                    <View style={{ paddingTop: 12, borderTopWidth: 1, borderTopColor: bmbTheme.cardBorder, backgroundColor: bmbTheme.sidebarBg }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10, gap: 6 }}>
+                        <TouchableOpacity
+                          onPress={() => setLocale(locale === 'vi' ? 'en' : 'vi')}
+                          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 6, paddingHorizontal: 8, borderRadius: 6, backgroundColor: bmbTheme.cardBg, borderWidth: 1, borderColor: bmbTheme.cardBorder }}
+                          accessibilityLabel="Chuyển đổi ngôn ngữ / Switch language"
+                        >
+                          <Text style={{ fontSize: 12, marginRight: 4 }}>🌐</Text>
+                          <Text style={{ fontSize: 12, fontWeight: '600', color: bmbTheme.textPrimary }}>
+                            {locale.toUpperCase()}
+                          </Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                          onPress={() => setThemeMode(isDark ? 'light' : 'dark')}
+                          style={{ paddingVertical: 6, paddingHorizontal: 10, borderRadius: 6, backgroundColor: bmbTheme.cardBg, borderWidth: 1, borderColor: bmbTheme.cardBorder, alignItems: 'center', justifyContent: 'center' }}
+                          accessibilityLabel="Chuyển đổi giao diện Sáng/Tối / Switch theme"
+                        >
+                          <Text style={{ fontSize: 13 }}>{isDark ? '🌙' : '☀️'}</Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                          onPress={() => setShowAdminSettingsModal(true)}
+                          style={{ paddingVertical: 6, paddingHorizontal: 10, borderRadius: 6, backgroundColor: bmbTheme.cardBg, borderWidth: 1, borderColor: bmbTheme.cardBorder, alignItems: 'center', justifyContent: 'center' }}
+                          accessibilityLabel="Cài đặt hệ thống / System settings"
+                        >
+                          <Text style={{ fontSize: 13 }}>⚙️</Text>
+                        </TouchableOpacity>
                       </View>
 
                       <TouchableOpacity
-                        accessibilityRole="button"
-                        style={[styles.technicianCancelButton, { alignSelf: 'flex-start', flex: 0, marginBottom: 14 }]}
-                        onPress={() => {
-                          setBmbDeleteError(null);
-                          setBmbDeleteTicket({ id: bmbSelectedTicket.id, ticketCode: bmbSelectedTicket.ticketCode });
+                        style={{
+                          paddingVertical: 8,
+                          paddingHorizontal: 10,
+                          borderRadius: 8,
+                          backgroundColor: bmbTheme.cardBg,
+                          borderWidth: 1,
+                          borderColor: bmbTheme.cardBorder,
+                          alignItems: 'center',
                         }}
+                        onPress={handleLogout}
                       >
-                        <Text style={[styles.technicianCancelButtonText, { color: '#B91C1C' }]}>
-                          {translate('Xóa sự cố')}
-                        </Text>
+                        <Text style={styles.bmbSidebarLogoutText}>{translate("Đăng xuất")}</Text>
                       </TouchableOpacity>
+                    </View>
+                  </View>
+                )}
 
-                      <Modal
-                        visible={Boolean(bmbDeleteTicket)}
-                        transparent
-                        animationType="fade"
-                        onRequestClose={() => {
-                          if (!bmbDeleteInFlight.current) setBmbDeleteTicket(null);
-                        }}
-                      >
-                        <View style={styles.technicianModalOverlay}>
-                          <AnimatedModalContent visible={Boolean(bmbDeleteTicket)} style={styles.technicianModalCard}>
-                            <Text style={styles.technicianModalTitle}>{translate('Xóa sự cố')}</Text>
-                            <Text style={styles.technicianModalDescription}>
-                              {translate('Bạn muốn xóa sự cố này?')} <Text style={{ fontWeight: '700' }}>{bmbDeleteTicket?.ticketCode}</Text>
+                <ScreenTransition transitionKey={bmbNavTab} style={{ flex: 1, flexDirection: isMobileLayout ? 'column' : 'row' }}>
+                  {bmbNavTab === 'TICKETS' && (
+                    <View style={[styles.bmbContentTwoCols, isMobileLayout && { flexDirection: 'column', padding: 12, gap: 12 }]}>
+                      {/* CỘT GIỮA: DANH SÁCH SỰ CỐ TÒA NHÀ - HIỂN THỊ KHI DESKTOP HOẶC CHƯA CHỌN TICKET */}
+                      {(!isMobileLayout || !bmbSelectedTicket) && (
+                        <ScrollView
+                          style={[styles.bmbCenterColumn, isMobileLayout && styles.bmbMobilePane]}
+                          contentContainerStyle={isMobileLayout ? styles.bmbMobilePaneContent : undefined}
+                          showsVerticalScrollIndicator={false}
+                        >
+                          {toastMsg && (
+                            <View style={[styles.toastBanner, { marginHorizontal: 0 }]}>
+                              <Text style={styles.toastText}>{toastMsg}</Text>
+                            </View>
+                          )}
+
+                          <View style={[styles.cardTopRow, isMobileLayout && styles.bmbMobileHeaderRow]}>
+                            <View style={isMobileLayout ? styles.bmbMobileHeaderText : undefined}>
+                              <Text style={styles.bmbPageTitle}>{translate("Danh sách Sự cố Tòa nhà")}</Text>
+                              <Text style={styles.bmbPageSubtitle}>
+                                {translate("Theo dõi, phê duyệt và điều phối xử lý sự cố")}</Text>
+                            </View>
+                            <View style={styles.rowCenter}>
+                              <RealTimeClock style={{ marginRight: 8 }} />
+                              <Text style={styles.bmbDateLabel}>{new Date().toLocaleDateString('vi-VN')}</Text>
+                            </View>
+                          </View>
+
+                          {/* 4 Thẻ KPI */}
+                          <View style={styles.bmbKpiRow}>
+                            <StaggeredCardEntrance index={0} style={{ flex: 1, minWidth: 0 }}>
+                              <View style={styles.bmbKpiCard}>
+                                <Text style={styles.bmbKpiLabel}>{translate("Chờ duyệt AI")}</Text>
+                                <Text style={[styles.bmbKpiNumber, { color: '#AA2D00' }]}>
+                                  {String(bmbPendingCount).padStart(2, '0')}
+                                </Text>
+                              </View>
+                            </StaggeredCardEntrance>
+
+                            <StaggeredCardEntrance index={1} style={{ flex: 1, minWidth: 0 }}>
+                              <View style={styles.bmbKpiCard}>
+                                <Text style={styles.bmbKpiLabel}>{translate("Đã phân công")}</Text>
+                                <Text style={[styles.bmbKpiNumber, { color: '#1B61C9' }]}>
+                                  {String(bmbAssignedCount).padStart(2, '0')}
+                                </Text>
+                              </View>
+                            </StaggeredCardEntrance>
+
+                            <StaggeredCardEntrance index={2} style={{ flex: 1, minWidth: 0 }}>
+                              <View style={styles.bmbKpiCard}>
+                                <Text style={styles.bmbKpiLabel}>{translate("Đang xử lý")}</Text>
+                                <Text style={[styles.bmbKpiNumber, { color: '#181D26' }]}>
+                                  {String(bmbInProgressCount).padStart(2, '0')}
+                                </Text>
+                              </View>
+                            </StaggeredCardEntrance>
+
+                            <StaggeredCardEntrance index={3} style={{ flex: 1, minWidth: 0 }}>
+                              <View style={styles.bmbKpiCard}>
+                                <Text style={styles.bmbKpiLabel}>{translate("Hoàn thành/Đóng")}</Text>
+                                <Text style={[styles.bmbKpiNumber, { color: '#006400' }]}>
+                                  {String(bmbCompletedCount + bmbClosedCount).padStart(2, '0')}
+                                </Text>
+                              </View>
+                            </StaggeredCardEntrance>
+                          </View>
+
+                          {/* Thanh tìm kiếm */}
+                          <View style={styles.searchBarBox}>
+                            <TextInput
+                              style={styles.searchBarInput}
+                              placeholder={translate("Tìm mã sự cố, căn hộ hoặc thiết bị...")}
+                              placeholderTextColor="#94A3B8"
+                              value={searchQuery}
+                              onChangeText={setSearchQuery}
+                            />
+                          </View>
+
+                          {/* Hàng lọc trạng thái */}
+                          <View style={styles.chipWrapRow}>
+                            {[
+                              { key: 'ALL', label: `${translate('Tất cả')} (${tickets.length})` },
+                              {
+                                key: 'PENDING',
+                                label: `${translate('Chờ duyệt AI')} (${bmbPendingCount})`,
+                              },
+                              {
+                                key: 'GUEST_REVIEW',
+                                label: `${translate('Duyệt khách vãng lai')} (${bmbGuestPendingVerifyCount})`,
+                              },
+                              {
+                                key: 'ASSIGNED',
+                                label: `${translate('Đã giao kỹ thuật viên')} (${bmbAssignedCount})`,
+                              },
+                              {
+                                key: 'IN_PROGRESS',
+                                label: `${translate('Đang xử lý')} (${bmbInProgressCount})`,
+                              },
+                              {
+                                key: 'COMPLETED',
+                                label: `${translate('Đã sửa xong')} (${bmbCompletedCount})`,
+                              },
+                              { key: 'CLOSED', label: `${translate('Đã đóng')} (${bmbClosedCount})` },
+                            ].map((tab: any) => (
+                              <TouchableOpacity
+                                key={tab.key}
+                                style={[
+                                  styles.bmbFilterChip,
+                                  bmbTicketFilter === tab.key && styles.bmbFilterChipActive,
+                                ]}
+                                onPress={() => setBmbTicketFilter(tab.key)}
+                              >
+                                <Text
+                                  style={[
+                                    styles.bmbFilterChipText,
+                                    bmbTicketFilter === tab.key && styles.bmbFilterChipTextActive,
+                                  ]}
+                                >
+                                  {tab.label}
+                                </Text>
+                              </TouchableOpacity>
+                            ))}
+                          </View>
+
+                          <View style={[styles.cardTopRow, { marginVertical: 10 }]}>
+                            <Text style={{ fontWeight: '600', color: '#181D26', fontSize: 13.5 }}>
+                              {translate("Tất cả sự cố (")}{filteredBmbTickets.length})
                             </Text>
-                            {bmbDeleteError && <Text style={{ color: '#B91C1C', marginBottom: 12 }}>{bmbDeleteError}</Text>}
-                            <View style={styles.technicianModalActions}>
+                            <Text style={{ color: '#41454D', fontSize: 12.5 }}>{translate("Mới nhất trước")}</Text>
+                          </View>
+
+                          {/* Danh sách Thẻ Sự cố */}
+                          {filteredBmbTickets.map((t, idx) => {
+                            const isSelected = bmbSelectedTicket?.id === t.id;
+                            const isPending = t.status === 'PENDING';
+                            const isAssigned = t.status === 'ASSIGNED';
+                            const isHigh =
+                              (t.finalPriority || t.aiSuggestedPriority) === 'HIGH';
+                            const isAnalyzing = t.aiStatus === 'ANALYZING';
+                            const isManualReview =
+                              t.aiStatus === 'MANUAL_REVIEW' ||
+                              (!isAnalyzing && (t.isAiFallbackManual || !t.aiSuggestedCategory));
+
+                            return (
+                              <StaggeredCardEntrance key={t.id} index={idx}>
+                                <TouchableOpacity
+                                  style={[
+                                    styles.resTicketCard,
+                                    isSelected && {
+                                      borderColor: isDark ? '#458FFF' : '#181D26',
+                                      borderWidth: 2,
+                                      backgroundColor: isDark ? '#1D2535' : '#F8FAFC',
+                                    },
+                                  ]}
+                                  onPress={() => handleSelectBmbTicket(t)}
+                                >
+                                  <View style={styles.cardTopRow}>
+                                    <View style={[styles.rowCenter, { flexWrap: 'wrap', gap: 6, flex: 1, paddingRight: 8 }]}>
+                                      <Text
+                                        style={[
+                                          styles.cardCodeText,
+                                          isSelected && { color: isDark ? '#60A5FA' : '#181D26', fontWeight: '700' },
+                                        ]}
+                                      >
+                                        {t.ticketCode}
+                                      </Text>
+                                      {t.isAnonymous && (
+                                        <View style={{ backgroundColor: '#F1F5F9', paddingHorizontal: 5, paddingVertical: 1.5, borderRadius: 4, borderWidth: 1, borderColor: '#CBD5E1' }}>
+                                          <Text style={{ fontSize: 10, fontWeight: '700', color: '#475569' }}>{translate('Ẩn danh')}</Text>
+                                        </View>
+                                      )}
+                                      {t.locationVerificationStatus === 'VERIFIED' ? (
+                                        <View style={{ backgroundColor: '#ECFDF5', paddingHorizontal: 5, paddingVertical: 1.5, borderRadius: 4, borderWidth: 1, borderColor: '#A7F3D0' }}>
+                                          <Text style={{ fontSize: 10, fontWeight: '700', color: '#059669' }}>{translate('Đã xác minh vị trí')}</Text>
+                                        </View>
+                                      ) : t.locationVerificationStatus === 'UNVERIFIED' ? (
+                                        <View style={{ backgroundColor: '#FFFBEB', paddingHorizontal: 5, paddingVertical: 1.5, borderRadius: 4, borderWidth: 1, borderColor: '#FDE68A' }}>
+                                          <Text style={{ fontSize: 10, fontWeight: '700', color: '#D97706' }}>{translate('Chưa xác minh vị trí')}</Text>
+                                        </View>
+                                      ) : null}
+                                      {isHigh && (
+                                        <Text style={styles.bmbUrgentInlineDot}> {translate("Khẩn cấp")}</Text>
+                                      )}
+                                    </View>
+                                    <View
+                                      style={[
+                                        styles.statusPill,
+                                        { backgroundColor: getStatusBadgeTheme(t.status).bg },
+                                      ]}
+                                    >
+                                      <Text
+                                        style={[
+                                          styles.statusPillText,
+                                          { color: getStatusBadgeTheme(t.status).fg },
+                                        ]}
+                                      >
+                                        {formatIncidentStatus(t.status, locale)}
+                                      </Text>
+                                    </View>
+                                  </View>
+
+                                  <Text style={styles.cardMainTitle}>{t.title}</Text>
+                                  <Text style={styles.cardLocationText}>{formatFriendlyLocationName(t.locationNote, locale)}</Text>
+
+                                  <View style={[styles.cardTopRow, { marginTop: 10, marginBottom: 0 }]}>
+                                    {isAnalyzing ? (
+                                      <View style={{ backgroundColor: '#EFF6FF', borderColor: '#BFDBFE', borderWidth: 1, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, flexDirection: 'row', alignItems: 'center' }}>
+                                        <Text style={{ fontSize: 11, fontWeight: '700', color: '#2563EB' }}>
+                                          ⏳ {translate("Đang phân tích")}
+                                        </Text>
+                                      </View>
+                                    ) : isManualReview && !t.finalCategory ? (
+                                      <View style={styles.bmbAiTimeoutTag}>
+                                        <Text style={styles.bmbAiTimeoutText}>
+                                          {translate("Cần đánh giá thủ công")}</Text>
+                                      </View>
+                                    ) : (
+                                      <View style={styles.bmbAiPurpleMiniTag}>
+                                        <Text style={styles.bmbAiPurpleMiniText}>
+                                          {translate(t.finalCategory ? "BMB đã duyệt" : "Gemini:")}{' '}
+                                          {translate(CATEGORY_SHORT_VN[
+                                            t.finalCategory || t.aiSuggestedCategory
+                                          ] || 'Điện - Nước')}
+                                        </Text>
+                                      </View>
+                                    )}
+                                    <Text style={{ fontSize: 11.5, color: '#64748B' }}>
+                                      {formatDateTime(t.createdAt)}</Text>
+                                  </View>
+                                </TouchableOpacity>
+                              </StaggeredCardEntrance>
+                            );
+                          })}
+
+                          {/* Thanh phân trang */}
+                          <View style={[styles.cardTopRow, { marginTop: 8, paddingBottom: 24 }]}>
+                            <Text style={{ fontSize: 12, color: '#64748B' }}>
+                              {translate("Hiển thị ")}{filteredBmbTickets.length} {translate("trong tổng số ")}{tickets.length} {translate("sự cố")}</Text>
+                            <View style={styles.rowCenter}>
+                              <View style={styles.pageNumActive}>
+                                <Text style={{ color: '#FFFFFF', fontWeight: '600', fontSize: 12 }}>
+                                  1
+                                </Text>
+                              </View>
+                              <Text style={styles.pageNumInactive}>2</Text>
+                              <Text style={styles.pageNumInactive}>3</Text>
+                              <Text style={styles.pageNumInactive}>&gt;</Text>
+                            </View>
+                          </View>
+                        </ScrollView>
+                      )}
+
+                      {/* CỘT PHẢI: CHI TIẾT SỰ CỐ & TRỢ LÝ QUYẾT ĐỊNH GEMINI FLASH AI */}
+                      {(!isMobileLayout || bmbSelectedTicket) && (
+                        <ScrollView
+                          style={[styles.bmbRightInspector, isMobileLayout && styles.bmbMobilePane, isMobileLayout && { borderRadius: 10, padding: 14 }]}
+                          contentContainerStyle={isMobileLayout ? styles.bmbMobilePaneContent : undefined}
+                          showsVerticalScrollIndicator={false}
+                        >
+                          {bmbSelectedTicket ? (
+                            <View>
+                              {isMobileLayout && (
+                                <TouchableOpacity
+                                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 14, paddingVertical: 8, paddingHorizontal: 12, backgroundColor: '#EFF6FF', borderRadius: 8, alignSelf: 'flex-start' }}
+                                  onPress={() => setBmbSelectedTicket(null)}
+                                >
+                                  <Text style={{ fontSize: 13.5, fontWeight: '700', color: '#2563EB' }}>
+                                    ← {translate('Quay lại danh sách sự cố')}
+                                  </Text>
+                                </TouchableOpacity>
+                              )}
+                              <View style={[styles.cardTopRow, { alignItems: 'center', marginBottom: 4 }]}>
+                                <Text style={[styles.bmbInspectorTitle, { flex: 1, paddingRight: 8 }]} numberOfLines={2}>
+                                  {translate("Chi tiết sự cố ")}{bmbSelectedTicket.ticketCode}
+                                </Text>
+                                <TouchableOpacity
+                                  onPress={() => setBmbSelectedTicket(null)}
+                                  style={{
+                                    width: 34,
+                                    height: 34,
+                                    borderRadius: 9999,
+                                    backgroundColor: '#F8FAFC',
+                                    borderWidth: 1,
+                                    borderColor: '#DDDDDD',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                  }}
+                                  accessibilityRole="button"
+                                  accessibilityLabel={translate('Đóng')}
+                                >
+                                  <Text style={{ fontSize: 14, color: '#41454D', fontWeight: '600' }}>✕</Text>
+                                </TouchableOpacity>
+                              </View>
+                              {bmbSelectedTicket.title ? (
+                                <Text
+                                  style={{
+                                    fontSize: 19,
+                                    fontWeight: '600',
+                                    color: '#181D26',
+                                    lineHeight: 26,
+                                    marginTop: 2,
+                                    marginBottom: 10,
+                                    flexShrink: 1,
+                                  }}
+                                >
+                                  {bmbSelectedTicket.title}
+                                </Text>
+                              ) : null}
+
+                              <View style={[styles.cardTopRow, { marginBottom: 12 }]}>
+                                <View style={[styles.statusPill, { backgroundColor: getStatusBadgeTheme(bmbSelectedTicket.status).bg }]}>
+                                  <Text style={[styles.statusPillText, { color: getStatusBadgeTheme(bmbSelectedTicket.status).fg }]}>
+                                    {formatIncidentStatus(bmbSelectedTicket.status, locale)}
+                                  </Text>
+                                </View>
+                                <Text style={{ fontSize: 12, color: '#41454D' }}>
+                                  {formatDateTime(bmbSelectedTicket.createdAt)}</Text>
+                              </View>
+
                               <TouchableOpacity
                                 accessibilityRole="button"
-                                style={styles.technicianCancelButton}
-                                disabled={bmbDeletingTicket}
+                                style={{
+                                  alignSelf: 'flex-start',
+                                  minHeight: 38,
+                                  paddingHorizontal: 14,
+                                  paddingVertical: 8,
+                                  borderRadius: 8,
+                                  backgroundColor: '#FFFFFF',
+                                  borderWidth: 1,
+                                  borderColor: '#FCA5A5',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  marginBottom: 16,
+                                }}
                                 onPress={() => {
+                                  setBmbDeleteError(null);
+                                  setBmbDeleteTicket({ id: bmbSelectedTicket.id, ticketCode: bmbSelectedTicket.ticketCode });
+                                }}
+                              >
+                                <Text style={{ color: '#B91C1C', fontSize: 12.5, fontWeight: '600' }}>
+                                  {translate('Xóa sự cố')}
+                                </Text>
+                              </TouchableOpacity>
+
+                              <Modal
+                                visible={Boolean(bmbDeleteTicket)}
+                                transparent
+                                animationType="fade"
+                                onRequestClose={() => {
                                   if (!bmbDeleteInFlight.current) setBmbDeleteTicket(null);
                                 }}
                               >
-                                <Text style={styles.technicianCancelButtonText}>{translate('Hủy')}</Text>
-                              </TouchableOpacity>
-                              <TouchableOpacity
-                                accessibilityRole="button"
-                                style={[styles.primaryActionBtn, { flex: 1, backgroundColor: '#B91C1C', opacity: bmbDeletingTicket ? 0.65 : 1 }]}
-                                disabled={bmbDeletingTicket}
-                                onPress={handleDeleteBmbTicket}
-                              >
-                                <Text style={styles.primaryActionBtnText}>
-                                  {bmbDeletingTicket ? translate('Đang xử lý...') : translate('Xác nhận xóa')}
-                                </Text>
-                              </TouchableOpacity>
-                            </View>
-                          </AnimatedModalContent>
-                        </View>
-                      </Modal>
-
-                      <Text style={styles.bmbSmallSectionHead}>
-                        {bmbSelectedTicket.isAnonymous
-                          ? translate("DUYỆT BÁO CÁO KHÁCH VÃNG LAI (XÁC MINH QR & GPS)")
-                          : translate("THÔNG TIN CƯ DÂN PHẢN ÁNH")}
-                      </Text>
-
-                      {bmbSelectedTicket.isAnonymous ? (
-                        (() => {
-                          const gv = bmbSelectedTicket.guestVerification || {};
-                          const gvStatus: 'PENDING_VERIFICATION' | 'VERIFIED' | 'REJECTED' =
-                            bmbSelectedTicket.guestVerificationStatus ||
-                            gv.guestVerificationStatus ||
-                            (bmbSelectedTicket.bmbAdminNote?.startsWith('[TỪ CHỐI')
-                              ? 'REJECTED'
-                              : bmbSelectedTicket.status !== 'PENDING' || bmbSelectedTicket.bmbApprovedById
-                                ? 'VERIFIED'
-                                : 'PENDING_VERIFICATION');
-                          const qrTypeLabel =
-                            gv.qrType === 'APARTMENT' || bmbSelectedTicket.locationNote?.includes('ROOM:') || bmbSelectedTicket.locationNote?.includes('Căn hộ')
-                              ? 'QR Căn hộ'
-                              : 'QR Khu vực chung';
-                          const anomalyList: string[] = Array.isArray(gv.anomalyFlags) ? gv.anomalyFlags : [];
-
-                          return (
-                            <View style={{
-                              backgroundColor: gvStatus === 'REJECTED' ? '#FEF2F2' : gvStatus === 'VERIFIED' ? '#F0FDF4' : '#FFFBEB',
-                              borderWidth: 1.5,
-                              borderColor: gvStatus === 'REJECTED' ? '#FCA5A5' : gvStatus === 'VERIFIED' ? '#86EFAC' : '#FCD34D',
-                              borderRadius: 10,
-                              padding: 12,
-                              marginTop: 6,
-                              marginBottom: 10,
-                            }}>
-                              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6, flexWrap: 'wrap', gap: 6 }}>
-                                <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#0F172A' }}>
-                                  {translate("Khách vãng lai")} • {translate(qrTypeLabel)}
-                                </Text>
-                                <View style={{
-                                  backgroundColor: gvStatus === 'REJECTED' ? '#FEE2E2' : gvStatus === 'VERIFIED' ? '#DCFCE7' : '#FEF3C7',
-                                  paddingHorizontal: 8,
-                                  paddingVertical: 2.5,
-                                  borderRadius: 6,
-                                  borderWidth: 1,
-                                  borderColor: gvStatus === 'REJECTED' ? '#F87171' : gvStatus === 'VERIFIED' ? '#4ADE80' : '#FBBF24',
-                                }}>
-                                  <Text style={{
-                                    fontSize: 11,
-                                    fontWeight: '800',
-                                    color: gvStatus === 'REJECTED' ? '#B91C1C' : gvStatus === 'VERIFIED' ? '#15803D' : '#B45309',
-                                  }}>
-                                    {gvStatus === 'REJECTED'
-                                      ? translate('Đã từ chối báo cáo')
-                                      : gvStatus === 'VERIFIED'
-                                        ? translate('BMB đã xác minh hợp lệ')
-                                        : translate('Chờ BMB xác minh')}
-                                  </Text>
-                                </View>
-                              </View>
-
-                              <Text style={{ fontSize: 12, color: '#334155', marginBottom: 3 }}>
-                                <Text style={{ fontWeight: '700' }}>{translate('Thời gian gửi:')}</Text> {formatDateTime(bmbSelectedTicket.createdAt)}
-                                {gv.capturedAt ? ` • Chụp lúc: ${formatDateTime(gv.capturedAt)}` : ''}
-                              </Text>
-                              <Text style={{ fontSize: 12, color: '#334155', marginBottom: 3 }}>
-                                <Text style={{ fontWeight: '700' }}>{translate('Mã QR & Loại:')}</Text> {gv.qrCode || bmbSelectedTicket.area?.qrCode || 'QR ResiFix'} ({translate(qrTypeLabel)})
-                              </Text>
-                              <Text style={{ fontSize: 12, color: '#334155', marginBottom: 3 }}>
-                                <Text style={{ fontWeight: '700' }}>{translate('Trạng thái GPS:')}</Text>{' '}
-                                {bmbSelectedTicket.locationVerificationStatus === 'VERIFIED' ? translate('Đã xác minh trong tòa nhà') : translate('Cần kiểm tra vị trí')}{' '}
-                                {gv.gpsAccuracy ? ` • Sai số ±${gv.gpsAccuracy}m` : ''}
-                                {gv.distanceMeters !== null && gv.distanceMeters !== undefined ? ` • Cách tâm ~${gv.distanceMeters}m` : ''}
-                              </Text>
-                              <Text style={{ fontSize: 11.5, color: '#475569', fontStyle: 'italic' }}>
-                                {bmbSelectedTicket.locationVerificationReason || translate("Đã ghi nhận dữ liệu vị trí từ thiết bị khách vãng lai.")}
-                              </Text>
-
-                              {anomalyList.length > 0 && (
-                                <View style={{ backgroundColor: '#FEF2F2', borderRadius: 6, padding: 8, marginTop: 6, borderWidth: 1, borderColor: '#FECACA' }}>
-                                  <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#B91C1C' }}>
-                                    {translate('Dấu hiệu cần lưu ý:')} {anomalyList.join(' • ')}
-                                  </Text>
-                                </View>
-                              )}
-
-                              {gvStatus === 'VERIFIED' && gv.verifiedByName && (
-                                <Text style={{ fontSize: 11.5, color: '#15803D', marginTop: 6, fontWeight: '600' }}>
-                                  {translate('Người duyệt:')} {gv.verifiedByName} ({formatDateTime(gv.verifiedAt)})
-                                </Text>
-                              )}
-
-                              {gvStatus === 'REJECTED' && (
-                                <View style={{ backgroundColor: '#FFFFFF', borderRadius: 6, padding: 8, marginTop: 6, borderWidth: 1, borderColor: '#FCA5A5' }}>
-                                  <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#B91C1C' }}>
-                                    {translate('Lý do từ chối:')} {gv.rejectionReason || bmbSelectedTicket.bmbAdminNote || 'Không đạt yêu cầu xác minh'}
-                                  </Text>
-                                  {gv.verifiedByName && (
-                                    <Text style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>
-                                      {translate('Người từ chối:')} {gv.verifiedByName} • {formatDateTime(gv.verifiedAt)}
+                                <View style={styles.technicianModalOverlay}>
+                                  <AnimatedModalContent visible={Boolean(bmbDeleteTicket)} style={styles.technicianModalCard}>
+                                    <Text style={styles.technicianModalTitle}>{translate('Xóa sự cố')}</Text>
+                                    <Text style={styles.technicianModalDescription}>
+                                      {translate('Bạn muốn xóa sự cố này?')} <Text style={{ fontWeight: '700' }}>{bmbDeleteTicket?.ticketCode}</Text>
                                     </Text>
-                                  )}
-                                </View>
-                              )}
-
-                              {/* Hai nút hành động BMB: Duyệt báo cáo / Từ chối báo cáo */}
-                              {gvStatus === 'PENDING_VERIFICATION' && (
-                                <View style={{ marginTop: 10, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#FDE68A' }}>
-                                  <View style={{ flexDirection: 'row', gap: 8 }}>
-                                    <TouchableOpacity
-                                      style={{
-                                        flex: 1,
-                                        backgroundColor: '#16A34A',
-                                        paddingVertical: 9,
-                                        borderRadius: 8,
-                                        alignItems: 'center',
-                                        opacity: bmbGuestVerifyBusy ? 0.6 : 1,
-                                      }}
-                                      onPress={() => handleBmbVerifyGuestReport(bmbSelectedTicket.id, 'APPROVE')}
-                                      disabled={bmbGuestVerifyBusy}
-                                    >
-                                      <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '700' }}>
-                                        {translate('Duyệt báo cáo hợp lệ')}
-                                      </Text>
-                                    </TouchableOpacity>
-
-                                    <TouchableOpacity
-                                      style={{
-                                        flex: 1,
-                                        backgroundColor: '#DC2626',
-                                        paddingVertical: 9,
-                                        borderRadius: 8,
-                                        alignItems: 'center',
-                                        opacity: bmbGuestVerifyBusy ? 0.6 : 1,
-                                      }}
-                                      onPress={() => setShowBmbGuestRejectInput((prev) => !prev)}
-                                      disabled={bmbGuestVerifyBusy}
-                                    >
-                                      <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '700' }}>
-                                        {translate('Từ chối báo cáo')}
-                                      </Text>
-                                    </TouchableOpacity>
-                                  </View>
-
-                                  {showBmbGuestRejectInput && (
-                                    <View style={{ marginTop: 8, backgroundColor: '#FFFFFF', padding: 10, borderRadius: 8, borderWidth: 1, borderColor: '#FCA5A5' }}>
-                                      <Text style={{ fontSize: 12, fontWeight: '700', color: '#B91C1C', marginBottom: 4 }}>
-                                        {translate('Nhập lý do từ chối báo cáo khách vãng lai *')}
-                                      </Text>
-                                      <TextInput
-                                        style={[styles.bmbWebInput, { marginBottom: 8, fontSize: 12.5 }]}
-                                        value={bmbGuestRejectReason}
-                                        onChangeText={setBmbGuestRejectReason}
-                                        placeholder={translate('VD: Ảnh chụp mờ không rõ thiết bị, vị trí GPS ngoài tòa nhà...')}
-                                        placeholderTextColor="#94A3B8"
-                                      />
-                                      <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>
-                                        <TouchableOpacity
-                                          style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 6, backgroundColor: '#F1F5F9' }}
-                                          onPress={() => {
-                                            setShowBmbGuestRejectInput(false);
-                                            setBmbGuestRejectReason('');
-                                          }}
-                                        >
-                                          <Text style={{ fontSize: 12, color: '#475569', fontWeight: '600' }}>{translate('Hủy')}</Text>
-                                        </TouchableOpacity>
-                                        <TouchableOpacity
-                                          style={{ paddingVertical: 6, paddingHorizontal: 14, borderRadius: 6, backgroundColor: '#DC2626' }}
-                                          onPress={() => handleBmbVerifyGuestReport(bmbSelectedTicket.id, 'REJECT')}
-                                          disabled={bmbGuestVerifyBusy}
-                                        >
-                                          <Text style={{ fontSize: 12, color: '#FFFFFF', fontWeight: '700' }}>
-                                            {translate('Xác nhận Từ chối')}
-                                          </Text>
-                                        </TouchableOpacity>
-                                      </View>
+                                    {bmbDeleteError && <Text style={{ color: '#B91C1C', marginBottom: 12 }}>{bmbDeleteError}</Text>}
+                                    <View style={styles.technicianModalActions}>
+                                      <TouchableOpacity
+                                        accessibilityRole="button"
+                                        style={styles.technicianCancelButton}
+                                        disabled={bmbDeletingTicket}
+                                        onPress={() => {
+                                          if (!bmbDeleteInFlight.current) setBmbDeleteTicket(null);
+                                        }}
+                                      >
+                                        <Text style={styles.technicianCancelButtonText}>{translate('Hủy')}</Text>
+                                      </TouchableOpacity>
+                                      <TouchableOpacity
+                                        accessibilityRole="button"
+                                        style={[styles.primaryActionBtn, { flex: 1, backgroundColor: '#B91C1C', opacity: bmbDeletingTicket ? 0.65 : 1 }]}
+                                        disabled={bmbDeletingTicket}
+                                        onPress={handleDeleteBmbTicket}
+                                      >
+                                        <Text style={styles.primaryActionBtnText}>
+                                          {bmbDeletingTicket ? translate('Đang xử lý...') : translate('Xác nhận xóa')}
+                                        </Text>
+                                      </TouchableOpacity>
                                     </View>
-                                  )}
+                                  </AnimatedModalContent>
                                 </View>
-                              )}
-                            </View>
-                          );
-                        })()
-                      ) : null}
+                              </Modal>
 
-                      <View
-                        style={{
-                          backgroundColor: '#F8FAFC',
-                          borderWidth: 1,
-                          borderColor: '#E2E8F0',
-                          borderRadius: 10,
-                          padding: 12,
-                          marginTop: 6,
-                          marginBottom: 4,
-                        }}
-                      >
-                        <View style={[styles.cardTopRow, { alignItems: 'flex-start', marginBottom: 0 }]}>
-                          <View style={{ flex: 1, paddingRight: 8 }}>
-                            <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#64748B', marginBottom: 2 }}>
-                              {translate("Vị trí xảy ra")}
-                            </Text>
-                            <Text style={{ fontSize: 13, fontWeight: '700', color: '#0F172A' }}>
-                              {formatFriendlyLocationName(bmbSelectedTicket.locationNote, locale)}
-                            </Text>
-                          </View>
-                          <View style={styles.qrVerifiedPill}>
-                            <Text style={styles.qrVerifiedPillText}>{translate("Đã xác thực QR")}</Text>
-                          </View>
-                        </View>
-
-                        <View style={{ height: 1, backgroundColor: '#E2E8F0', marginVertical: 10 }} />
-
-                        <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#64748B', marginBottom: 4 }}>
-                          {translate("Mô tả ban đầu của người báo")}
-                        </Text>
-                        <Text style={[styles.bmbInspectorDesc, { marginTop: 0, marginBottom: 0 }]}>
-                          {bmbSelectedTicket.description}
-                        </Text>
-                      </View>
-
-                      {/* KHU VỰC ẢNH HIỆN TRƯỜNG (CHỈ LẤY ẢNH SCENE_BEFORE BAN ĐẦU) */}
-                      {(() => {
-                        const residentMedia = getResidentReportedMedia(bmbSelectedTicket);
-
-                        return (
-                          <View style={{ marginVertical: 12 }}>
-                            <View style={[styles.cardTopRow, { marginBottom: 8 }]}>
                               <Text style={styles.bmbSmallSectionHead}>
-                                {translate("ẢNH HIỆN TRƯỜNG")}
+                                {bmbSelectedTicket.isAnonymous
+                                  ? translate("DUYỆT BÁO CÁO KHÁCH VÃNG LAI (XÁC MINH QR & GPS)")
+                                  : translate("THÔNG TIN CƯ DÂN PHẢN ÁNH")}
                               </Text>
-                              {residentMedia.length > 0 && (
-                                <View style={[styles.statusPill, { backgroundColor: '#EFF6FF', paddingHorizontal: 8, paddingVertical: 2 }]}>
-                                  <Text style={[styles.statusPillText, { color: '#2563EB', fontWeight: '700', fontSize: 11.5 }]}>
-                                    {residentMedia.length} {translate("ảnh")}
-                                  </Text>
+
+                              {bmbSelectedTicket.isAnonymous ? (
+                                (() => {
+                                  const gv = bmbSelectedTicket.guestVerification || {};
+                                  const gvStatus: 'PENDING_VERIFICATION' | 'VERIFIED' | 'REJECTED' =
+                                    bmbSelectedTicket.guestVerificationStatus ||
+                                    gv.guestVerificationStatus ||
+                                    (bmbSelectedTicket.bmbAdminNote?.startsWith('[TỪ CHỐI')
+                                      ? 'REJECTED'
+                                      : bmbSelectedTicket.status !== 'PENDING' || bmbSelectedTicket.bmbApprovedById
+                                        ? 'VERIFIED'
+                                        : 'PENDING_VERIFICATION');
+                                  const qrTypeLabel =
+                                    gv.qrType === 'APARTMENT' || bmbSelectedTicket.locationNote?.includes('ROOM:') || bmbSelectedTicket.locationNote?.includes('Căn hộ')
+                                      ? 'QR Căn hộ'
+                                      : 'QR Khu vực chung';
+                                  const anomalyList: string[] = Array.isArray(gv.anomalyFlags) ? gv.anomalyFlags : [];
+
+                                  return (
+                                    <View style={{
+                                      backgroundColor: gvStatus === 'REJECTED' ? '#FEF2F2' : gvStatus === 'VERIFIED' ? '#F0FDF4' : '#FFFBEB',
+                                      borderWidth: 1.5,
+                                      borderColor: gvStatus === 'REJECTED' ? '#FCA5A5' : gvStatus === 'VERIFIED' ? '#86EFAC' : '#FCD34D',
+                                      borderRadius: 10,
+                                      padding: 12,
+                                      marginTop: 6,
+                                      marginBottom: 10,
+                                    }}>
+                                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6, flexWrap: 'wrap', gap: 6 }}>
+                                        <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#0F172A' }}>
+                                          {translate("Khách vãng lai")} • {translate(qrTypeLabel)}
+                                        </Text>
+                                        <View style={{
+                                          backgroundColor: gvStatus === 'REJECTED' ? '#FEE2E2' : gvStatus === 'VERIFIED' ? '#DCFCE7' : '#FEF3C7',
+                                          paddingHorizontal: 8,
+                                          paddingVertical: 2.5,
+                                          borderRadius: 6,
+                                          borderWidth: 1,
+                                          borderColor: gvStatus === 'REJECTED' ? '#F87171' : gvStatus === 'VERIFIED' ? '#4ADE80' : '#FBBF24',
+                                        }}>
+                                          <Text style={{
+                                            fontSize: 11,
+                                            fontWeight: '800',
+                                            color: gvStatus === 'REJECTED' ? '#B91C1C' : gvStatus === 'VERIFIED' ? '#15803D' : '#B45309',
+                                          }}>
+                                            {gvStatus === 'REJECTED'
+                                              ? translate('Đã từ chối báo cáo')
+                                              : gvStatus === 'VERIFIED'
+                                                ? translate('BMB đã xác minh hợp lệ')
+                                                : translate('Chờ BMB xác minh')}
+                                          </Text>
+                                        </View>
+                                      </View>
+
+                                      <Text style={{ fontSize: 12, color: '#334155', marginBottom: 3 }}>
+                                        <Text style={{ fontWeight: '700' }}>{translate('Thời gian gửi:')}</Text> {formatDateTime(bmbSelectedTicket.createdAt)}
+                                        {gv.capturedAt ? ` • Chụp lúc: ${formatDateTime(gv.capturedAt)}` : ''}
+                                      </Text>
+                                      <Text style={{ fontSize: 12, color: '#334155', marginBottom: 3 }}>
+                                        <Text style={{ fontWeight: '700' }}>{translate('Mã QR & Loại:')}</Text> {gv.qrCode || bmbSelectedTicket.area?.qrCode || 'QR ResiFix'} ({translate(qrTypeLabel)})
+                                      </Text>
+                                      <Text style={{ fontSize: 12, color: '#334155', marginBottom: 3 }}>
+                                        <Text style={{ fontWeight: '700' }}>{translate('Trạng thái GPS:')}</Text>{' '}
+                                        {bmbSelectedTicket.locationVerificationStatus === 'VERIFIED' ? translate('Đã xác minh trong tòa nhà') : translate('Cần kiểm tra vị trí')}{' '}
+                                        {gv.gpsAccuracy ? ` • Sai số ±${gv.gpsAccuracy}m` : ''}
+                                        {gv.distanceMeters !== null && gv.distanceMeters !== undefined ? ` • Cách tâm ~${gv.distanceMeters}m` : ''}
+                                      </Text>
+                                      <Text style={{ fontSize: 11.5, color: '#475569', fontStyle: 'italic' }}>
+                                        {bmbSelectedTicket.locationVerificationReason || translate("Đã ghi nhận dữ liệu vị trí từ thiết bị khách vãng lai.")}
+                                      </Text>
+
+                                      {anomalyList.length > 0 && (
+                                        <View style={{ backgroundColor: '#FEF2F2', borderRadius: 6, padding: 8, marginTop: 6, borderWidth: 1, borderColor: '#FECACA' }}>
+                                          <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#B91C1C' }}>
+                                            {translate('Dấu hiệu cần lưu ý:')} {anomalyList.join(' • ')}
+                                          </Text>
+                                        </View>
+                                      )}
+
+                                      {gvStatus === 'VERIFIED' && gv.verifiedByName && (
+                                        <Text style={{ fontSize: 11.5, color: '#15803D', marginTop: 6, fontWeight: '600' }}>
+                                          {translate('Người duyệt:')} {gv.verifiedByName} ({formatDateTime(gv.verifiedAt)})
+                                        </Text>
+                                      )}
+
+                                      {gvStatus === 'REJECTED' && (
+                                        <View style={{ backgroundColor: '#FFFFFF', borderRadius: 6, padding: 8, marginTop: 6, borderWidth: 1, borderColor: '#FCA5A5' }}>
+                                          <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#B91C1C' }}>
+                                            {translate('Lý do từ chối:')} {gv.rejectionReason || bmbSelectedTicket.bmbAdminNote || 'Không đạt yêu cầu xác minh'}
+                                          </Text>
+                                          {gv.verifiedByName && (
+                                            <Text style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>
+                                              {translate('Người từ chối:')} {gv.verifiedByName} • {formatDateTime(gv.verifiedAt)}
+                                            </Text>
+                                          )}
+                                        </View>
+                                      )}
+
+                                      {/* Hai nút hành động BMB: Duyệt báo cáo / Từ chối báo cáo */}
+                                      {gvStatus === 'PENDING_VERIFICATION' && (
+                                        <View style={{ marginTop: 10, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#FDE68A' }}>
+                                          <View style={{ flexDirection: 'row', gap: 8 }}>
+                                            <TouchableOpacity
+                                              style={{
+                                                flex: 1,
+                                                backgroundColor: '#16A34A',
+                                                paddingVertical: 9,
+                                                borderRadius: 8,
+                                                alignItems: 'center',
+                                                opacity: bmbGuestVerifyBusy ? 0.6 : 1,
+                                              }}
+                                              onPress={() => handleBmbVerifyGuestReport(bmbSelectedTicket.id, 'APPROVE')}
+                                              disabled={bmbGuestVerifyBusy}
+                                            >
+                                              <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '700' }}>
+                                                {translate('Duyệt báo cáo hợp lệ')}
+                                              </Text>
+                                            </TouchableOpacity>
+
+                                            <TouchableOpacity
+                                              style={{
+                                                flex: 1,
+                                                backgroundColor: '#DC2626',
+                                                paddingVertical: 9,
+                                                borderRadius: 8,
+                                                alignItems: 'center',
+                                                opacity: bmbGuestVerifyBusy ? 0.6 : 1,
+                                              }}
+                                              onPress={() => setShowBmbGuestRejectInput((prev) => !prev)}
+                                              disabled={bmbGuestVerifyBusy}
+                                            >
+                                              <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '700' }}>
+                                                {translate('Từ chối báo cáo')}
+                                              </Text>
+                                            </TouchableOpacity>
+                                          </View>
+
+                                          {showBmbGuestRejectInput && (
+                                            <View style={{ marginTop: 8, backgroundColor: '#FFFFFF', padding: 10, borderRadius: 8, borderWidth: 1, borderColor: '#FCA5A5' }}>
+                                              <Text style={{ fontSize: 12, fontWeight: '700', color: '#B91C1C', marginBottom: 4 }}>
+                                                {translate('Nhập lý do từ chối báo cáo khách vãng lai *')}
+                                              </Text>
+                                              <TextInput
+                                                style={[styles.bmbWebInput, { marginBottom: 8, fontSize: 12.5 }]}
+                                                value={bmbGuestRejectReason}
+                                                onChangeText={setBmbGuestRejectReason}
+                                                placeholder={translate('VD: Ảnh chụp mờ không rõ thiết bị, vị trí GPS ngoài tòa nhà...')}
+                                                placeholderTextColor="#94A3B8"
+                                              />
+                                              <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>
+                                                <TouchableOpacity
+                                                  style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 6, backgroundColor: '#F1F5F9' }}
+                                                  onPress={() => {
+                                                    setShowBmbGuestRejectInput(false);
+                                                    setBmbGuestRejectReason('');
+                                                  }}
+                                                >
+                                                  <Text style={{ fontSize: 12, color: '#475569', fontWeight: '600' }}>{translate('Hủy')}</Text>
+                                                </TouchableOpacity>
+                                                <TouchableOpacity
+                                                  style={{ paddingVertical: 6, paddingHorizontal: 14, borderRadius: 6, backgroundColor: '#DC2626' }}
+                                                  onPress={() => handleBmbVerifyGuestReport(bmbSelectedTicket.id, 'REJECT')}
+                                                  disabled={bmbGuestVerifyBusy}
+                                                >
+                                                  <Text style={{ fontSize: 12, color: '#FFFFFF', fontWeight: '700' }}>
+                                                    {translate('Xác nhận Từ chối')}
+                                                  </Text>
+                                                </TouchableOpacity>
+                                              </View>
+                                            </View>
+                                          )}
+                                        </View>
+                                      )}
+                                    </View>
+                                  );
+                                })()
+                              ) : null}
+
+                              <View
+                                style={{
+                                  backgroundColor: '#F8FAFC',
+                                  borderWidth: 1,
+                                  borderColor: '#DDDDDD',
+                                  borderRadius: 10,
+                                  padding: 14,
+                                  marginTop: 8,
+                                  marginBottom: 6,
+                                }}
+                              >
+                                <View style={[styles.cardTopRow, { alignItems: 'flex-start', marginBottom: 0, gap: 8 }]}>
+                                  <View style={{ flex: 1, minWidth: 0 }}>
+                                    <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#41454D', marginBottom: 3 }}>
+                                      {translate("Vị trí xảy ra")}
+                                    </Text>
+                                    <Text style={{ fontSize: 14, fontWeight: '600', color: '#181D26', flexShrink: 1 }}>
+                                      {formatFriendlyLocationName(bmbSelectedTicket.locationNote, locale)}
+                                    </Text>
+                                  </View>
+                                  <View style={styles.qrVerifiedPill}>
+                                    <Text style={styles.qrVerifiedPillText}>{translate("Đã xác thực QR")}</Text>
+                                  </View>
                                 </View>
-                              )}
-                            </View>
 
-                            {residentMedia.length === 0 ? (
-                              <View style={{
-                                backgroundColor: '#F8FAFC',
-                                borderWidth: 1,
-                                borderColor: '#E2E8F0',
-                                borderRadius: 8,
-                                paddingVertical: 12,
-                                paddingHorizontal: 14,
-                                flexDirection: 'row',
-                                alignItems: 'center',
-                                gap: 10,
-                              }}>
+                                <View style={{ height: 1, backgroundColor: '#DDDDDD', marginVertical: 12 }} />
 
-                                <Text style={{ fontSize: 13, color: '#64748B', fontStyle: 'italic' }}>
-                                  {translate("Chưa có ảnh hiện trường.")}
+                                <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#41454D', marginBottom: 4 }}>
+                                  {translate("Mô tả ban đầu của người báo")}
+                                </Text>
+                                <Text style={[styles.bmbInspectorDesc, { marginTop: 0, marginBottom: 0 }]}>
+                                  {bmbSelectedTicket.description}
                                 </Text>
                               </View>
-                            ) : (
-                              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-                                {residentMedia.map((item, idx) => (
-                                  <TouchableOpacity
-                                    key={item.id || idx}
-                                    style={{
-                                      width: 76,
-                                      height: 76,
-                                      borderRadius: 8,
-                                      borderWidth: 1.5,
-                                      borderColor: '#CBD5E1',
-                                      overflow: 'hidden',
-                                      backgroundColor: '#F1F5F9',
-                                      position: 'relative',
-                                    }}
-                                    activeOpacity={0.8}
-                                    onPress={() => openReportedPhoto(residentMedia, idx)}
-                                  >
-                                    {failedPhotoUrls[item.url] ? (
-                                      <View style={{ flex: 1, backgroundColor: '#FEE2E2', alignItems: 'center', justifyContent: 'center', padding: 4 }}>
 
-                                        <Text style={{ fontSize: 9, color: '#DC2626', textAlign: 'center', fontWeight: '600' }}>
-                                          {translate("Lỗi tải ảnh")}
+                              {/* KHU VỰC ẢNH HIỆN TRƯỜNG (CHỈ LẤY ẢNH SCENE_BEFORE BAN ĐẦU) */}
+                              {(() => {
+                                const residentMedia = getResidentReportedMedia(bmbSelectedTicket);
+
+                                return (
+                                  <View style={{ marginVertical: 12 }}>
+                                    <View style={[styles.cardTopRow, { marginBottom: 8 }]}>
+                                      <Text style={styles.bmbSmallSectionHead}>
+                                        {translate("ẢNH HIỆN TRƯỜNG")}
+                                      </Text>
+                                      {residentMedia.length > 0 && (
+                                        <View style={[styles.statusPill, { backgroundColor: '#EFF6FF', paddingHorizontal: 8, paddingVertical: 2 }]}>
+                                          <Text style={[styles.statusPillText, { color: '#2563EB', fontWeight: '700', fontSize: 11.5 }]}>
+                                            {residentMedia.length} {translate("ảnh")}
+                                          </Text>
+                                        </View>
+                                      )}
+                                    </View>
+
+                                    {residentMedia.length === 0 ? (
+                                      <View style={{
+                                        backgroundColor: '#F8FAFC',
+                                        borderWidth: 1,
+                                        borderColor: '#E2E8F0',
+                                        borderRadius: 8,
+                                        paddingVertical: 12,
+                                        paddingHorizontal: 14,
+                                        flexDirection: 'row',
+                                        alignItems: 'center',
+                                        gap: 10,
+                                      }}>
+
+                                        <Text style={{ fontSize: 13, color: '#64748B', fontStyle: 'italic' }}>
+                                          {translate("Chưa có ảnh hiện trường.")}
                                         </Text>
                                       </View>
                                     ) : (
-                                      <Image
-                                        source={{ uri: item.url }}
-                                        style={{ width: '100%', height: '100%' }}
-                                        resizeMode="cover"
-                                        onError={() => setFailedPhotoUrls((prev) => ({ ...prev, [item.url]: true }))}
-                                      />
+                                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                                        {residentMedia.map((item, idx) => (
+                                          <TouchableOpacity
+                                            key={item.id || idx}
+                                            style={{
+                                              width: 76,
+                                              height: 76,
+                                              borderRadius: 8,
+                                              borderWidth: 1.5,
+                                              borderColor: '#CBD5E1',
+                                              overflow: 'hidden',
+                                              backgroundColor: '#F1F5F9',
+                                              position: 'relative',
+                                            }}
+                                            activeOpacity={0.8}
+                                            onPress={() => openReportedPhoto(residentMedia, idx)}
+                                          >
+                                            {failedPhotoUrls[item.url] ? (
+                                              <View style={{ flex: 1, backgroundColor: '#FEE2E2', alignItems: 'center', justifyContent: 'center', padding: 4 }}>
+
+                                                <Text style={{ fontSize: 9, color: '#DC2626', textAlign: 'center', fontWeight: '600' }}>
+                                                  {translate("Lỗi tải ảnh")}
+                                                </Text>
+                                              </View>
+                                            ) : (
+                                              <Image
+                                                source={{ uri: item.url }}
+                                                style={{ width: '100%', height: '100%' }}
+                                                resizeMode="cover"
+                                                onError={() => setFailedPhotoUrls((prev) => ({ ...prev, [item.url]: true }))}
+                                              />
+                                            )}
+                                            <View style={{
+                                              position: 'absolute',
+                                              bottom: 3,
+                                              right: 3,
+                                              backgroundColor: 'rgba(15, 23, 42, 0.72)',
+                                              borderRadius: 4,
+                                              paddingHorizontal: 4,
+                                              paddingVertical: 1,
+                                            }}>
+                                              <Text style={{ color: '#FFFFFF', fontSize: 9.5, fontWeight: '700' }}>
+                                                {idx + 1}
+                                              </Text>
+                                            </View>
+                                          </TouchableOpacity>
+                                        ))}
+                                      </View>
                                     )}
-                                    <View style={{
-                                      position: 'absolute',
-                                      bottom: 3,
-                                      right: 3,
-                                      backgroundColor: 'rgba(15, 23, 42, 0.72)',
-                                      borderRadius: 4,
-                                      paddingHorizontal: 4,
-                                      paddingVertical: 1,
-                                    }}>
-                                      <Text style={{ color: '#FFFFFF', fontSize: 9.5, fontWeight: '700' }}>
-                                        {idx + 1}
-                                      </Text>
-                                    </View>
-                                  </TouchableOpacity>
-                                ))}
-                              </View>
-                            )}
-                          </View>
-                        );
-                      })()}
-
-                      {/* TIẾN ĐỘ XỬ LÝ SỰ CỐ & SLA (BMB INSPECTOR) */}
-                      {renderIncidentProgressTimeline(bmbSelectedTicket, 'BMB')}
-
-                      {bmbSelectedTicket.hasArrivedOnSite && bmbSelectedTicket.arrivalPhotoUrl ? (
-                        <View style={[styles.whiteSectionCard, { marginTop: 10 }]}>
-                          <Text style={styles.cardBlockTitle}>{translate('Xác nhận KTV đến hiện trường')}</Text>
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                            <TouchableOpacity
-                              onPress={() =>
-                                setViewingPhotoModal({
-                                  url: bmbSelectedTicket.arrivalPhotoUrl,
-                                  title: translate('Ảnh KTV xác nhận tại hiện trường'),
-                                  meta: {
-                                    techName: bmbSelectedTicket.assignedTech?.fullName || 'KTV',
-                                    time: bmbSelectedTicket.arrivedAt,
-                                  },
-                                })
-                              }
-                            >
-                              <Image
-                                source={{ uri: bmbSelectedTicket.arrivalPhotoUrl }}
-                                style={{ width: 72, height: 72, borderRadius: 8, borderWidth: 1, borderColor: '#CBD5E1' }}
-                              />
-                            </TouchableOpacity>
-                            <View style={{ flex: 1 }}>
-                              <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#0F172A' }}>
-                                {bmbSelectedTicket.assignedTech?.fullName || 'KTV'}
-                              </Text>
-                              {bmbSelectedTicket.arrivedAt ? (
-                                <Text style={{ fontSize: 12, color: '#475569', marginTop: 2 }}>
-                                  {translate('Đến lúc:')} {formatDateTime(bmbSelectedTicket.arrivedAt)}
-                                </Text>
-                              ) : null}
-                              {(() => {
-                                const fromIso = bmbSelectedTicket.assignedAt || bmbSelectedTicket.bmbApprovedAt;
-                                const toIso = bmbSelectedTicket.arrivedAt;
-                                if (!fromIso || !toIso) return null;
-                                const mins = Math.floor((new Date(toIso).getTime() - new Date(fromIso).getTime()) / 60000);
-                                if (isNaN(mins) || mins < 0) return null;
-                                return (
-                                  <Text style={{ fontSize: 12, fontWeight: '700', marginTop: 2, color: mins <= 15 ? '#15803D' : '#B91C1C' }}>
-                                    ⏱️ {translate('Phản hồi')} {mins} {translate('phút')}{' '}
-                                    {mins <= 15 ? translate('(Đúng giờ ≤ 15p)') : `(${translate('Trễ')} ${mins - 15} ${translate('phút')})`}
-                                  </Text>
+                                  </View>
                                 );
                               })()}
-                            </View>
-                          </View>
-                        </View>
-                      ) : null}
 
-                      {/* HỘP GỢI Ý TỪ GEMINI FLASH AI */}
-                      <View style={styles.bmbGeminiPurpleCard}>
-                        <View style={styles.cardTopRow}>
-                          <Text style={styles.bmbGeminiCardTitle}>
-                            {translate(
-                              bmbSelectedTicket.aiStatus === 'ANALYZING'
-                                ? "Trợ lý AI Gemini"
-                                : bmbSelectedTicket.aiStatus === 'MANUAL_REVIEW' || bmbSelectedTicket.isAiFallbackManual
-                                  ? "Phân tích & Quy tắc hệ thống"
-                                  : "Phân tích & Đề xuất từ AI"
-                            )}
-                          </Text>
-                          <View
-                            style={[
-                              styles.bmbLatencyGreenPill,
-                              bmbSelectedTicket.aiStatus === 'ANALYZING' && {
-                                backgroundColor: '#EFF6FF',
-                                borderColor: '#BFDBFE',
-                              },
-                              (bmbSelectedTicket.aiStatus === 'MANUAL_REVIEW' ||
-                                bmbSelectedTicket.isAiFallbackManual) && {
-                                backgroundColor: '#FEF2F2',
-                                borderColor: '#FECACA',
-                              },
-                            ]}
-                          >
-                            <Text
-                              style={[
-                                styles.bmbLatencyGreenText,
-                                bmbSelectedTicket.aiStatus === 'ANALYZING' && { color: '#2563EB' },
-                                (bmbSelectedTicket.aiStatus === 'MANUAL_REVIEW' ||
-                                  bmbSelectedTicket.isAiFallbackManual) && { color: '#DC2626' },
-                              ]}
-                            >
-                              {translate(
-                                bmbSelectedTicket.aiStatus === 'ANALYZING'
-                                  ? "Đang phân tích..."
-                                  : bmbSelectedTicket.aiStatus === 'MANUAL_REVIEW' ||
-                                    bmbSelectedTicket.isAiFallbackManual
-                                    ? "Cần đánh giá thủ công"
-                                    : !bmbSelectedTicket.aiSuggestedCategory
-                                      ? "Không thể phân tích"
-                                      : "Đã phân tích (Gemini)"
-                              )}
-                            </Text>
-                          </View>
-                        </View>
+                              {/* TIẾN ĐỘ XỬ LÝ SỰ CỐ & SLA (BMB INSPECTOR) */}
+                              {renderIncidentProgressTimeline(bmbSelectedTicket, 'BMB')}
 
-                        <Text style={styles.bmbAiSummaryBullet}>
-                          {translate("Tóm tắt: ")}
-                          {bmbSelectedTicket.aiStatus === 'ANALYZING'
-                            ? translate("AI đang phân tích mô tả và ảnh hiện trường trong nền. BMB có thể phân loại và giao việc ngay mà không cần chờ AI.")
-                            : bmbSelectedTicket.aiSummary?.replace(/^\[Trợ lý AI ResiFix\]\s*/, '') ||
-                            bmbSelectedTicket.description ||
-                            bmbSelectedTicket.title}
-                        </Text>
-
-                        {(() => {
-                          const aiRaw = bmbSelectedTicket?.aiRawResponse;
-                          const aiReasoning = aiRaw?.reasoning || (bmbSelectedTicket.isAiFallbackManual ? 'Đánh giá sơ bộ theo quy tắc hệ thống dựa trên từ khóa mô tả sự cố.' : null);
-                          const aiRequiredSpecialty = aiRaw?.requiredSpecialty || (bmbSelectedTicket.aiSuggestedCategory ? (CATEGORY_VN[bmbSelectedTicket.aiSuggestedCategory] || 'Bảo trì tổng quát') : null);
-                          const aiSafetyWarnings = aiRaw?.safetyWarnings || bmbSelectedTicket.aiDiscrepancyNotes || null;
-
-                          if (!bmbSelectedTicket.aiSuggestedCategory) return null;
-
-                          return (
-                            <View style={{
-                              backgroundColor: '#FFFFFF',
-                              borderRadius: 8,
-                              padding: 10,
-                              marginVertical: 8,
-                              borderWidth: 1,
-                              borderColor: '#E2E8F0',
-                              gap: 5,
-                            }}>
-                              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
-                                <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#1E293B' }}>
-                                  • {translate("Danh mục đề xuất")}:{' '}
-                                </Text>
-                                <Text style={{ fontSize: 12.5, color: '#2563EB', fontWeight: '700' }}>
-                                  {translate(CATEGORY_VN[bmbSelectedTicket.aiSuggestedCategory])}
-                                </Text>
-                              </View>
-
-                              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
-                                <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#1E293B' }}>
-                                  • {translate("Mức độ đề xuất")}:{' '}
-                                </Text>
-                                <Text style={{
-                                  fontSize: 12.5,
-                                  fontWeight: '700',
-                                  color: bmbSelectedTicket.aiSuggestedPriority === 'HIGH' ? '#DC2626' : bmbSelectedTicket.aiSuggestedPriority === 'LOW' ? '#16A34A' : '#D97706',
-                                }}>
-                                  {translate(PRIORITY_VN[bmbSelectedTicket.aiSuggestedPriority])}
-                                </Text>
-                              </View>
-
-                              {aiReasoning ? (
-                                <View style={{ marginTop: 2 }}>
-                                  <Text style={{ fontSize: 12, color: '#334155' }}>
-                                    <Text style={{ fontWeight: '700', color: '#1E293B' }}>• {translate("Lý do")}: </Text>
-                                    {aiReasoning}
-                                  </Text>
-                                </View>
-                              ) : null}
-
-                              {aiRequiredSpecialty ? (
-                                <View style={{ marginTop: 2 }}>
-                                  <Text style={{ fontSize: 12, color: '#334155' }}>
-                                    <Text style={{ fontWeight: '700', color: '#1E293B' }}>• {translate("Chuyên môn cần thiết")}: </Text>
-                                    <Text style={{ fontWeight: '600', color: '#0F172A' }}>{aiRequiredSpecialty}</Text>
-                                  </Text>
-                                </View>
-                              ) : null}
-
-                              {aiSafetyWarnings ? (
-                                <View style={{ backgroundColor: '#FFFBEB', borderWidth: 1, borderColor: '#FDE68A', borderRadius: 6, padding: 8, marginTop: 4 }}>
-                                  <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#B45309' }}>
-                                    {translate("Lưu ý an toàn / Cần xác minh:")}
-                                  </Text>
-                                  <Text style={{ fontSize: 11.5, color: '#92400E', marginTop: 2 }}>
-                                    {aiSafetyWarnings}
-                                  </Text>
-                                </View>
-                              ) : null}
-
-                              <Text style={{ fontSize: 11.5, color: '#64748B', fontStyle: 'italic', marginTop: 3 }}>
-                                • {translate("Kết luận cuối cùng")}: {translate("Chờ BMB xem xét và phê duyệt.")}
-                              </Text>
-                            </View>
-                          );
-                        })()}
-
-                        <Text style={styles.fieldLabel}>{translate("Danh mục sự cố")}</Text>
-                        <TouchableOpacity
-                          style={styles.bmbDropdownBox}
-                          onPress={() => {
-                            const nextIdx =
-                              (CATEGORIES_LIST.indexOf(bmbCategory) + 1) %
-                              CATEGORIES_LIST.length;
-                            setBmbCategory(CATEGORIES_LIST[nextIdx]);
-                          }}
-                        >
-                          <Text style={styles.bmbDropdownValue}>
-                            {translate(CATEGORY_VN[bmbCategory] || 'Hệ thống Điện - Nước')}
-                          </Text>
-                          <Text style={{ color: '#64748B' }}>⌄</Text>
-                        </TouchableOpacity>
-
-                        <Text style={styles.fieldLabel}>{translate("Mức độ ưu tiên")}</Text>
-                        <TouchableOpacity
-                          style={[
-                            styles.bmbDropdownBox,
-                            bmbPriority === 'HIGH' && {
-                              borderColor: '#EF4444',
-                              backgroundColor: '#FEF2F2',
-                            },
-                          ]}
-                          onPress={() => {
-                            const nextIdx =
-                              (PRIORITIES_LIST.indexOf(bmbPriority) + 1) %
-                              PRIORITIES_LIST.length;
-                            setBmbPriority(PRIORITIES_LIST[nextIdx]);
-                          }}
-                        >
-                          <Text
-                            style={[
-                              styles.bmbDropdownValue,
-                              bmbPriority === 'HIGH' && { color: '#DC2626', fontWeight: '800' },
-                            ]}
-                          >
-                            {translate(PRIORITY_VN[bmbPriority])}
-                          </Text>
-                          <Text style={{ color: bmbPriority === 'HIGH' ? '#DC2626' : '#64748B' }}>⌄</Text>
-                        </TouchableOpacity>
-
-                        <Text style={styles.bmbRiskR1Hint}>
-                          {translate("BMB có thể điều chỉnh gợi ý của AI trước khi duyệt.")}
-                        </Text>
-                      </View>
-
-                      {/* NẾU SỰ CỐ ĐÃ ĐƯỢC PHÂN CÔNG (status !== 'PENDING') */}
-                      {bmbSelectedTicket.status !== 'PENDING' ? (
-                        <View
-                          style={{
-                            marginTop: 14,
-                            backgroundColor: '#F0FDF4',
-                            borderWidth: 1.5,
-                            borderColor: '#BBF7D0',
-                            borderRadius: 10,
-                            padding: 14,
-                          }}
-                        >
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-                            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: '#16A34A' }} />
-                            <Text style={{ fontSize: 14, fontWeight: '700', color: '#166534' }}>
-                              {translate("Đã giao việc thành công")}
-                            </Text>
-                          </View>
-
-                          <View style={{ gap: 6 }}>
-                            <Text style={{ fontSize: 13, color: '#1E293B' }}>
-                              <Text style={{ fontWeight: '700', color: '#475569' }}>{translate("Kỹ thuật viên")}: </Text>
-                              <Text style={{ fontWeight: '700', color: '#0F172A' }}>
-                                {bmbSelectedTicket.assignedTech?.fullName || (technicians.find((t: any) => t.id === bmbSelectedTicket.assignedTechId)?.fullName) || 'Kỹ thuật viên'}
-                              </Text>
-                              {(bmbSelectedTicket.assignedTech?.specialtyLabel || (technicians.find((t: any) => t.id === bmbSelectedTicket.assignedTechId)?.specialtyLabel)) ? (
-                                <Text style={{ fontSize: 12, color: '#2563EB', fontWeight: '600' }}>
-                                  {' '}({bmbSelectedTicket.assignedTech?.specialtyLabel || (technicians.find((t: any) => t.id === bmbSelectedTicket.assignedTechId)?.specialtyLabel)})
-                                </Text>
-                              ) : null}
-                            </Text>
-
-                            <Text style={{ fontSize: 13, color: '#1E293B' }}>
-                              <Text style={{ fontWeight: '700', color: '#475569' }}>{translate("Thời gian giao")}: </Text>
-                              {formatDateTime(bmbSelectedTicket.assignedAt || bmbSelectedTicket.bmbApprovedAt || bmbSelectedTicket.updatedAt)}
-                            </Text>
-
-                            <Text style={{ fontSize: 13, color: '#1E293B' }}>
-                              <Text style={{ fontWeight: '700', color: '#475569' }}>{translate("Trạng thái")}: </Text>
-                              <Text style={{ fontWeight: '700', color: getStatusBadgeTheme(bmbSelectedTicket.status).fg }}>
-                                {formatIncidentStatus(bmbSelectedTicket.status, locale)}
-                              </Text>
-                            </Text>
-
-                            {bmbSelectedTicket.bmbAdminNote && (
-                              <View style={{ marginTop: 4, backgroundColor: '#FFFFFF', padding: 8, borderRadius: 6, borderWidth: 1, borderColor: '#DCFCE7' }}>
-                                <Text style={{ fontSize: 12, color: '#475569' }}>
-                                  <Text style={{ fontWeight: '700' }}>{translate("Ghi chú điều phối")}: </Text>
-                                  {bmbSelectedTicket.bmbAdminNote}
-                                </Text>
-                              </View>
-                            )}
-                          </View>
-                        </View>
-                      ) : (
-                        <>
-                          {/* GỢI Ý KỸ THUẬT VIÊN THEO CHUYÊN MÔN & KHOẢNG CÁCH */}
-                          <View style={{ marginTop: 14, marginBottom: 4 }}>
-                            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-                              <Text style={[styles.fieldLabel, { marginTop: 0, marginBottom: 0 }]}>
-                                {translate("Kỹ thuật viên gợi ý")}
-                              </Text>
-                              {loadingSuggestions && (
-                                <Text style={{ fontSize: 11, color: '#64748B' }}>
-                                  {translate("Đang tìm KTV phù hợp...")}
-                                </Text>
-                              )}
-                            </View>
-
-                            {!bmbCategory ? (
-                              <Text style={{ fontSize: 12, color: '#64748B', fontStyle: 'italic', marginBottom: 6 }}>
-                                {translate("Chọn danh mục để xem gợi ý kỹ thuật viên")}
-                              </Text>
-                            ) : suggestedTechnicians.length > 0 ? (
-                              <View style={{ gap: 8, marginBottom: 8 }}>
-                                {suggestedTechnicians.map((tech: any) => {
-                                  const isSelected = bmbTechId === tech.id;
-                                  return (
+                              {bmbSelectedTicket.hasArrivedOnSite && bmbSelectedTicket.arrivalPhotoUrl ? (
+                                <View style={[styles.whiteSectionCard, { marginTop: 10 }]}>
+                                  <Text style={styles.cardBlockTitle}>{translate('Xác nhận KTV đến hiện trường')}</Text>
+                                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                                     <TouchableOpacity
-                                      key={tech.id}
-                                      onPress={() => setBmbTechId(tech.id)}
-                                      style={{
-                                        flexDirection: 'row',
-                                        alignItems: 'center',
-                                        justifyContent: 'space-between',
-                                        padding: 10,
-                                        borderRadius: 8,
-                                        borderWidth: 1.5,
-                                        borderColor: isSelected ? '#2563EB' : '#E2E8F0',
-                                        backgroundColor: isSelected ? '#EFF6FF' : '#F8FAFC',
-                                      }}
-                                    >
-                                      <View style={{ flex: 1, marginRight: 8 }}>
-                                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                                          <Text style={{ fontSize: 13, fontWeight: '700', color: isSelected ? '#1E40AF' : '#1E293B' }}>
-                                            {tech.fullName}
-                                          </Text>
-                                          <View style={{ backgroundColor: '#DBEAFE', paddingHorizontal: 6, paddingVertical: 1, borderRadius: 4 }}>
-                                            <Text style={{ fontSize: 10.5, fontWeight: '600', color: '#1E40AF' }}>
-                                              {tech.specialtyLabel || tech.specialty}
-                                            </Text>
-                                          </View>
-                                        </View>
-                                        <Text style={{ fontSize: 11.5, color: isSelected ? '#1D4ED8' : '#64748B', marginTop: 3 }}>
-                                          {tech.reason}
-                                        </Text>
-                                      </View>
-                                      <View style={{
-                                        paddingHorizontal: 8,
-                                        paddingVertical: 4,
-                                        borderRadius: 6,
-                                        backgroundColor: isSelected ? '#2563EB' : '#FFFFFF',
-                                        borderWidth: 1,
-                                        borderColor: isSelected ? '#2563EB' : '#CBD5E1',
-                                      }}>
-                                        <Text style={{ fontSize: 11, fontWeight: '700', color: isSelected ? '#FFFFFF' : '#475569' }}>
-                                          {isSelected ? translate('Đang chọn') : translate('Chọn')}
-                                        </Text>
-                                      </View>
-                                    </TouchableOpacity>
-                                  );
-                                })}
-                              </View>
-                            ) : suggestionsMessage ? (
-                              <View style={{ backgroundColor: '#FEF2F2', padding: 10, borderRadius: 8, borderWidth: 1, borderColor: '#FECACA', marginBottom: 8 }}>
-                                <Text style={{ fontSize: 12, color: '#B91C1C', fontWeight: '700' }}>
-                                  {translate("Chưa có kỹ thuật viên đáp ứng đầy đủ điều kiện")}
-                                </Text>
-                                <Text style={{ fontSize: 11.5, color: '#7F1D1D', marginTop: 2 }}>
-                                  {suggestionsMessage}
-                                </Text>
-                              </View>
-                            ) : null}
-                          </View>
-
-                          {/* Phân công Kỹ thuật viên đang trực */}
-                          <Text style={[styles.fieldLabel, { marginTop: 14 }]}>
-                            {translate("Phân công kỹ thuật viên")}
-                          </Text>
-                          {(() => {
-                            const selTech = bmbTechId ? technicians.find((x) => x.id === bmbTechId) || null : null;
-                            const isSelTechMissing = bmbSelectedTechMissing || (!selTech && technicians.length > 0 && !bmbTechId);
-                            const isSelTechEligible = Boolean(selTech && (selTech.isEligibleForAssignment ?? selTech.isOnDuty));
-                            const selIneligibleReason = getTechnicianIneligibleReason(selTech, isSelTechMissing);
-                            const isManuallySelected = suggestedTechnicians.length === 0 || !suggestedTechnicians.some((t: any) => t.id === bmbTechId);
-                            return (
-                              <>
-                                <TouchableOpacity
-                                  style={[
-                                    styles.bmbDropdownBox,
-                                    !isSelTechEligible && { borderColor: '#EF4444', backgroundColor: '#FEF2F2' },
-                                  ]}
-                                  onPress={() => {
-                                    if (technicians.length > 0) {
-                                      const idx = technicians.findIndex((x) => x.id === bmbTechId);
-                                      const nextTech = technicians[(idx + 1) % technicians.length];
-                                      if (nextTech) {
-                                        bmbSelectedTechMissingRef.current = false;
-                                        setBmbSelectedTechMissing(false);
-                                        setBmbTechId(nextTech.id);
+                                      onPress={() =>
+                                        setViewingPhotoModal({
+                                          url: bmbSelectedTicket.arrivalPhotoUrl,
+                                          title: translate('Ảnh KTV xác nhận tại hiện trường'),
+                                          meta: {
+                                            techName: bmbSelectedTicket.assignedTech?.fullName || 'KTV',
+                                            time: bmbSelectedTicket.arrivedAt,
+                                          },
+                                        })
                                       }
-                                    }
-                                  }}
-                                >
-                                  <Text style={[styles.bmbDropdownValue, !isSelTechEligible && { color: '#DC2626' }]}>
-                                    {selTech
-                                      ? `${selTech.fullName} (${selTech.activeShiftName || selTech.shiftName || 'Ca sáng'})${!isSelTechEligible
-                                        ? ' [Ngoài ca / Đã kết thúc]'
-                                        : isManuallySelected
-                                          ? ' [Phân công thủ công BMB]'
-                                          : ' [Đang trực]'
-                                      }`
-                                      : isSelTechMissing
-                                        ? translate('Vui lòng chọn lại kỹ thuật viên')
-                                        : translate('Chưa có KTV')}
-                                  </Text>
-                                  <Text style={{ color: !isSelTechEligible ? '#DC2626' : '#64748B' }}>⌄</Text>
-                                </TouchableOpacity>
-
-                                {selIneligibleReason && (
-                                  <Text style={{ fontSize: 11.5, color: '#DC2626', marginTop: 4, fontWeight: '600' }}>
-                                    {selIneligibleReason}
-                                  </Text>
-                                )}
-
-                                <View style={[styles.techDivider, { marginTop: 16 }]} />
-
-                                {(() => {
-                                  const gvSt = bmbSelectedTicket?.isAnonymous
-                                    ? (bmbSelectedTicket.guestVerificationStatus ||
-                                      bmbSelectedTicket.guestVerification?.guestVerificationStatus ||
-                                      (bmbSelectedTicket.bmbAdminNote?.startsWith('[TỪ CHỐI')
-                                        ? 'REJECTED'
-                                        : bmbSelectedTicket.status !== 'PENDING' || bmbSelectedTicket.bmbApprovedById
-                                          ? 'VERIFIED'
-                                          : 'PENDING_VERIFICATION'))
-                                    : 'VERIFIED';
-                                  const isGuestBlocked = bmbSelectedTicket?.isAnonymous && gvSt !== 'VERIFIED';
-
-                                  return (
-                                    <>
-                                      {isGuestBlocked && (
-                                        <Text style={{ fontSize: 11.5, color: gvSt === 'REJECTED' ? '#DC2626' : '#D97706', marginBottom: 8, fontWeight: '700' }}>
-                                          {gvSt === 'REJECTED'
-                                            ? 'Báo cáo khách vãng lai này đã bị từ chối, không được đưa vào danh sách phân công KTV.'
-                                            : '⏳ Vui lòng bấm "Duyệt báo cáo hợp lệ" ở mục xác minh phía trên trước khi phân công KTV.'}
+                                    >
+                                      <Image
+                                        source={{ uri: bmbSelectedTicket.arrivalPhotoUrl }}
+                                        style={{ width: 72, height: 72, borderRadius: 8, borderWidth: 1, borderColor: '#CBD5E1' }}
+                                      />
+                                    </TouchableOpacity>
+                                    <View style={{ flex: 1 }}>
+                                      <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#0F172A' }}>
+                                        {bmbSelectedTicket.assignedTech?.fullName || 'KTV'}
+                                      </Text>
+                                      {bmbSelectedTicket.arrivedAt ? (
+                                        <Text style={{ fontSize: 12, color: '#475569', marginTop: 2 }}>
+                                          {translate('Đến lúc:')} {formatDateTime(bmbSelectedTicket.arrivedAt)}
                                         </Text>
-                                      )}
-                                      <TouchableOpacity
-                                        style={[
-                                          styles.bmbWebLoginBtn,
-                                          (isDispatching || loading || !bmbSelectedTicket || !bmbTechId || !isSelTechEligible || isGuestBlocked) && { opacity: 0.6 },
-                                          (!isSelTechEligible || isGuestBlocked) && { backgroundColor: '#94A3B8' },
-                                        ]}
-                                        onPress={() => handleBmbDispatch()}
-                                        disabled={isDispatching || loading || !bmbSelectedTicket || !bmbTechId || !isSelTechEligible || isGuestBlocked}
-                                      >
-                                        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-                                          {isDispatching && <ActivityIndicator size="small" color="#FFFFFF" />}
-                                          <Text style={styles.bmbWebLoginBtnText}>
-                                            {isDispatching ? translate("Đang giao việc...") : translate("Xác nhận & Giao việc")}
+                                      ) : null}
+                                      {(() => {
+                                        const fromIso = bmbSelectedTicket.assignedAt || bmbSelectedTicket.bmbApprovedAt;
+                                        const toIso = bmbSelectedTicket.arrivedAt;
+                                        if (!fromIso || !toIso) return null;
+                                        const mins = Math.floor((new Date(toIso).getTime() - new Date(fromIso).getTime()) / 60000);
+                                        if (isNaN(mins) || mins < 0) return null;
+                                        return (
+                                          <Text style={{ fontSize: 12, fontWeight: '700', marginTop: 2, color: mins <= 15 ? '#15803D' : '#B91C1C' }}>
+                                            ⏱️ {translate('Phản hồi')} {mins} {translate('phút')}{' '}
+                                            {mins <= 15 ? translate('(Đúng giờ ≤ 15p)') : `(${translate('Trễ')} ${mins - 15} ${translate('phút')})`}
                                           </Text>
-                                        </View>
-                                      </TouchableOpacity>
-                                    </>
-                                  );
-                                })()}
-                              </>
-                            );
-                          })()}
-                        </>
-                      )}
-                    </View>
-                  ) : (
-                    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 60 }}>
+                                        );
+                                      })()}
+                                    </View>
+                                  </View>
+                                </View>
+                              ) : null}
 
-                      <Text style={{ fontSize: 15, fontWeight: '700', color: '#334155' }}>
-                        {translate('Chưa chọn sự cố nào')}
-                      </Text>
-                      <Text style={{ fontSize: 13, color: '#64748B', textAlign: 'center', marginTop: 4, maxWidth: 260 }}>
-                        {translate('Vui lòng bấm chọn một sự cố từ danh sách bên trái để xem chi tiết và phê duyệt.')}
-                      </Text>
-                    </View>
-                  )}
-                </ScrollView>
-              )}
-            </View>
-          )}
-
-          {/* ==================================================================== */}
-          {/* MÀN HÌNH 02 BMB: KỸ THUẬT VIÊN CA TRỰC & WORKLOAD (FIGMA 02 BMB)     */}
-          {/* ==================================================================== */}
-          {bmbNavTab === 'TECHNICIANS' && (
-            <View style={[styles.bmbContentTwoCols, isMobileLayout && { flexDirection: 'column', padding: 12, gap: 12 }]}>
-              {isMobileLayout && renderBmbMobilePaneTabs(
-                locale === 'vi' ? 'Danh sách KTV' : 'Technicians',
-                locale === 'vi' ? 'Giao việc & tải việc' : 'Assign & workload',
-                bmbTechSubTab === 'LIST',
-                () => setBmbTechSubTab('LIST'),
-                () => setBmbTechSubTab('ASSIGN'),
-              )}
-              {/* CỘT GIỮA: DANH SÁCH KỸ THUẬT VIÊN & TẢI CÔNG VIỆC */}
-              {(!isMobileLayout || bmbTechSubTab === 'LIST') && (
-                <ScrollView
-                  style={[styles.bmbCenterColumn, isMobileLayout && styles.bmbMobilePane]}
-                  contentContainerStyle={isMobileLayout ? styles.bmbMobilePaneContent : undefined}
-                  showsVerticalScrollIndicator={false}
-                  keyboardShouldPersistTaps={isMobileLayout ? 'handled' : undefined}
-                >
-                  {toastMsg && (
-                    <View style={[styles.toastBanner, { marginHorizontal: 0 }]}>
-                      <Text style={styles.toastText}>{toastMsg}</Text>
-                    </View>
-                  )}
-                  <Text style={styles.bmbPageTitle}>
-                    {translate("Kỹ thuật viên & Tải công việc")}</Text>
-                  <Text style={styles.bmbPageSubtitle}>
-                    {translate("Theo dõi và điều phối công việc cho kỹ thuật viên")}</Text>
-
-                  <TouchableOpacity style={styles.technicianAddButton} onPress={openCreateTechnician}>
-                    <Text style={styles.technicianAddButtonText}>+ {translate('Thêm kỹ thuật viên')}</Text>
-                  </TouchableOpacity>
-
-                  <View style={[styles.chipWrapRow, { marginTop: 12 }]}>
-                    <View style={styles.bmbStatPill}>
-                      <Text style={styles.bmbStatPillText}>{translate('Đang trực:')} {onDutyTechnicianCount} KTV</Text>
-                    </View>
-                    <View style={styles.bmbStatPill}>
-                      <Text style={styles.bmbStatPillText}>{translate('Đang xử lý:')} {openTechnicianWorkCount} việc</Text>
-                    </View>
-                    <View style={styles.bmbStatPill}>
-                      <Text style={styles.bmbStatPillText}>{translate('Sẵn sàng:')} {availableTechnicianCount} KTV</Text>
-                    </View>
-                  </View>
-
-                  {technicians.length === 0 ? (
-                    <View style={{ padding: 32, alignItems: 'center', backgroundColor: '#F8FAFC', borderRadius: 12, marginTop: 16 }}>
-                      <Text style={{ color: '#64748B', fontSize: 13, fontWeight: '500' }}>
-                        {translate('Chưa có kỹ thuật viên nào đang hoạt động trong hệ thống.')}
-                      </Text>
-                    </View>
-                  ) : (
-                    technicians.map((tech: any, idx: number) => {
-                      const activeJobsCount =
-                        tech.assignedTickets?.length ??
-                        (idx === 0 ? 1 : idx === 1 ? 3 : 0);
-                      const isHighLoad = activeJobsCount >= 3;
-                      const isAssignSelected = bmbAssignTargetTech?.id === tech.id;
-                      const isViewingSelected = bmbViewingWorkloadTech?.id === tech.id;
-                      const initials = tech.fullName
-                        .split(' ')
-                        .slice(-2)
-                        .map((w: string) => w[0])
-                        .join('');
-
-                      return (
-                        <View
-                          key={tech.id}
-                          style={[
-                            styles.resTicketCard,
-                            isAssignSelected && { borderColor: '#2563EB', borderWidth: 2 },
-                            isViewingSelected &&
-                            !isAssignSelected && { borderColor: '#4F46E5', borderWidth: 2 },
-                            !tech.isOnDuty && { backgroundColor: '#F8FAFC', opacity: 0.75 },
-                          ]}
-                        >
-                          <View style={styles.rowCenter}>
-                            <View style={styles.bmbTechInitialsCircle}>
-                              <Text style={styles.bmbTechInitialsText}>{initials}</Text>
-                            </View>
-                            <View style={{ flex: 1 }}>
-                              <Text style={styles.cardMainTitle}>
-                                {tech.fullName} ({tech.phone})
-                              </Text>
-                              {(() => {
-                                const isEligible = Boolean(tech.isEligibleForAssignment ?? tech.isOnDuty);
-                                const isTechOnLeave = Boolean(tech.isOnLeave || tech.onLeave);
-                                return (
+                              {/* HỘP GỢI Ý TỪ GEMINI FLASH AI */}
+                              <View style={styles.bmbGeminiPurpleCard}>
+                                <View style={styles.cardTopRow}>
+                                  <Text style={styles.bmbGeminiCardTitle}>
+                                    {translate(
+                                      bmbSelectedTicket.aiStatus === 'ANALYZING'
+                                        ? "Trợ lý AI Gemini"
+                                        : bmbSelectedTicket.aiStatus === 'MANUAL_REVIEW' || bmbSelectedTicket.isAiFallbackManual
+                                          ? "Phân tích & Quy tắc hệ thống"
+                                          : "Phân tích & Đề xuất từ AI"
+                                    )}
+                                  </Text>
                                   <View
                                     style={[
-                                      styles.statusPill,
-                                      {
-                                        alignSelf: 'flex-start',
-                                        backgroundColor: isEligible ? '#DCFCE7' : '#FEE2E2',
+                                      styles.bmbLatencyGreenPill,
+                                      bmbSelectedTicket.aiStatus === 'ANALYZING' && {
+                                        backgroundColor: '#EFF6FF',
+                                        borderColor: '#BFDBFE',
+                                      },
+                                      (bmbSelectedTicket.aiStatus === 'MANUAL_REVIEW' ||
+                                        bmbSelectedTicket.isAiFallbackManual) && {
+                                        backgroundColor: '#FEF2F2',
+                                        borderColor: '#FECACA',
                                       },
                                     ]}
                                   >
                                     <Text
-                                      style={{
-                                        fontSize: 11.5,
-                                        fontWeight: '700',
-                                        color: isEligible ? '#15803D' : '#DC2626',
-                                      }}
+                                      style={[
+                                        styles.bmbLatencyGreenText,
+                                        bmbSelectedTicket.aiStatus === 'ANALYZING' && { color: '#2563EB' },
+                                        (bmbSelectedTicket.aiStatus === 'MANUAL_REVIEW' ||
+                                          bmbSelectedTicket.isAiFallbackManual) && { color: '#DC2626' },
+                                      ]}
                                     >
-                                      {isEligible
-                                        ? translate('Đang trực')
-                                        : isTechOnLeave
-                                          ? translate('Nghỉ phép')
-                                          : tech.isCheckedOut
-                                            ? translate('Đã kết thúc ca')
-                                            : translate('Ngoài ca')}
+                                      {translate(
+                                        bmbSelectedTicket.aiStatus === 'ANALYZING'
+                                          ? "Đang phân tích..."
+                                          : bmbSelectedTicket.aiStatus === 'MANUAL_REVIEW' ||
+                                            bmbSelectedTicket.isAiFallbackManual
+                                            ? "Cần đánh giá thủ công"
+                                            : !bmbSelectedTicket.aiSuggestedCategory
+                                              ? "Không thể phân tích"
+                                              : "Đã phân tích (Gemini)"
+                                      )}
                                     </Text>
                                   </View>
-                                );
-                              })()}
-                            </View>
-                          </View>
+                                </View>
 
-                          {tech.isOnDuty && (
-                            <>
-                              <Text style={[styles.cardLocationText, { marginTop: 10 }]}>
-                                {translate('Chuyên môn:')} {tech.specialtyLabel}
-                              </Text>
-                              <Text
-                                style={{
-                                  fontSize: 12.5,
-                                  fontWeight: '600',
-                                  color: isHighLoad ? '#D97706' : '#059669',
-                                  marginTop: 6,
-                                }}
-                              >
-                                {activeJobsCount === 0
-                                  ? translate('0 việc (Đang rảnh)')
-                                  : isHighLoad
-                                    ? `${translate('Đang xử lý:')} ${activeJobsCount} việc (${translate('Tải cao')})`
-                                    : `${translate('Đang xử lý:')} ${activeJobsCount} việc`}
-                              </Text>
+                                <Text style={styles.bmbAiSummaryBullet}>
+                                  {translate("Tóm tắt: ")}
+                                  {bmbSelectedTicket.aiStatus === 'ANALYZING'
+                                    ? translate("AI đang phân tích mô tả và ảnh hiện trường trong nền. BMB có thể phân loại và giao việc ngay mà không cần chờ AI.")
+                                    : bmbSelectedTicket.aiSummary?.replace(/^\[Trợ lý AI ResiFix\]\s*/, '') ||
+                                    bmbSelectedTicket.description ||
+                                    bmbSelectedTicket.title}
+                                </Text>
 
-                              <View style={[styles.rowBetween, { marginTop: 12, gap: 10 }]}>
                                 {(() => {
-                                  const isEligible = Boolean(tech.isEligibleForAssignment ?? tech.isOnDuty);
+                                  const aiRaw = bmbSelectedTicket?.aiRawResponse;
+                                  const aiReasoning = aiRaw?.reasoning || (bmbSelectedTicket.isAiFallbackManual ? 'Đánh giá sơ bộ theo quy tắc hệ thống dựa trên từ khóa mô tả sự cố.' : null);
+                                  const aiRequiredSpecialty = aiRaw?.requiredSpecialty || (bmbSelectedTicket.aiSuggestedCategory ? (CATEGORY_VN[bmbSelectedTicket.aiSuggestedCategory] || 'Bảo trì tổng quát') : null);
+                                  const aiSafetyWarnings = aiRaw?.safetyWarnings || bmbSelectedTicket.aiDiscrepancyNotes || null;
+
+                                  if (!bmbSelectedTicket.aiSuggestedCategory) return null;
+
                                   return (
-                                    <TouchableOpacity
-                                      style={[
-                                        styles.bmbWorkloadBtn,
-                                        isAssignSelected && styles.bmbWorkloadBtnBlueActive,
-                                        !isEligible && { opacity: 0.5, backgroundColor: '#F1F5F9' },
-                                      ]}
-                                      onPress={() => {
-                                        if (!isEligible) {
-                                          showToast('Kỹ thuật viên đã kết thúc ca hoặc không còn trực. Vui lòng chọn kỹ thuật viên khác.');
-                                          return;
-                                        }
-                                        bmbAssignTargetMissingRef.current = false;
-                                        bmbSelectedTechMissingRef.current = false;
-                                        setBmbAssignTargetMissing(false);
-                                        setBmbSelectedTechMissing(false);
-                                        setBmbAssignTargetTech(tech);
-                                        setBmbTechId(tech.id);
-                                        if (isMobileLayout) setBmbTechSubTab('ASSIGN');
-                                      }}
-                                    >
-                                      <Text
-                                        style={[
-                                          styles.bmbWorkloadBtnText,
-                                          isAssignSelected && { color: '#FFFFFF' },
-                                          !isEligible && { color: '#94A3B8' },
-                                        ]}
-                                      >
-                                        {!isEligible
-                                          ? translate('Không thể giao')
-                                          : isAssignSelected
-                                            ? translate('Đang chọn giao việc')
-                                            : translate('Giao việc')}
+                                    <View style={{
+                                      backgroundColor: '#FFFFFF',
+                                      borderRadius: 8,
+                                      padding: 10,
+                                      marginVertical: 8,
+                                      borderWidth: 1,
+                                      borderColor: '#E2E8F0',
+                                      gap: 5,
+                                    }}>
+                                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
+                                        <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#1E293B' }}>
+                                          • {translate("Danh mục đề xuất")}:{' '}
+                                        </Text>
+                                        <Text style={{ fontSize: 12.5, color: '#2563EB', fontWeight: '700' }}>
+                                          {translate(CATEGORY_VN[bmbSelectedTicket.aiSuggestedCategory])}
+                                        </Text>
+                                      </View>
+
+                                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
+                                        <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#1E293B' }}>
+                                          • {translate("Mức độ đề xuất")}:{' '}
+                                        </Text>
+                                        <Text style={{
+                                          fontSize: 12.5,
+                                          fontWeight: '700',
+                                          color: bmbSelectedTicket.aiSuggestedPriority === 'HIGH' ? '#DC2626' : bmbSelectedTicket.aiSuggestedPriority === 'LOW' ? '#16A34A' : '#D97706',
+                                        }}>
+                                          {translate(PRIORITY_VN[bmbSelectedTicket.aiSuggestedPriority])}
+                                        </Text>
+                                      </View>
+
+                                      {aiReasoning ? (
+                                        <View style={{ marginTop: 2 }}>
+                                          <Text style={{ fontSize: 12, color: '#334155' }}>
+                                            <Text style={{ fontWeight: '700', color: '#1E293B' }}>• {translate("Lý do")}: </Text>
+                                            {aiReasoning}
+                                          </Text>
+                                        </View>
+                                      ) : null}
+
+                                      {aiRequiredSpecialty ? (
+                                        <View style={{ marginTop: 2 }}>
+                                          <Text style={{ fontSize: 12, color: '#334155' }}>
+                                            <Text style={{ fontWeight: '700', color: '#1E293B' }}>• {translate("Chuyên môn cần thiết")}: </Text>
+                                            <Text style={{ fontWeight: '600', color: '#0F172A' }}>{aiRequiredSpecialty}</Text>
+                                          </Text>
+                                        </View>
+                                      ) : null}
+
+                                      {aiSafetyWarnings ? (
+                                        <View style={{ backgroundColor: '#FFFBEB', borderWidth: 1, borderColor: '#FDE68A', borderRadius: 6, padding: 8, marginTop: 4 }}>
+                                          <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#B45309' }}>
+                                            {translate("Lưu ý an toàn / Cần xác minh:")}
+                                          </Text>
+                                          <Text style={{ fontSize: 11.5, color: '#92400E', marginTop: 2 }}>
+                                            {aiSafetyWarnings}
+                                          </Text>
+                                        </View>
+                                      ) : null}
+
+                                      <Text style={{ fontSize: 11.5, color: '#64748B', fontStyle: 'italic', marginTop: 3 }}>
+                                        • {translate("Kết luận cuối cùng")}: {translate("Chờ BMB xem xét và phê duyệt.")}
                                       </Text>
-                                    </TouchableOpacity>
+                                    </View>
                                   );
                                 })()}
 
-                                {activeJobsCount > 0 && (
-                                  <TouchableOpacity
+                                <Text style={styles.fieldLabel}>{translate("Danh mục sự cố")}</Text>
+                                <TouchableOpacity
+                                  style={styles.bmbDropdownBox}
+                                  onPress={() => {
+                                    const nextIdx =
+                                      (CATEGORIES_LIST.indexOf(bmbCategory) + 1) %
+                                      CATEGORIES_LIST.length;
+                                    setBmbCategory(CATEGORIES_LIST[nextIdx]);
+                                  }}
+                                >
+                                  <Text style={styles.bmbDropdownValue}>
+                                    {translate(CATEGORY_VN[bmbCategory] || 'Hệ thống Điện - Nước')}
+                                  </Text>
+                                  <Text style={{ color: '#64748B' }}>⌄</Text>
+                                </TouchableOpacity>
+
+                                <Text style={styles.fieldLabel}>{translate("Mức độ ưu tiên")}</Text>
+                                <TouchableOpacity
+                                  style={[
+                                    styles.bmbDropdownBox,
+                                    bmbPriority === 'HIGH' && {
+                                      borderColor: '#EF4444',
+                                      backgroundColor: '#FEF2F2',
+                                    },
+                                  ]}
+                                  onPress={() => {
+                                    const nextIdx =
+                                      (PRIORITIES_LIST.indexOf(bmbPriority) + 1) %
+                                      PRIORITIES_LIST.length;
+                                    setBmbPriority(PRIORITIES_LIST[nextIdx]);
+                                  }}
+                                >
+                                  <Text
                                     style={[
-                                      styles.bmbWorkloadBtn,
-                                      isViewingSelected && styles.bmbWorkloadBtnIndigoActive,
+                                      styles.bmbDropdownValue,
+                                      bmbPriority === 'HIGH' && { color: '#DC2626', fontWeight: '800' },
                                     ]}
-                                    onPress={() => {
-                                      setBmbViewingWorkloadTech(tech);
-                                      if (isMobileLayout) setBmbTechSubTab('ASSIGN');
-                                    }}
                                   >
-                                    <Text
-                                      style={[
-                                        styles.bmbWorkloadBtnText,
-                                        isViewingSelected && { color: '#FFFFFF' },
-                                      ]}
-                                    >
-                                      {isViewingSelected
-                                        ? `${translate('Đang xem')} (${activeJobsCount})`
-                                        : `${translate('Xem việc')} (${activeJobsCount})`}
-                                    </Text>
-                                  </TouchableOpacity>
-                                )}
-                              </View>
-                            </>
-                          )}
-
-                          <View style={styles.technicianActions}>
-                            <TouchableOpacity
-                              style={styles.technicianEditButton}
-                              onPress={() => openEditTechnician(tech)}
-                            >
-                              <Text style={styles.technicianEditButtonText}>{translate('Sửa')}</Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity
-                              style={styles.technicianDeleteButton}
-                              onPress={() => {
-                                setSelectedTechnician(tech);
-                                setTechnicianFormError(null);
-                                setTechnicianDialogMode('delete');
-                              }}
-                            >
-                              <Text style={styles.technicianDeleteButtonText}>{translate('Xóa')}</Text>
-                            </TouchableOpacity>
-                          </View>
-                        </View>
-                      );
-                    }))}
-                </ScrollView>
-              )}
-
-              {/* CỘT PHẢI: 2 KHỐI XẾP DỌC (GIAO VIỆC MỚI + VIỆC ĐANG LÀM CỦA KTV) */}
-              {(!isMobileLayout || bmbTechSubTab === 'ASSIGN') && (
-                <ScrollView
-                  style={[styles.bmbRightInspector, isMobileLayout && styles.bmbMobilePane]}
-                  contentContainerStyle={isMobileLayout ? styles.bmbMobilePaneContent : undefined}
-                  showsVerticalScrollIndicator={false}
-                  keyboardShouldPersistTaps={isMobileLayout ? 'handled' : undefined}
-                >
-                  {/* Khối trên: Giao việc mới cho KTV */}
-                  <View style={styles.bmbBlueOutlinePanel}>
-                    <Text style={styles.bmbPanelBlueTitle}>
-                      {translate("Giao việc cho:")}{' '}
-                      {bmbAssignTargetTech?.fullName || (bmbAssignTargetMissing ? translate('Chưa chọn KTV (Cần chọn lại)') : translate('Chưa chọn KTV'))}
-                    </Text>
-                    <Text style={{ fontSize: 12, color: '#64748B', marginBottom: 12 }}>
-                      {translate("Chuyên môn:")}{' '}
-                      {bmbAssignTargetTech?.specialtyLabel || '—'}
-                    </Text>
-
-                    <Text style={styles.fieldLabel}>
-                      {translate("Chọn sự cố chờ phân công:")}</Text>
-
-                    {pendingTicketsForRadio.map((pt) => {
-                      const isRadioChecked = bmbRadioTicketId === pt.id;
-                      const isHigh = (pt.finalPriority || pt.aiSuggestedPriority) === 'HIGH';
-                      return (
-                        <TouchableOpacity
-                          key={pt.id}
-                          style={[
-                            styles.bmbRadioTicketBox,
-                            isRadioChecked && styles.bmbRadioTicketBoxSelected,
-                          ]}
-                          onPress={() => setBmbRadioTicketId(pt.id)}
-                        >
-                          <View style={styles.rowCenter}>
-                            <View style={[
-                              styles.radioDotCircle,
-                              isRadioChecked && styles.radioDotCircleActive,
-                            ]}>
-                              {isRadioChecked && <View style={styles.radioDotInner} />}
-                            </View>
-                            <Text style={{ fontWeight: '700', color: '#2563EB', fontSize: 13, marginRight: 8 }}>
-                              {pt.ticketCode}
-                            </Text>
-                            {isHigh && (
-                              <View style={styles.bmbMiniOrangeBadge}>
-                                <Text style={styles.bmbMiniOrangeText}>{translate('Ưu tiên cao')}</Text>
-                              </View>
-                            )}
-                            <View style={styles.bmbMiniPurpleBadge}>
-                              <Text style={styles.bmbMiniPurpleText}>
-                                {CATEGORY_SHORT_VN[pt.aiSuggestedCategory] || 'Điện - Nước'}
-                              </Text>
-                            </View>
-                          </View>
-                          <Text style={{ fontSize: 12.5, color: '#0F172A', marginTop: 6 }}>
-                            {pt.title} ({pt.locationNote})
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
-                    {pendingTicketsForRadio.length === 0 && (
-                      <Text style={styles.techInfoLine}>{translate('Hiện không có sự cố đang chờ phân công.')}</Text>
-                    )}
-
-                    <Text style={styles.fieldLabel}>{translate("Ghi chú điều phối (Tùy chọn):")}</Text>
-                    <TextInput
-                      style={styles.bmbWebInput}
-                      value={bmbNote}
-                      onChangeText={setBmbNote}
-                      placeholder={translate("Mang theo dụng cụ cần thiết...")}
-                      placeholderTextColor="#94A3B8"
-                    />
-
-                    {(() => {
-                      const isTargetEligible = Boolean(
-                        bmbAssignTargetTech && (bmbAssignTargetTech.isEligibleForAssignment ?? bmbAssignTargetTech.isOnDuty)
-                      );
-                      const targetIneligibleReason = getTechnicianIneligibleReason(
-                        bmbAssignTargetTech,
-                        bmbAssignTargetMissing
-                      );
-                      const isConfirmDisabled =
-                        isDispatching ||
-                        loading ||
-                        pendingTicketsForRadio.length === 0 ||
-                        !bmbAssignTargetTech?.id ||
-                        !bmbRadioTicketId ||
-                        !isTargetEligible;
-                      return (
-                        <>
-                          {targetIneligibleReason && (
-                            <Text style={{ fontSize: 11.5, color: '#DC2626', marginTop: 8, fontWeight: '600' }}>
-                              {targetIneligibleReason}
-                            </Text>
-                          )}
-                          <TouchableOpacity
-                            style={[
-                              styles.bmbWebLoginBtn,
-                              { marginTop: 14 },
-                              isConfirmDisabled && { opacity: 0.6 },
-                              !isTargetEligible && { backgroundColor: '#94A3B8' },
-                            ]}
-                            onPress={() =>
-                              handleBmbDispatch(
-                                bmbRadioTicketId,
-                                bmbAssignTargetTech?.id || bmbTechId
-                              )
-                            }
-                            disabled={isConfirmDisabled}
-                          >
-                            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-                              {isDispatching && <ActivityIndicator size="small" color="#FFFFFF" />}
-                              <Text style={styles.bmbWebLoginBtnText}>
-                                {isDispatching ? translate("Đang giao việc...") : translate("Xác nhận giao việc")}
-                              </Text>
-                            </View>
-                          </TouchableOpacity>
-                        </>
-                      );
-                    })()}
-                  </View>
-
-                  {/* Khối dưới: Việc đang làm của KTV */}
-                  <View style={[styles.bmbBlueOutlinePanel, { borderColor: '#E2E8F0', marginTop: 14 }]}>
-                    <Text style={[styles.bmbPanelBlueTitle, { color: '#0F172A' }]}>
-                      {translate("Việc đang làm của")}:{' '}
-                      {bmbViewingWorkloadTech?.fullName || (technicians[0]?.fullName ?? 'Kỹ thuật viên')}
-                      {viewingTechTickets.length > 0 ? ` (${viewingTechTickets.length})` : ''}
-                    </Text>
-
-                    {viewingTechTickets.length > 0 ? (
-                      viewingTechTickets.map((vTicket) => (
-                        <View key={vTicket.id} style={styles.bmbActiveJobItem}>
-                          <Text style={{ fontWeight: '700', fontSize: 13, color: '#0F172A' }}>
-                            {vTicket.ticketCode} • {vTicket.title}
-                          </Text>
-                          <Text style={{ fontSize: 12, color: '#64748B', marginTop: 4 }}>
-                            {vTicket.status === 'IN_PROGRESS' ? translate('Đang xử lý') : translate('Đã giao kỹ thuật viên')} • {formatFriendlyLocationName(vTicket.locationNote, locale)}
-                          </Text>
-                        </View>
-                      ))
-                    ) : (
-                      <Text style={[styles.techInfoLine, { marginTop: 8 }]}>
-                        {translate('Không có sự cố nào đang thực hiện.')}
-                      </Text>
-                    )}
-                  </View>
-                </ScrollView>
-              )}
-            </View>
-          )}
-
-          {/* ==================================================================== */}
-          {/* MÀN HÌNH 03 BMB: TRUNG TÂM THÔNG BÁO & CLOUD STATUS (FIGMA 03 BMB)   */}
-          {/* ==================================================================== */}
-          {bmbNavTab === 'NOTIFICATIONS' && (
-            <View style={[styles.bmbContentTwoCols, isMobileLayout && { flexDirection: 'column', padding: 12, gap: 12 }]}>
-              {isMobileLayout && renderBmbMobilePaneTabs(
-                locale === 'vi' ? 'Thông báo' : 'Notifications',
-                locale === 'vi' ? 'Thông tin vận hành' : 'Operations',
-                bmbNotifSubTab === 'INBOX',
-                () => setBmbNotifSubTab('INBOX'),
-                () => setBmbNotifSubTab('OPERATIONS'),
-              )}
-              {/* CỘT GIỮA: TRUNG TÂM THÔNG BÁO & NHẬT KÝ HỆ THỐNG */}
-              {(!isMobileLayout || bmbNotifSubTab === 'INBOX') && (
-                <ScrollView
-                  style={[styles.bmbCenterColumn, isMobileLayout && styles.bmbMobilePane]}
-                  contentContainerStyle={isMobileLayout ? styles.bmbMobilePaneContent : undefined}
-                  showsVerticalScrollIndicator={false}
-                  keyboardShouldPersistTaps={isMobileLayout ? 'handled' : undefined}
-                >
-                  <View style={[styles.cardTopRow, isMobileLayout && styles.bmbMobileHeaderRow]}>
-                    <View style={isMobileLayout ? styles.bmbMobileHeaderText : undefined}>
-                      <Text style={styles.bmbPageTitle}>
-                        {translate("Trung tâm Thông báo & Nhật ký Hệ thống")}</Text>
-                      <Text style={styles.bmbPageSubtitle}>
-                        {translate("Cập nhật thời gian thực")}</Text>
-                    </View>
-                    <TouchableOpacity onPress={handleMarkAllNotificationsRead}>
-                      <Text style={{ color: '#1D61E7', fontWeight: '700', fontSize: 13 }}>
-                        {translate("Đánh dấu đã đọc tất cả")}
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-
-                  <View style={[styles.chipWrapRow, { marginTop: 12 }]}>
-                    {[
-                      { key: 'ALL', label: `${translate('Tất cả')} (${notifications.length})` },
-                      { key: 'UNREAD', label: `${translate('Chưa đọc')} (${unreadCount})` },
-                      { key: 'URGENT', label: `${translate('Khẩn cấp')} (${urgentNotificationCount})` },
-                      { key: 'TECH', label: `${translate('Kỹ thuật viên')} (${technicianNotificationCount})` },
-                    ].map((tab: any) => (
-                      <TouchableOpacity
-                        key={tab.key}
-                        style={[
-                          styles.bmbFilterChip,
-                          bmbNotiFilter === tab.key && styles.bmbFilterChipActive,
-                        ]}
-                        onPress={() => setBmbNotiFilter(tab.key)}
-                      >
-                        <Text
-                          style={[
-                            styles.bmbFilterChipText,
-                            bmbNotiFilter === tab.key && styles.bmbFilterChipTextActive,
-                          ]}
-                        >
-                          {tab.label}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-
-                  {filteredBmbNotifications.length === 0 ? (
-                    <View style={styles.technicianEmptyState}>
-                      <Text style={styles.technicianEmptyText}>
-                        {translate('Không có thông báo phù hợp.')}
-                      </Text>
-                    </View>
-                  ) : (
-                    <>
-                      {(() => {
-                        const sorted = [...filteredBmbNotifications].sort(
-                          (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-                        );
-                        const displayed = showAllBmbNotifications ? sorted : sorted.slice(0, 5);
-                        return (
-                          <>
-                            {displayed.map((notification) => (
-                              <TouchableOpacity
-                                key={notification.id}
-                                style={[
-                                  styles.resTicketCard,
-                                  !notification.isRead && { borderColor: '#60A5FA', borderWidth: 1.5 },
-                                ]}
-                                onPress={() => handleOpenNotification(notification)}
-                              >
-                                <View style={styles.cardTopRow}>
-                                  <Text style={[styles.cardMainTitle, isMobileLayout && { flexShrink: 1, minWidth: 0 }]}>{notification.title}</Text>
-                                  {!notification.isRead && <View style={styles.blueUnreadDot} />}
-                                </View>
-                                <Text style={styles.cardLocationText}>{notification.message}</Text>
-                                {notification.ticket?.deletedAt && (
-                                  <Text style={styles.cardLocationText}>{translate('Sự cố này đã bị xóa.')}</Text>
-                                )}
-                                {notification.ticket?.ticketCode && (
-                                  <Text style={styles.cardLocationText}>
-                                    {translate('Sự cố liên quan:')} {notification.ticket.ticketCode}
+                                    {translate(PRIORITY_VN[bmbPriority])}
                                   </Text>
-                                )}
-                                <Text style={styles.techInfoLine}>
-                                  {formatDateTime(notification.createdAt)}
-                                </Text>
-                              </TouchableOpacity>
-                            ))}
-                            {sorted.length > 5 && (
-                              <TouchableOpacity
-                                style={{
-                                  paddingVertical: 10,
-                                  alignItems: 'center',
-                                  backgroundColor: '#F8FAFC',
-                                  borderRadius: 8,
-                                  marginTop: 8,
-                                  borderWidth: 1,
-                                  borderColor: '#E2E8F0',
-                                }}
-                                onPress={() => setShowAllBmbNotifications(!showAllBmbNotifications)}
-                              >
-                                <Text style={{ fontSize: 13, fontWeight: '700', color: '#2563EB' }}>
-                                  {showAllBmbNotifications
-                                    ? translate('Thu gọn')
-                                    : `${translate('Xem thêm')} (${sorted.length - 5})`}
-                                </Text>
-                              </TouchableOpacity>
-                            )}
-                          </>
-                        );
-                      })()}
-                    </>
-                  )}
-                </ScrollView>
-              )}
-
-              {/* CỘT PHẢI: THÔNG TIN VẬN HÀNH & LIÊN HỆ KHẨN CẤP */}
-              {(!isMobileLayout || bmbNotifSubTab === 'OPERATIONS') && (
-                <ScrollView
-                  style={[styles.bmbRightInspector, isMobileLayout && styles.bmbMobilePane]}
-                  contentContainerStyle={isMobileLayout ? styles.bmbMobilePaneContent : undefined}
-                  showsVerticalScrollIndicator={false}
-                  keyboardShouldPersistTaps={isMobileLayout ? 'handled' : undefined}
-                >
-                  <Text style={styles.bmbInspectorTitle}>{translate('Thông tin vận hành')}</Text>
-
-                  {/* Khối Quản lý Liên hệ Khẩn cấp */}
-                  <View style={[styles.cleanInfoCard, { borderColor: '#DC2626', marginTop: 12 }]}>
-                    <View style={styles.rowBetween}>
-                      <Text style={[styles.cleanInfoCardTitle, { color: '#DC2626' }]}>
-                        {translate('Liên hệ quản lý khẩn cấp')}
-                      </Text>
-                      <TouchableOpacity onPress={() => setEditingEmergencyContact(!editingEmergencyContact)}>
-                        <Text style={{ color: '#2563EB', fontWeight: '700', fontSize: 12 }}>
-                          {editingEmergencyContact ? translate('Hủy') : translate('Chỉnh sửa')}
-                        </Text>
-                      </TouchableOpacity>
-                    </View>
-                    {!editingEmergencyContact ? (
-                      <Text style={[styles.cardLocationText, { marginTop: 4, fontWeight: '600', color: '#0F172A' }]}>
-                        {emergencyContact.managerName} – {emergencyContact.managerPhone}
-                      </Text>
-                    ) : (
-                      <View style={{ marginTop: 8 }}>
-                        <Text style={styles.fieldLabel}>{translate('Họ và tên:')}</Text>
-                        <TextInput
-                          style={[styles.bmbWebInput, { marginBottom: 6 }]}
-                          value={emergencyNameInput}
-                          onChangeText={setEmergencyNameInput}
-                          placeholder="Đặng Thành Quyết"
-                        />
-                        <Text style={styles.fieldLabel}>{translate('Số điện thoại:')}</Text>
-                        <TextInput
-                          style={[styles.bmbWebInput, { marginBottom: 8 }]}
-                          value={emergencyPhoneInput}
-                          onChangeText={(v) => setEmergencyPhoneInput(v.replace(/[^\d]/g, '').slice(0, 10))}
-                          placeholder="0913402803"
-                          keyboardType="phone-pad"
-                          maxLength={10}
-                        />
-                        <TouchableOpacity
-                          style={[styles.primaryActionBtn, { paddingVertical: 8 }]}
-                          onPress={handleSaveEmergencyContact}
-                          disabled={loading}
-                        >
-                          <Text style={styles.primaryActionBtnText}>{translate('Lưu liên hệ')}</Text>
-                        </TouchableOpacity>
-                      </View>
-                    )}
-                  </View>
-
-                  <View style={styles.cleanInfoCard}>
-                    <Text style={styles.cleanInfoCardTitle}>{translate('Trợ lý AI')}</Text>
-                    <Text style={styles.cleanInfoCardDesc}>
-                      {translate('Gợi ý phân loại tự động và đánh giá độ khẩn cấp.')}
-                    </Text>
-                  </View>
-
-                  <View style={styles.cleanInfoCard}>
-                    <Text style={styles.cleanInfoCardTitle}>{translate('Hộp thư thông báo')}</Text>
-                    <Text style={styles.cleanInfoCardDesc}>
-                      {translate('Lưu trữ các cập nhật trạng thái sự cố và phân công.')}
-                    </Text>
-                  </View>
-
-                  <View style={styles.techDivider} />
-
-                  <Text style={styles.cardBlockTitle}>{translate('Hoạt động hôm nay')}</Text>
-                  <View style={styles.bmbStatRow}>
-                    <Text style={styles.bmbStatLabel}>{translate('Sự cố mới:')}</Text>
-                    <Text style={styles.bmbStatValue}>{ticketsCreatedToday}</Text>
-                  </View>
-                  <View style={styles.bmbStatRow}>
-                    <Text style={styles.bmbStatLabel}>{translate('Thông báo mới:')}</Text>
-                    <Text style={styles.bmbStatValue}>{notificationsCreatedToday}</Text>
-                  </View>
-                </ScrollView>
-              )}
-            </View>
-          )}
-
-          {/* ==================================================================== */}
-          {/* MÀN HÌNH 04 BMB: QUẢN LÝ CĂN HỘ & CƯ DÂN                             */}
-          {/* ==================================================================== */}
-          {bmbNavTab === 'APARTMENTS' && (
-            <View style={[styles.bmbContentTwoCols, isMobileLayout && { flexDirection: 'column', padding: 12, gap: 12 }]}>
-              {isMobileLayout && renderBmbMobilePaneTabs(
-                locale === 'vi' ? 'Căn hộ' : 'Apartments',
-                locale === 'vi' ? 'Cư dân' : 'Residents',
-                bmbAptSubTab === 'APARTMENTS',
-                () => setBmbAptSubTab('APARTMENTS'),
-                () => setBmbAptSubTab('RESIDENTS'),
-              )}
-              {/* CỘT TRÁI: DANH SÁCH CĂN HỘ & LỊCH SỬ SỬA CHỮA */}
-              {(!isMobileLayout || bmbAptSubTab === 'APARTMENTS') && (
-                <ScrollView
-                  style={[styles.bmbCenterColumn, isMobileLayout && styles.bmbMobilePane]}
-                  contentContainerStyle={isMobileLayout ? styles.bmbMobilePaneContent : undefined}
-                  showsVerticalScrollIndicator={false}
-                  keyboardShouldPersistTaps={isMobileLayout ? 'handled' : undefined}
-                >
-                  <View style={[styles.cardTopRow, isMobileLayout && styles.bmbMobileHeaderRow]}>
-                    <View style={isMobileLayout ? styles.bmbMobileHeaderText : undefined}>
-                      <Text style={styles.bmbPageTitle}>{translate("Quản lý Căn hộ & Lịch sử sửa chữa")}</Text>
-                      <Text style={styles.bmbPageSubtitle}>
-                        {translate("Theo dõi cư dân, mã QR phòng và lịch sử bảo trì")}
-                      </Text>
-                    </View>
-                  </View>
-
-                  {/* Bộ lọc Tòa (G, F, E), Tầng (1..5) và Trạng thái */}
-                  <View style={{ backgroundColor: '#F8FAFC', borderRadius: 10, padding: 12, marginVertical: 10, borderWidth: 1, borderColor: '#E2E8F0' }}>
-                    <View style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }, isMobileLayout && styles.bmbMobileHeaderRow]}>
-                      <Text style={[{ fontSize: 13, fontWeight: '700', color: '#1E293B' }, isMobileLayout && styles.bmbMobileHeaderText]}>
-                        {translate("Hệ thống 75 Căn hộ")} • {translate("Đại học Duy Tân, Hòa Khánh Nam, Đà Nẵng")}
-                      </Text>
-                      <Text style={{ fontSize: 12, color: '#64748B' }}>
-                        {apartments.filter((a) => a.residents && a.residents.length > 0).length}/{apartments.length || 75} {translate("phòng đang ở")}
-                      </Text>
-                    </View>
-
-                    {/* Hàng 1: Lọc theo Tòa */}
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8, flexWrap: 'wrap' }}>
-                      <Text style={{ fontSize: 12, fontWeight: '600', color: '#64748B', width: 60 }}>{translate("Tòa:")}</Text>
-                      {(['ALL', 'G', 'F', 'E'] as const).map((b) => {
-                        const isSel = apartmentFilterBlock === b;
-                        const label = b === 'ALL' ? 'Tất cả 3 tòa (75)' : `Tòa ${b} (25)`;
-                        return (
-                          <TouchableOpacity
-                            key={b}
-                            style={{
-                              paddingHorizontal: 10,
-                              paddingVertical: 5,
-                              borderRadius: 6,
-                              backgroundColor: isSel ? '#2563EB' : '#FFFFFF',
-                              borderWidth: 1,
-                              borderColor: isSel ? '#1D4ED8' : '#CBD5E1',
-                            }}
-                            onPress={() => setApartmentFilterBlock(b)}
-                          >
-                            <Text style={{ fontSize: 12, fontWeight: '700', color: isSel ? '#FFFFFF' : '#334155' }}>
-                              {translate(label)}
-                            </Text>
-                          </TouchableOpacity>
-                        );
-                      })}
-                    </View>
-
-                    {/* Hàng 2: Lọc theo Tầng */}
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8, flexWrap: 'wrap' }}>
-                      <Text style={{ fontSize: 12, fontWeight: '600', color: '#64748B', width: 60 }}>{translate("Tầng:")}</Text>
-                      {(['ALL', 1, 2, 3, 4, 5] as const).map((fl) => {
-                        const isSel = apartmentFilterFloor === fl;
-                        const label = fl === 'ALL' ? 'Tất cả tầng' : `Tầng ${fl}`;
-                        return (
-                          <TouchableOpacity
-                            key={String(fl)}
-                            style={{
-                              paddingHorizontal: 10,
-                              paddingVertical: 5,
-                              borderRadius: 6,
-                              backgroundColor: isSel ? '#2563EB' : '#FFFFFF',
-                              borderWidth: 1,
-                              borderColor: isSel ? '#1D4ED8' : '#CBD5E1',
-                            }}
-                            onPress={() => setApartmentFilterFloor(fl)}
-                          >
-                            <Text style={{ fontSize: 12, fontWeight: '700', color: isSel ? '#FFFFFF' : '#334155' }}>
-                              {translate(label)}
-                            </Text>
-                          </TouchableOpacity>
-                        );
-                      })}
-                    </View>
-
-                    {/* Hàng 3: Lọc theo Trạng thái */}
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                      <Text style={{ fontSize: 12, fontWeight: '600', color: '#64748B', width: 60 }}>{translate("Trạng thái:")}</Text>
-                      {(['ALL', 'OCCUPIED', 'VACANT'] as const).map((st) => {
-                        const isSel = apartmentFilterStatus === st;
-                        const label = st === 'ALL' ? 'Tất cả' : st === 'OCCUPIED' ? 'Đang ở' : 'Còn trống';
-                        return (
-                          <TouchableOpacity
-                            key={st}
-                            style={{
-                              paddingHorizontal: 10,
-                              paddingVertical: 5,
-                              borderRadius: 6,
-                              backgroundColor: isSel ? '#2563EB' : '#FFFFFF',
-                              borderWidth: 1,
-                              borderColor: isSel ? '#1D4ED8' : '#CBD5E1',
-                            }}
-                            onPress={() => setApartmentFilterStatus(st)}
-                          >
-                            <Text style={{ fontSize: 12, fontWeight: '700', color: isSel ? '#FFFFFF' : '#334155' }}>
-                              {translate(label)}
-                            </Text>
-                          </TouchableOpacity>
-                        );
-                      })}
-                    </View>
-                  </View>
-
-                  {/* Danh sách thẻ căn hộ hiển thị mã QR thật và thông tin chuẩn */}
-                  <View style={[styles.chipWrapRow, { marginVertical: 8 }]}>
-                    {apartments
-                      .filter((apt) => {
-                        if (apartmentFilterBlock !== 'ALL' && !apt.apartmentCode.startsWith(apartmentFilterBlock)) return false;
-                        if (apartmentFilterFloor !== 'ALL' && apt.floorNumber !== apartmentFilterFloor) return false;
-                        const hasResidents = apt.residents && apt.residents.length > 0;
-                        if (apartmentFilterStatus === 'OCCUPIED' && !hasResidents) return false;
-                        if (apartmentFilterStatus === 'VACANT' && hasResidents) return false;
-                        return true;
-                      })
-                      .map((apt) => {
-                        const isSel = selectedApartment?.apartmentCode === apt.apartmentCode;
-                        const hasResidents = apt.residents && apt.residents.length > 0;
-                        const qrVal = apt.roomQrCode || apt.qrCode || `ROOM:${apt.apartmentCode}`;
-                        return (
-                          <TouchableOpacity
-                            key={apt.apartmentCode}
-                            style={[
-                              styles.bmbRadioTicketBox,
-                              isSel && styles.bmbRadioTicketBoxSelected,
-                              { minWidth: 260, flex: 1, margin: 4, padding: 12 },
-                              isMobileLayout && { minWidth: 0, flexBasis: '100%', marginHorizontal: 0 }
-                            ]}
-                            onPress={() => handleSelectApartment(apt)}
-                          >
-                            {/* Hàng trên: Tên phòng và Huy hiệu trạng thái */}
-                            <View style={styles.cardTopRow}>
-                              <Text style={{ fontWeight: '900', fontSize: 16, color: '#1E40AF' }}>
-                                Căn {apt.apartmentCode}
-                              </Text>
-                              <View style={[styles.statusPill, { backgroundColor: hasResidents ? '#DCFCE7' : '#F1F5F9' }]}>
-                                <Text style={[styles.statusPillText, { color: hasResidents ? '#15803D' : '#64748B', fontSize: 11 }]}>
-                                  {translate(hasResidents ? `Đang ở (${apt.residents.length})` : 'Còn trống')}
-                                </Text>
-                              </View>
-                            </View>
-
-                            {/* Thân thẻ: Thông tin bên trái, Mã QR đen trắng bên phải */}
-                            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
-                              <View style={{ flex: 1, paddingRight: 8 }}>
-                                <Text style={[styles.cardLocationText, { fontWeight: '700', color: '#0F172A' }]}>
-                                  {apt.buildingBlock} • Tầng {apt.floorNumber}
-                                </Text>
-                                <Text style={[styles.cardLocationText, { fontSize: 11.5, color: '#64748B', marginTop: 2 }]} numberOfLines={1}>
-                                  {apt.buildingAddress || 'Đại học Duy Tân, Hòa Khánh Nam, Đà Nẵng'}
-                                </Text>
-                                <Text style={[styles.techInfoLine, { marginTop: 4, fontSize: 12 }]}>
-                                  Chủ hộ: {apt.representative?.fullName || 'Chưa gán'}
-                                </Text>
-                                <Text style={{ fontSize: 11, color: '#7C3AED', fontWeight: '700', marginTop: 2, fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace' }}>
-                                  {qrVal}
-                                </Text>
-                              </View>
-
-                              {/* Mã QR thật dạng pixel matrix độc lập */}
-                              <View style={{ alignItems: 'center' }}>
-                                <View style={{ borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 6, padding: 2, backgroundColor: '#FFFFFF' }}>
-                                  <QrCodeView value={qrVal} size={58} quietZone={1} />
-                                </View>
-                                <TouchableOpacity
-                                  style={{
-                                    marginTop: 4,
-                                    backgroundColor: '#EFF6FF',
-                                    borderWidth: 1,
-                                    borderColor: '#BFDBFE',
-                                    paddingHorizontal: 6,
-                                    paddingVertical: 2,
-                                    borderRadius: 4,
-                                  }}
-                                  onPress={() => setZoomQrApartment(apt)}
-                                >
-                                  <Text style={{ fontSize: 10, fontWeight: '700', color: '#1D4ED8' }}>
-                                    {translate("Phóng to & In")}
-                                  </Text>
+                                  <Text style={{ color: bmbPriority === 'HIGH' ? '#DC2626' : '#64748B' }}>⌄</Text>
                                 </TouchableOpacity>
+
+                                <Text style={styles.bmbRiskR1Hint}>
+                                  {translate("BMB có thể điều chỉnh gợi ý của AI trước khi duyệt.")}
+                                </Text>
                               </View>
-                            </View>
-                          </TouchableOpacity>
-                        );
-                      })}
-                  </View>
 
-                  {/* Modal Phóng to Mã QR Căn hộ & In / Tải file SVG */}
-                  {zoomQrApartment && (
-                    <Modal
-                      visible={zoomQrApartment !== null}
-                      transparent
-                      animationType="fade"
-                      onRequestClose={() => setZoomQrApartment(null)}
-                    >
-                      <View style={styles.technicianModalOverlay}>
-                        <View style={[styles.technicianModalCard, { maxWidth: 420, alignItems: 'center' }]}>
-                          <Text style={{ fontSize: 12, fontWeight: '800', color: '#2563EB', letterSpacing: 1, textTransform: 'uppercase' }}>
-                            {translate("Tem mã QR Căn hộ chính thức")}
-                          </Text>
-                          <Text style={{ fontSize: 26, fontWeight: '900', color: '#0F172A', marginTop: 4 }}>
-                            Căn {zoomQrApartment.apartmentCode}
-                          </Text>
-                          <Text style={{ fontSize: 13, color: '#475569', marginTop: 2, textAlign: 'center' }}>
-                            {zoomQrApartment.buildingBlock} • Tầng {zoomQrApartment.floorNumber}
-                          </Text>
-                          <Text style={{ fontSize: 12, color: '#64748B', marginTop: 2, textAlign: 'center' }}>
-                            {zoomQrApartment.buildingAddress || 'Đại học Duy Tân, Hòa Khánh Nam, Đà Nẵng'}
-                          </Text>
+                              {/* NẾU SỰ CỐ ĐÃ ĐƯỢC PHÂN CÔNG (status !== 'PENDING') */}
+                              {bmbSelectedTicket.status !== 'PENDING' ? (
+                                <View
+                                  style={{
+                                    marginTop: 14,
+                                    backgroundColor: '#F0FDF4',
+                                    borderWidth: 1.5,
+                                    borderColor: '#BBF7D0',
+                                    borderRadius: 10,
+                                    padding: 14,
+                                  }}
+                                >
+                                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+                                    <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: '#16A34A' }} />
+                                    <Text style={{ fontSize: 14, fontWeight: '700', color: '#166534' }}>
+                                      {translate("Đã giao việc thành công")}
+                                    </Text>
+                                  </View>
 
-                          {/* Khung QR to sắc nét */}
-                          <View style={{
-                            width: 236,
-                            height: 236,
-                            marginVertical: 14,
-                            padding: 8,
-                            backgroundColor: '#FFFFFF',
-                            borderWidth: 2,
-                            borderColor: '#0284C7',
-                            borderRadius: 12,
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            shadowColor: '#000',
-                            shadowOpacity: 0.08,
-                            shadowRadius: 10,
-                            elevation: 4,
-                          }}>
-                            <QrCodeView
-                              value={zoomQrApartment.roomQrCode || zoomQrApartment.qrCode || `ROOM:${zoomQrApartment.apartmentCode}`}
-                              size={220}
-                              quietZone={3}
-                            />
-                          </View>
+                                  <View style={{ gap: 6 }}>
+                                    <Text style={{ fontSize: 13, color: '#1E293B' }}>
+                                      <Text style={{ fontWeight: '700', color: '#475569' }}>{translate("Kỹ thuật viên")}: </Text>
+                                      <Text style={{ fontWeight: '700', color: '#0F172A' }}>
+                                        {bmbSelectedTicket.assignedTech?.fullName || (technicians.find((t: any) => t.id === bmbSelectedTicket.assignedTechId)?.fullName) || 'Kỹ thuật viên'}
+                                      </Text>
+                                      {(bmbSelectedTicket.assignedTech?.specialtyLabel || (technicians.find((t: any) => t.id === bmbSelectedTicket.assignedTechId)?.specialtyLabel)) ? (
+                                        <Text style={{ fontSize: 12, color: '#2563EB', fontWeight: '600' }}>
+                                          {' '}({bmbSelectedTicket.assignedTech?.specialtyLabel || (technicians.find((t: any) => t.id === bmbSelectedTicket.assignedTechId)?.specialtyLabel)})
+                                        </Text>
+                                      ) : null}
+                                    </Text>
 
-                          {/* Huy hiệu mã QR */}
-                          <View style={{ backgroundColor: '#F1F5F9', borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4, marginBottom: 8 }}>
-                            <Text style={{ fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace', fontWeight: '800', fontSize: 14, color: '#1E293B' }}>
-                              {formatFriendlyLocationName(zoomQrApartment.roomQrCode || zoomQrApartment.qrCode || `ROOM:${zoomQrApartment.apartmentCode}`, locale)}
-                            </Text>
-                          </View>
+                                    <Text style={{ fontSize: 13, color: '#1E293B' }}>
+                                      <Text style={{ fontWeight: '700', color: '#475569' }}>{translate("Thời gian giao")}: </Text>
+                                      {formatDateTime(bmbSelectedTicket.assignedAt || bmbSelectedTicket.bmbApprovedAt || bmbSelectedTicket.updatedAt)}
+                                    </Text>
 
-                          <Text style={{ fontSize: 12, color: '#166534', backgroundColor: '#DCFCE7', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, marginBottom: 16 }}>
-                            {translate("Mã QR hoạt động hợp lệ • Gắn liền vĩnh viễn với phòng")}
-                          </Text>
+                                    <Text style={{ fontSize: 13, color: '#1E293B' }}>
+                                      <Text style={{ fontWeight: '700', color: '#475569' }}>{translate("Trạng thái")}: </Text>
+                                      <Text style={{ fontWeight: '700', color: getStatusBadgeTheme(bmbSelectedTicket.status).fg }}>
+                                        {formatIncidentStatus(bmbSelectedTicket.status, locale)}
+                                      </Text>
+                                    </Text>
 
-                          {/* Các nút hành động: In, Tải SVG, Đóng */}
-                          <View style={{ width: '100%', gap: 8 }}>
-                            <View style={{ flexDirection: 'row', gap: 8 }}>
-                              <TouchableOpacity
-                                style={[styles.primaryActionBtn, { flex: 1, backgroundColor: '#0284C7', paddingVertical: 10 }]}
-                                onPress={() => {
-                                  const bAddress = zoomQrApartment.buildingAddress || 'Đại học Duy Tân, Hòa Khánh Nam, Đà Nẵng';
-                                  const locStr = `${zoomQrApartment.buildingBlock} • Tầng ${zoomQrApartment.floorNumber}`;
-                                  printQrCode(zoomQrApartment.apartmentCode, locStr, bAddress);
-                                }}
-                              >
-                                <Text style={styles.primaryActionBtnText}>{translate("In tem QR")}</Text>
-                              </TouchableOpacity>
-
-                              <TouchableOpacity
-                                style={[styles.primaryActionBtn, { flex: 1, backgroundColor: '#0F766E', paddingVertical: 10 }]}
-                                onPress={() => {
-                                  downloadQrSvg(zoomQrApartment.apartmentCode);
-                                  showToast(translate(`Đã tải file SVG mã QR căn ${zoomQrApartment.apartmentCode}`));
-                                }}
-                              >
-                                <Text style={styles.primaryActionBtnText}>⬇️ {translate("Tải file SVG")}</Text>
-                              </TouchableOpacity>
-                            </View>
-
-                            <TouchableOpacity
-                              style={[styles.technicianCancelButton, { width: '100%', paddingVertical: 9, alignItems: 'center' }]}
-                              onPress={() => setZoomQrApartment(null)}
-                            >
-                              <Text style={styles.technicianCancelButtonText}>{translate("Đóng")}</Text>
-                            </TouchableOpacity>
-                          </View>
-                        </View>
-                      </View>
-                    </Modal>
-                  )}
-
-                  {/* Lịch sử sửa chữa của căn hộ được chọn */}
-                  {selectedApartment && (
-                    <View style={[styles.whiteSectionCard, { marginTop: 14 }]}>
-                      <View style={styles.cardTopRow}>
-                        <View>
-                          <Text style={styles.cardBlockTitle}>
-                            {translate("Lịch sử sửa chữa căn")} {selectedApartment.apartmentCode}
-                          </Text>
-                          <Text style={styles.techDutySub}>
-                            {apartmentRepairsFullHistory ? translate("Toàn bộ lịch sử") : translate("Lịch sử sửa chữa (3 tháng)")}
-                          </Text>
-                        </View>
-                        <TouchableOpacity
-                          onPress={() => handleToggleApartmentRepairsHistory(!apartmentRepairsFullHistory)}
-                        >
-                          <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#2563EB' }}>
-                            {apartmentRepairsFullHistory ? translate("3 tháng gần nhất") : translate("Xem toàn bộ lịch sử")}
-                          </Text>
-                        </TouchableOpacity>
-                      </View>
-
-                      {apartmentRepairs.length === 0 ? (
-                        <Text style={[styles.techInfoLine, { marginTop: 10 }]}>
-                          {translate("Không có sự cố nào trong khoảng thời gian này.")}
-                        </Text>
-                      ) : (
-                        apartmentRepairs.map((rp) => (
-                          <View key={rp.id} style={[styles.notiBlueItem, { paddingVertical: 10 }]}>
-                            <View style={{ flex: 1 }}>
-                              <View style={styles.cardTopRow}>
-                                <Text style={styles.cardCodeText}>{rp.ticketCode}</Text>
-                                <View style={[styles.statusPill, { backgroundColor: getStatusBadgeTheme(rp.status).bg }]}>
-                                  <Text style={[styles.statusPillText, { color: getStatusBadgeTheme(rp.status).fg }]}>
-                                    {formatIncidentStatus(rp.status, locale)}
-                                  </Text>
+                                    {bmbSelectedTicket.bmbAdminNote && (
+                                      <View style={{ marginTop: 4, backgroundColor: '#FFFFFF', padding: 8, borderRadius: 6, borderWidth: 1, borderColor: '#DCFCE7' }}>
+                                        <Text style={{ fontSize: 12, color: '#475569' }}>
+                                          <Text style={{ fontWeight: '700' }}>{translate("Ghi chú điều phối")}: </Text>
+                                          {bmbSelectedTicket.bmbAdminNote}
+                                        </Text>
+                                      </View>
+                                    )}
+                                  </View>
                                 </View>
-                              </View>
-                              <Text style={styles.cardMainTitle}>{rp.title}</Text>
-                              <Text style={styles.cardLocationText}>
-                                KTV: {rp.assignedTech?.fullName || translate('Chưa giao kỹ thuật viên')} • {formatDateTime(rp.createdAt)}
-                              </Text>
-                            </View>
-                          </View>
-                        ))
-                      )}
-                    </View>
-                  )}
-                </ScrollView>
-              )}
+                              ) : (
+                                <>
+                                  {/* GỢI Ý KỸ THUẬT VIÊN THEO CHUYÊN MÔN & KHOẢNG CÁCH */}
+                                  <View style={{ marginTop: 14, marginBottom: 4 }}>
+                                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+                                      <Text style={[styles.fieldLabel, { marginTop: 0, marginBottom: 0 }]}>
+                                        {translate("Kỹ thuật viên gợi ý")}
+                                      </Text>
+                                      {loadingSuggestions && (
+                                        <Text style={{ fontSize: 11, color: '#64748B' }}>
+                                          {translate("Đang tìm KTV phù hợp...")}
+                                        </Text>
+                                      )}
+                                    </View>
 
-              {/* CỘT PHẢI: QUẢN LÝ TÀI KHOẢN CƯ DÂN */}
-              {(!isMobileLayout || bmbAptSubTab === 'RESIDENTS') && (
-                <ScrollView
-                  style={[styles.bmbRightInspector, isMobileLayout && styles.bmbMobilePane]}
-                  contentContainerStyle={isMobileLayout ? styles.bmbMobilePaneContent : undefined}
-                  showsVerticalScrollIndicator={false}
-                  keyboardShouldPersistTaps={isMobileLayout ? 'handled' : undefined}
-                >
-                  <View style={[styles.cardTopRow, isMobileLayout && styles.bmbMobileHeaderRow]}>
-                    <Text style={[styles.bmbPanelBlueTitle, isMobileLayout && styles.bmbMobileHeaderText]}>{translate("Danh sách Cư dân")}</Text>
-                    <TouchableOpacity
-                      style={[styles.primaryActionBtn, { paddingVertical: 6, paddingHorizontal: 12 }]}
-                      onPress={() => {
-                        setSelectedResident(null);
-                        setResidentModalError(null);
-                        setResidentForm({
-                          fullName: '',
-                          phone: '',
-                          email: '',
-                          apartmentCode: selectedApartment?.apartmentCode || 'G101',
-                          buildingBlock: selectedApartment?.buildingBlock || 'Tòa G',
-                          floorNumber: selectedApartment?.floorNumber || 1,
-                          residencyRole: 'TENANT',
-                          moveInDate: new Date().toISOString().slice(0, 10),
-                          moveOutDate: '',
-                          isRepresentative: false,
-                        });
-                        setResidentModalMode('create');
-                      }}
-                    >
-                      <Text style={styles.primaryActionBtnText}>+ {translate("Thêm cư dân")}</Text>
-                    </TouchableOpacity>
-                  </View>
+                                    {!bmbCategory ? (
+                                      <Text style={{ fontSize: 12, color: '#64748B', fontStyle: 'italic', marginBottom: 6 }}>
+                                        {translate("Chọn danh mục để xem gợi ý kỹ thuật viên")}
+                                      </Text>
+                                    ) : suggestedTechnicians.length > 0 ? (
+                                      <View style={{ gap: 8, marginBottom: 8 }}>
+                                        {suggestedTechnicians.map((tech: any) => {
+                                          const isSelected = bmbTechId === tech.id;
+                                          return (
+                                            <TouchableOpacity
+                                              key={tech.id}
+                                              onPress={() => setBmbTechId(tech.id)}
+                                              style={{
+                                                flexDirection: 'row',
+                                                alignItems: 'center',
+                                                justifyContent: 'space-between',
+                                                padding: 10,
+                                                borderRadius: 8,
+                                                borderWidth: 1.5,
+                                                borderColor: isSelected ? '#2563EB' : '#E2E8F0',
+                                                backgroundColor: isSelected ? '#EFF6FF' : '#F8FAFC',
+                                              }}
+                                            >
+                                              <View style={{ flex: 1, marginRight: 8 }}>
+                                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                                                  <Text style={{ fontSize: 13, fontWeight: '700', color: isSelected ? '#1E40AF' : '#1E293B' }}>
+                                                    {tech.fullName}
+                                                  </Text>
+                                                  <View style={{ backgroundColor: '#DBEAFE', paddingHorizontal: 6, paddingVertical: 1, borderRadius: 4 }}>
+                                                    <Text style={{ fontSize: 10.5, fontWeight: '600', color: '#1E40AF' }}>
+                                                      {tech.specialtyLabel || tech.specialty}
+                                                    </Text>
+                                                  </View>
+                                                </View>
+                                                <Text style={{ fontSize: 11.5, color: isSelected ? '#1D4ED8' : '#64748B', marginTop: 3 }}>
+                                                  {tech.reason}
+                                                </Text>
+                                              </View>
+                                              <View style={{
+                                                paddingHorizontal: 8,
+                                                paddingVertical: 4,
+                                                borderRadius: 6,
+                                                backgroundColor: isSelected ? '#2563EB' : '#FFFFFF',
+                                                borderWidth: 1,
+                                                borderColor: isSelected ? '#2563EB' : '#CBD5E1',
+                                              }}>
+                                                <Text style={{ fontSize: 11, fontWeight: '700', color: isSelected ? '#FFFFFF' : '#475569' }}>
+                                                  {isSelected ? translate('Đang chọn') : translate('Chọn')}
+                                                </Text>
+                                              </View>
+                                            </TouchableOpacity>
+                                          );
+                                        })}
+                                      </View>
+                                    ) : suggestionsMessage ? (
+                                      <View style={{ backgroundColor: '#FEF2F2', padding: 10, borderRadius: 8, borderWidth: 1, borderColor: '#FECACA', marginBottom: 8 }}>
+                                        <Text style={{ fontSize: 12, color: '#B91C1C', fontWeight: '700' }}>
+                                          {translate("Chưa có kỹ thuật viên đáp ứng đầy đủ điều kiện")}
+                                        </Text>
+                                        <Text style={{ fontSize: 11.5, color: '#7F1D1D', marginTop: 2 }}>
+                                          {suggestionsMessage}
+                                        </Text>
+                                      </View>
+                                    ) : null}
+                                  </View>
 
-                  <TextInput
-                    style={[styles.bmbWebInput, { marginVertical: 10 }]}
-                    value={residentSearchQuery}
-                    onChangeText={setResidentSearchQuery}
-                    placeholder={translate("Tìm kiếm theo tên, SĐT, căn hộ...")}
-                    placeholderTextColor="#94A3B8"
-                  />
-
-                  {residentsList
-                    .filter((r) =>
-                      !residentSearchQuery ||
-                      r.fullName?.toLowerCase().includes(residentSearchQuery.toLowerCase()) ||
-                      r.phone?.includes(residentSearchQuery) ||
-                      r.apartmentCode?.toLowerCase().includes(residentSearchQuery.toLowerCase())
-                    )
-                    .map((res) => {
-                      const roleLabel = res.residencyRole === 'OWNER' ? 'Chủ sở hữu' : res.residencyRole === 'MEMBER' ? 'Thành viên hộ' : 'Khách thuê';
-                      const roleColor = res.residencyRole === 'OWNER' ? '#D97706' : res.residencyRole === 'MEMBER' ? '#7C3AED' : '#2563EB';
-                      const roleBg = res.residencyRole === 'OWNER' ? '#FEF3C7' : res.residencyRole === 'MEMBER' ? '#F3E8FF' : '#EFF6FF';
-
-                      return (
-                        <View key={res.id} style={[styles.bmbRadioTicketBox, { marginBottom: 8 }]}>
-                          <View style={styles.cardTopRow}>
-                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                              <Text style={{ fontWeight: '700', fontSize: 14, color: '#0F172A' }}>
-                                {res.fullName}
-                              </Text>
-                              <View style={[styles.statusPill, { backgroundColor: roleBg }]}>
-                                <Text style={[styles.statusPillText, { color: roleColor, fontWeight: '600' }]}>{roleLabel}</Text>
-                              </View>
-                            </View>
-                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                              {res.isActivated === false && (
-                                <View style={[styles.statusPill, { backgroundColor: '#FEF3C7' }]}>
-                                  <Text style={[styles.statusPillText, { color: '#D97706' }]}>
-                                    {translate('Chờ OTP')}
+                                  {/* Phân công Kỹ thuật viên đang trực */}
+                                  <Text style={[styles.fieldLabel, { marginTop: 14 }]}>
+                                    {translate("Phân công kỹ thuật viên")}
                                   </Text>
-                                </View>
+                                  {(() => {
+                                    const selTech = bmbTechId ? technicians.find((x) => x.id === bmbTechId) || null : null;
+                                    const isSelTechMissing = bmbSelectedTechMissing || (!selTech && technicians.length > 0 && !bmbTechId);
+                                    const isSelTechEligible = Boolean(selTech && (selTech.isEligibleForAssignment ?? selTech.isOnDuty));
+                                    const selIneligibleReason = getTechnicianIneligibleReason(selTech, isSelTechMissing);
+                                    const isManuallySelected = suggestedTechnicians.length === 0 || !suggestedTechnicians.some((t: any) => t.id === bmbTechId);
+                                    return (
+                                      <>
+                                        <TouchableOpacity
+                                          style={[
+                                            styles.bmbDropdownBox,
+                                            !isSelTechEligible && { borderColor: '#EF4444', backgroundColor: '#FEF2F2' },
+                                          ]}
+                                          onPress={() => {
+                                            if (technicians.length > 0) {
+                                              const idx = technicians.findIndex((x) => x.id === bmbTechId);
+                                              const nextTech = technicians[(idx + 1) % technicians.length];
+                                              if (nextTech) {
+                                                bmbSelectedTechMissingRef.current = false;
+                                                setBmbSelectedTechMissing(false);
+                                                setBmbTechId(nextTech.id);
+                                              }
+                                            }
+                                          }}
+                                        >
+                                          <Text style={[styles.bmbDropdownValue, !isSelTechEligible && { color: '#DC2626' }]}>
+                                            {selTech
+                                              ? `${selTech.fullName} (${selTech.activeShiftName || selTech.shiftName || 'Ca sáng'})${!isSelTechEligible
+                                                ? ' [Ngoài ca / Đã kết thúc]'
+                                                : isManuallySelected
+                                                  ? ' [Phân công thủ công BMB]'
+                                                  : ' [Đang trực]'
+                                              }`
+                                              : isSelTechMissing
+                                                ? translate('Vui lòng chọn lại kỹ thuật viên')
+                                                : translate('Chưa có KTV')}
+                                          </Text>
+                                          <Text style={{ color: !isSelTechEligible ? '#DC2626' : '#64748B' }}>⌄</Text>
+                                        </TouchableOpacity>
+
+                                        {selIneligibleReason && (
+                                          <Text style={{ fontSize: 11.5, color: '#DC2626', marginTop: 4, fontWeight: '600' }}>
+                                            {selIneligibleReason}
+                                          </Text>
+                                        )}
+
+                                        <View style={[styles.techDivider, { marginTop: 16 }]} />
+
+                                        {(() => {
+                                          const gvSt = bmbSelectedTicket?.isAnonymous
+                                            ? (bmbSelectedTicket.guestVerificationStatus ||
+                                              bmbSelectedTicket.guestVerification?.guestVerificationStatus ||
+                                              (bmbSelectedTicket.bmbAdminNote?.startsWith('[TỪ CHỐI')
+                                                ? 'REJECTED'
+                                                : bmbSelectedTicket.status !== 'PENDING' || bmbSelectedTicket.bmbApprovedById
+                                                  ? 'VERIFIED'
+                                                  : 'PENDING_VERIFICATION'))
+                                            : 'VERIFIED';
+                                          const isGuestBlocked = bmbSelectedTicket?.isAnonymous && gvSt !== 'VERIFIED';
+
+                                          return (
+                                            <>
+                                              {isGuestBlocked && (
+                                                <Text style={{ fontSize: 11.5, color: gvSt === 'REJECTED' ? '#DC2626' : '#D97706', marginBottom: 8, fontWeight: '700' }}>
+                                                  {gvSt === 'REJECTED'
+                                                    ? 'Báo cáo khách vãng lai này đã bị từ chối, không được đưa vào danh sách phân công KTV.'
+                                                    : '⏳ Vui lòng bấm "Duyệt báo cáo hợp lệ" ở mục xác minh phía trên trước khi phân công KTV.'}
+                                                </Text>
+                                              )}
+                                              <TouchableOpacity
+                                                style={[
+                                                  styles.bmbWebLoginBtn,
+                                                  (isDispatching || loading || !bmbSelectedTicket || !bmbTechId || !isSelTechEligible || isGuestBlocked) && { opacity: 0.6 },
+                                                  (!isSelTechEligible || isGuestBlocked) && { backgroundColor: '#94A3B8' },
+                                                ]}
+                                                onPress={() => handleBmbDispatch()}
+                                                disabled={isDispatching || loading || !bmbSelectedTicket || !bmbTechId || !isSelTechEligible || isGuestBlocked}
+                                              >
+                                                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                                                  {isDispatching && <ActivityIndicator size="small" color="#FFFFFF" />}
+                                                  <Text style={styles.bmbWebLoginBtnText}>
+                                                    {isDispatching ? translate("Đang giao việc...") : translate("Xác nhận & Giao việc")}
+                                                  </Text>
+                                                </View>
+                                              </TouchableOpacity>
+                                            </>
+                                          );
+                                        })()}
+                                      </>
+                                    );
+                                  })()}
+                                </>
                               )}
-                              <View style={[styles.statusPill, res.isActive ? { backgroundColor: '#DCFCE7' } : { backgroundColor: '#FEE2E2' }]}>
-                                <Text style={[styles.statusPillText, res.isActive ? { color: '#15803D' } : { color: '#B91C1C' }]}>
-                                  {res.isActive ? translate('Hoạt động') : translate('Đã khóa')}
-                                </Text>
-                              </View>
                             </View>
-                          </View>
-                          <Text style={styles.cardLocationText}>
-                            SĐT: {res.phone} • {res.email ? `Email: ${res.email} • ` : ''}Căn: {res.apartmentCode || 'Chưa gán'}
-                          </Text>
-                          {res.moveInDate && (
-                            <Text style={[styles.cardLocationText, { fontSize: 11, color: '#64748B', marginTop: 2 }]}>
-                              Ngày vào: {res.moveInDate} {res.moveOutDate ? `• Rời: ${res.moveOutDate}` : ''}
-                            </Text>
+                          ) : (
+                            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 60 }}>
+
+                              <Text style={{ fontSize: 15, fontWeight: '700', color: '#334155' }}>
+                                {translate('Chưa chọn sự cố nào')}
+                              </Text>
+                              <Text style={{ fontSize: 13, color: '#64748B', textAlign: 'center', marginTop: 4, maxWidth: 260 }}>
+                                {translate('Vui lòng bấm chọn một sự cố từ danh sách bên trái để xem chi tiết và phê duyệt.')}
+                              </Text>
+                            </View>
                           )}
-
-                          <View style={[styles.rowBetween, { marginTop: 8 }, isMobileLayout && { flexWrap: 'wrap', gap: 8, justifyContent: 'flex-start' }]}>
-                            <TouchableOpacity
-                              style={styles.technicianEditButton}
-                              onPress={() => {
-                                setSelectedResident(res);
-                                setResidentModalError(null);
-                                setResidentForm({
-                                  fullName: res.fullName,
-                                  phone: res.phone,
-                                  email: res.email || '',
-                                  apartmentCode: res.apartmentCode || 'G101',
-                                  buildingBlock: res.buildingBlock || 'Tòa G',
-                                  floorNumber: res.floorNumber || 1,
-                                  residencyRole: res.residencyRole || (res.isRepresentative ? 'OWNER' : 'TENANT'),
-                                  moveInDate: res.moveInDate || new Date().toISOString().slice(0, 10),
-                                  moveOutDate: res.moveOutDate || '',
-                                  isRepresentative: Boolean(res.isRepresentative),
-                                });
-                                setResidentModalMode('edit');
-                              }}
-                            >
-                              <Text style={styles.technicianEditButtonText}>{translate('Sửa')}</Text>
-                            </TouchableOpacity>
-
-                            <TouchableOpacity
-                              style={[styles.technicianEditButton, { borderColor: '#D97706' }]}
-                              onPress={() => {
-                                setSelectedResident(res);
-                                setNewPasswordInput('');
-                                setResidentModalMode('reset_password');
-                              }}
-                            >
-                              <Text style={[styles.technicianEditButtonText, { color: '#D97706' }]}>
-                                {translate('Đặt lại MK')}
-                              </Text>
-                            </TouchableOpacity>
-
-                            {res.apartmentCode && (
-                              <TouchableOpacity
-                                style={[styles.technicianDeleteButton, { borderColor: '#D97706' }]}
-                                onPress={() => handleResidentDeparture(res.id)}
-                              >
-                                <Text style={[styles.technicianDeleteButtonText, { color: '#D97706' }]}>
-                                  {translate('Chuyển đi')}
-                                </Text>
-                              </TouchableOpacity>
-                            )}
-
-                            <TouchableOpacity
-                              style={[styles.technicianDeleteButton, { borderColor: '#EF4444', backgroundColor: '#FEF2F2' }]}
-                              onPress={() => handleDeleteResident(res.id, res.fullName)}
-                            >
-                              <Text style={[styles.technicianDeleteButtonText, { color: '#DC2626' }]}>
-                                {translate('Xóa tài khoản')}
-                              </Text>
-                            </TouchableOpacity>
-                          </View>
-                        </View>
-                      );
-                    })}
-                </ScrollView>
-              )}
-            </View>
-          )}
-
-          {/* ==================================================================== */}
-          {/* MÀN HÌNH 04B BMB: QUẢN LÝ CHẤM CÔNG KỸ THUẬT VIÊN (ĐƠN GIẢN HÓA 3.0) */}
-          {/* ==================================================================== */}
-          {bmbNavTab === 'ATTENDANCE' && (
-            <View style={[styles.bmbContentTwoCols, isMobileLayout && { flexDirection: 'column', padding: 12, gap: 12 }]}>
-              <ScrollView style={[{ flex: 1 }, isMobileLayout && styles.bmbMobilePane]} contentContainerStyle={isMobileLayout ? styles.bmbMobilePaneContent : undefined} showsVerticalScrollIndicator={false}>
-                {/* Tiêu đề & Nút làm mới */}
-                <View style={[styles.cardTopRow, { flexWrap: 'wrap', gap: 10 }, isMobileLayout && styles.bmbMobileHeaderRow]}>
-                  <View style={isMobileLayout ? styles.bmbMobileHeaderText : undefined}>
-                    <Text style={styles.bmbPageTitle}>{translate("Quản lý Chấm công Kỹ thuật viên")}</Text>
-                    <Text style={styles.bmbPageSubtitle}>
-                      {translate("Theo dõi trực quan trạng thái ca trực, đi sớm/đúng giờ/đi trễ, về sớm/muộn và giờ công hợp lệ")}
-                    </Text>
-                  </View>
-                  <TouchableOpacity
-                    style={[styles.primaryActionBtn, { backgroundColor: '#2563EB', paddingVertical: 8, paddingHorizontal: 16 }]}
-                    onPress={() => fetchBmbAttendance()}
-                  >
-                    <Text style={styles.primaryActionBtnText}>{translate("Làm mới dữ liệu")}</Text>
-                  </TouchableOpacity>
-                </View>
-
-                {/* 1. TỔNG QUAN PHÍA TRÊN (6 THẺ KPI RÕ RÀNG) */}
-                <View style={[styles.bmbKpiRow, { flexWrap: 'wrap' }]}>
-                  <StaggeredCardEntrance index={0}>
-                    <View style={[styles.bmbKpiCard, { minWidth: 130 }]}>
-                      <Text style={styles.bmbKpiLabel}>{translate("Đang trực")}</Text>
-                      <Text style={[styles.bmbKpiNumber, { color: '#2563EB' }]}>{bmbAttendanceStats.currentlyOnDutyCount}</Text>
-                    </View>
-                  </StaggeredCardEntrance>
-                  <StaggeredCardEntrance index={1}>
-                    <View style={[styles.bmbKpiCard, { minWidth: 130 }]}>
-                      <Text style={styles.bmbKpiLabel}>{translate("Đã kết thúc ca")}</Text>
-                      <Text style={[styles.bmbKpiNumber, { color: '#16A34A' }]}>{bmbAttendanceStats.completedShiftCount}</Text>
-                    </View>
-                  </StaggeredCardEntrance>
-                  <StaggeredCardEntrance index={2}>
-                    <View style={[styles.bmbKpiCard, { minWidth: 130 }]}>
-                      <Text style={styles.bmbKpiLabel}>{translate("Đi trễ")}</Text>
-                      <Text style={[styles.bmbKpiNumber, { color: '#D97706' }]}>{bmbAttendanceStats.lateCount}</Text>
-                    </View>
-                  </StaggeredCardEntrance>
-                  <StaggeredCardEntrance index={3}>
-                    <View style={[styles.bmbKpiCard, { minWidth: 130 }]}>
-                      <Text style={styles.bmbKpiLabel}>{translate("Về sớm")}</Text>
-                      <Text style={[styles.bmbKpiNumber, { color: '#EA580C' }]}>{bmbAttendanceStats.earlyLeaveCount}</Text>
-                    </View>
-                  </StaggeredCardEntrance>
-                  <StaggeredCardEntrance index={4}>
-                    <View style={[styles.bmbKpiCard, { minWidth: 130 }]}>
-                      <Text style={styles.bmbKpiLabel}>{translate("Chưa vào ca")}</Text>
-                      <Text style={[styles.bmbKpiNumber, { color: '#64748B' }]}>{bmbAttendanceStats.notCheckedInCount}</Text>
-                    </View>
-                  </StaggeredCardEntrance>
-                  <StaggeredCardEntrance index={5}>
-                    <View style={[styles.bmbKpiCard, { minWidth: 130 }]}>
-                      <Text style={styles.bmbKpiLabel}>{translate("Cần xem xét")}</Text>
-                      <Text style={[styles.bmbKpiNumber, { color: bmbAttendanceStats.pendingReviewCount > 0 ? '#DC2626' : '#64748B' }]}>
-                        {bmbAttendanceStats.pendingReviewCount}
-                      </Text>
-                    </View>
-                  </StaggeredCardEntrance>
-                </View>
-
-                {/* Cảnh báo bất thường từ Backend */}
-                {bmbAnomalies.length > 0 && (
-                  <View style={[styles.cleanInfoCard, { borderColor: '#F59E0B', backgroundColor: '#FFFBEB', marginBottom: 14, padding: 12 }]}>
-                    <Text style={{ fontWeight: '700', color: '#B45309', fontSize: 13.5 }}>{translate("Cảnh báo chấm công cần xử lý:")}</Text>
-                    {bmbAnomalies.map((anom, idx) => (
-                      <Text key={idx} style={{ fontSize: 12.5, color: '#B45309', marginTop: 3 }}>• {anom}</Text>
-                    ))}
-                  </View>
-                )}
-
-                {/* 3. BỘ LỌC ĐƠN GIẢN (Ngày/Tháng, KTV, Trạng thái + Nút mở rộng bộ lọc nâng cao) */}
-                <View style={[styles.whiteSectionCard, { marginBottom: 14, padding: 14 }]}>
-                  <View style={[styles.cardTopRow, { marginBottom: 10, flexWrap: 'wrap', gap: 8 }]}>
-                    <Text style={[styles.cardBlockTitle, { fontSize: 14, marginBottom: 0 }]}>{translate("Bộ lọc chấm công")}</Text>
-                    <TouchableOpacity
-                      style={{
-                        backgroundColor: showAdvancedAttendanceFilters ? '#EFF6FF' : '#F8FAFC',
-                        borderWidth: 1,
-                        borderColor: showAdvancedAttendanceFilters ? '#93C5FD' : '#CBD5E1',
-                        paddingHorizontal: 10,
-                        paddingVertical: 5,
-                        borderRadius: 8,
-                      }}
-                      onPress={() => setShowAdvancedAttendanceFilters((prev) => !prev)}
-                    >
-                      <Text style={{ fontSize: 11.5, fontWeight: '700', color: showAdvancedAttendanceFilters ? '#1D4ED8' : '#475569' }}>
-                        {showAdvancedAttendanceFilters ? translate("Thu gọn bộ lọc nâng cao & Tọa độ") : translate("Bộ lọc nâng cao & Cấu hình tọa độ tòa nhà")}
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-
-                  {/* Dòng 1: Lọc Ngày & Tháng */}
-                  <View style={{ flexDirection: Platform.OS === 'web' ? 'row' : 'column', gap: 10, marginBottom: 10 }}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.fieldLabel, { fontSize: 11.5, marginBottom: 3 }]}>{translate("Ngày (YYYY-MM-DD):")}</Text>
-                      <View style={{ flexDirection: 'row', gap: 6 }}>
-                        <TextInput
-                          style={[styles.bmbWebInput, { flex: 1, paddingVertical: 6, fontSize: 12.5 }]}
-                          value={bmbAttendanceFilterDate}
-                          onChangeText={(val) => {
-                            setBmbAttendanceFilterDate(val);
-                            void fetchBmbAttendance({ date: val });
-                          }}
-                          placeholder="VD: 2026-11-25"
-                          placeholderTextColor="#94A3B8"
-                        />
-                        <TouchableOpacity
-                          style={[styles.bmbFilterChip, { justifyContent: 'center', marginBottom: 0 }]}
-                          onPress={() => {
-                            const today = new Date().toISOString().slice(0, 10);
-                            setBmbAttendanceFilterDate(today);
-                            void fetchBmbAttendance({ date: today });
-                          }}
-                        >
-                          <Text style={styles.bmbFilterChipText}>{translate("Hôm nay")}</Text>
-                        </TouchableOpacity>
-                        {bmbAttendanceFilterDate ? (
-                          <TouchableOpacity
-                            style={[styles.bmbFilterChip, { justifyContent: 'center', marginBottom: 0, backgroundColor: '#F1F5F9' }]}
-                            onPress={() => {
-                              setBmbAttendanceFilterDate('');
-                              void fetchBmbAttendance({ date: '' });
-                            }}
-                          >
-                            <Text style={[styles.bmbFilterChipText, { color: '#DC2626' }]}>✕</Text>
-                          </TouchableOpacity>
-                        ) : null}
-                      </View>
-                    </View>
-
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.fieldLabel, { fontSize: 11.5, marginBottom: 3 }]}>{translate("Tháng (YYYY-MM):")}</Text>
-                      <TextInput
-                        style={[styles.bmbWebInput, { paddingVertical: 6, fontSize: 12.5 }]}
-                        value={bmbAttendanceFilterMonth}
-                        onChangeText={(val) => {
-                          setBmbAttendanceFilterMonth(val);
-                          void fetchBmbAttendance({ month: val });
-                        }}
-                        placeholder="VD: 2026-11"
-                        placeholderTextColor="#94A3B8"
-                      />
-                    </View>
-                  </View>
-
-                  {/* Dòng 2: Lọc theo KTV */}
-                  <View style={{ marginBottom: 10 }}>
-                    <Text style={[styles.fieldLabel, { fontSize: 11.5, marginBottom: 3 }]}>{translate("Kỹ thuật viên:")}</Text>
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                      <View style={{ flexDirection: 'row', gap: 4 }}>
-                        <TouchableOpacity
-                          style={[
-                            styles.bmbFilterChip,
-                            bmbAttendanceFilterTech === 'ALL' && styles.bmbFilterChipActive,
-                            { paddingHorizontal: 10, paddingVertical: 4, marginBottom: 0 }
-                          ]}
-                          onPress={() => {
-                            setBmbAttendanceFilterTech('ALL');
-                            void fetchBmbAttendance({ techId: 'ALL' });
-                          }}
-                        >
-                          <Text style={[
-                            styles.bmbFilterChipText,
-                            bmbAttendanceFilterTech === 'ALL' && styles.bmbFilterChipTextActive,
-                            { fontSize: 12 }
-                          ]}>
-                            {translate("Tất cả KTV")}
-                          </Text>
-                        </TouchableOpacity>
-                        {technicians.map((t) => (
-                          <TouchableOpacity
-                            key={t.id}
-                            style={[
-                              styles.bmbFilterChip,
-                              bmbAttendanceFilterTech === t.id && styles.bmbFilterChipActive,
-                              { paddingHorizontal: 10, paddingVertical: 4, marginBottom: 0 }
-                            ]}
-                            onPress={() => {
-                              setBmbAttendanceFilterTech(t.id);
-                              void fetchBmbAttendance({ techId: t.id });
-                            }}
-                          >
-                            <Text style={[
-                              styles.bmbFilterChipText,
-                              bmbAttendanceFilterTech === t.id && styles.bmbFilterChipTextActive,
-                              { fontSize: 12 }
-                            ]}>
-                              {t.fullName}
-                            </Text>
-                          </TouchableOpacity>
-                        ))}
-                      </View>
-                    </ScrollView>
-                  </View>
-
-                  {/* Dòng 3: Chip lọc theo Trạng thái */}
-                  <View>
-                    <Text style={[styles.fieldLabel, { fontSize: 11.5, marginBottom: 3 }]}>{translate("Trạng thái ca trực:")}</Text>
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
-                      {[
-                        { key: 'ALL', label: 'Tất cả' },
-                        { key: 'ON_DUTY', label: 'Đang trực' },
-                        { key: 'COMPLETED', label: 'Đã kết thúc' },
-                        { key: 'LATE', label: 'Đi trễ' },
-                        { key: 'EARLY_LEAVE', label: 'Về sớm' },
-                        { key: 'PENDING_REVIEW', label: 'Cần xem xét' },
-                        { key: 'VERIFIED', label: 'Hợp lệ' },
-                        { key: 'REJECTED', label: 'Bị từ chối' },
-                      ].map((st) => (
-                        <TouchableOpacity
-                          key={st.key}
-                          style={[
-                            styles.bmbFilterChip,
-                            bmbAttendanceFilterStatus === st.key && styles.bmbFilterChipActive,
-                            { paddingHorizontal: 10, paddingVertical: 4, marginBottom: 0 }
-                          ]}
-                          onPress={() => {
-                            setBmbAttendanceFilterStatus(st.key);
-                            void fetchBmbAttendance({ status: st.key });
-                          }}
-                        >
-                          <Text style={[
-                            styles.bmbFilterChipText,
-                            bmbAttendanceFilterStatus === st.key && styles.bmbFilterChipTextActive,
-                            { fontSize: 11.5 }
-                          ]}>
-                            {translate(st.label)}
-                          </Text>
-                        </TouchableOpacity>
-                      ))}
-                    </View>
-                  </View>
-
-                  {/* Bộ lọc nâng cao & Cấu hình tọa độ tòa nhà (Ẩn mặc định cho gọn) */}
-                  {showAdvancedAttendanceFilters && (
-                    <View style={{ marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#E2E8F0', gap: 10 }}>
-                      <View>
-                        <Text style={[styles.fieldLabel, { fontSize: 11.5, marginBottom: 4 }]}>{translate("Lọc theo Tòa nhà:")}</Text>
-                        <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
-                          {['ALL', 'Tòa E', 'Tòa F', 'Tòa G'].map((b) => (
-                            <TouchableOpacity
-                              key={b}
-                              style={[
-                                styles.bmbFilterChip,
-                                bmbAttendanceFilterBuilding === b && styles.bmbFilterChipActive,
-                                { paddingHorizontal: 10, paddingVertical: 5, marginBottom: 0 }
-                              ]}
-                              onPress={() => {
-                                setBmbAttendanceFilterBuilding(b);
-                                void fetchBmbAttendance({ buildingBlock: b });
-                              }}
-                            >
-                              <Text style={[
-                                styles.bmbFilterChipText,
-                                bmbAttendanceFilterBuilding === b && styles.bmbFilterChipTextActive,
-                                { fontSize: 11.5 }
-                              ]}>
-                                {b === 'ALL' ? translate('Tất cả tòa nhà') : b}
-                              </Text>
-                            </TouchableOpacity>
-                          ))}
-                        </View>
-                      </View>
-
-                      <View style={{ backgroundColor: '#F8FAFC', borderRadius: 10, padding: 12, borderLeftWidth: 4, borderLeftColor: bmbBuildingLocation?.isConfirmed ? '#16A34A' : '#F59E0B' }}>
-                        <View style={[styles.cardTopRow, { flexWrap: 'wrap', gap: 8 }]}>
-                          <View style={{ flex: 1 }}>
-                            <Text style={{ fontWeight: '800', fontSize: 13.5, color: '#0F172A' }}>
-                              {bmbBuildingLocation?.buildingName || DEFAULT_BUILDING_LOCATION.buildingName} ({bmbBuildingLocation?.isConfirmed ? 'Đã xác nhận chuẩn' : 'Chưa xác nhận tọa độ'})
-                            </Text>
-                            <Text style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
-                              Ranh giới vị trí: {bmbBuildingLocation?.isConfirmed ? 'Đã cấu hình chuẩn' : 'Chưa xác nhận'} • Bán kính hợp lệ: ≤ {bmbBuildingLocation?.allowedRadiusMeters ?? DEFAULT_BUILDING_LOCATION.allowedRadiusMeters}m
-                            </Text>
-                          </View>
-                          <TouchableOpacity
-                            style={[
-                              styles.primaryActionBtn,
-                              { paddingVertical: 6, paddingHorizontal: 12, backgroundColor: bmbBuildingLocation?.isConfirmed ? '#0284C7' : '#EA580C' }
-                            ]}
-                            onPress={() => {
-                              if (bmbBuildingLocation) {
-                                setBmbBuildingForm({
-                                  buildingName: bmbBuildingLocation.buildingName || DEFAULT_BUILDING_LOCATION.buildingName,
-                                  buildingAddress: bmbBuildingLocation.buildingAddress || DEFAULT_BUILDING_LOCATION.buildingAddress,
-                                  latitude: String(bmbBuildingLocation.latitude ?? DEFAULT_BUILDING_LOCATION.latitude),
-                                  longitude: String(bmbBuildingLocation.longitude ?? DEFAULT_BUILDING_LOCATION.longitude),
-                                  allowedRadiusMeters: String(bmbBuildingLocation.allowedRadiusMeters ?? DEFAULT_BUILDING_LOCATION.allowedRadiusMeters),
-                                  note: '',
-                                });
-                              }
-                              setBmbBuildingModalVisible(true);
-                            }}
-                          >
-                            <Text style={[styles.primaryActionBtnText, { fontSize: 12 }]}>
-                              {bmbBuildingLocation?.isConfirmed ? 'Chỉnh sửa tọa độ' : 'Xác nhận tọa độ BMB'}
-                            </Text>
-                          </TouchableOpacity>
-                        </View>
-                      </View>
-                    </View>
-                  )}
-                </View>
-
-                {/* Trạng thái điểm danh KTV chưa bắt đầu / nghỉ theo lịch trong ngày */}
-                {bmbTechnicianRosterStatus.some((r) => r.rosterStatus === 'NOT_STARTED' || r.rosterStatus === 'ABSENT' || r.rosterStatus === 'ON_LEAVE') && (
-                  <View style={[styles.whiteSectionCard, { marginBottom: 14, padding: 12 }]}>
-                    <Text style={{ fontSize: 13, fontWeight: '800', color: '#334155', marginBottom: 8 }}>
-                      {translate("Kỹ thuật viên chưa vào ca / Nghỉ theo lịch trong ngày")}
-                    </Text>
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                      {bmbTechnicianRosterStatus
-                        .filter((r) => r.rosterStatus === 'NOT_STARTED' || r.rosterStatus === 'ABSENT' || r.rosterStatus === 'ON_LEAVE')
-                        .map((r) => {
-                          const isLeave = r.rosterStatus === 'ON_LEAVE';
-                          const isAbsent = r.rosterStatus === 'ABSENT';
-                          return (
-                            <View
-                              key={`${r.techId}-${r.date}`}
-                              style={{
-                                flexDirection: 'row',
-                                alignItems: 'center',
-                                gap: 8,
-                                backgroundColor: isLeave ? '#F8FAFC' : isAbsent ? '#FEF2F2' : '#F1F5F9',
-                                borderWidth: 1,
-                                borderColor: isLeave ? '#CBD5E1' : isAbsent ? '#FECACA' : '#E2E8F0',
-                                borderRadius: 10,
-                                paddingHorizontal: 10,
-                                paddingVertical: 6,
-                              }}
-                            >
-                              <View>
-                                <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#0F172A' }}>
-                                  {r.techName} <Text style={{ fontWeight: '400', color: '#64748B' }}>({r.shiftScheduled})</Text>
-                                </Text>
-                                <Text style={{ fontSize: 11, fontWeight: '700', color: isLeave ? '#475569' : isAbsent ? '#DC2626' : '#64748B' }}>
-                                  {isLeave ? translate('Nghỉ theo lịch') : isAbsent ? translate('Vắng mặt theo lịch (Chưa vào ca)') : translate('Chưa bắt đầu ca')}
-                                </Text>
-                              </View>
-                            </View>
-                          );
-                        })}
-                    </View>
-                  </View>
-                )}
-
-                {/* 2. DANH SÁCH CHẤM CÔNG GỌN GÀNG, DỄ QUÉT NHANH */}
-                {(() => {
-                  const displayedAttendanceLogs = bmbAttendanceLogs.filter((log: any) => {
-                    if (bmbAttendanceFilterTech !== 'ALL' && log.techId !== bmbAttendanceFilterTech) {
-                      return false;
-                    }
-                    return true;
-                  });
-
-                  return (
-                    <View style={[styles.whiteSectionCard, { width: '100%', maxWidth: '100%' }]}>
-                      <View style={[styles.cardTopRow, { flexWrap: 'wrap', gap: 6, marginBottom: 12 }]}>
-                        <Text style={styles.cardBlockTitle}>
-                          {translate("Danh sách chấm công Kỹ thuật viên")} ({displayedAttendanceLogs.length} {translate("ca trực")})
-                        </Text>
-                        <Text style={[styles.cardLocationText, { fontSize: 12 }]}>
-                          {translate("Bấm vào từng ca trực để xem tọa độ GPS chi tiết, ảnh xác thực & duyệt ngoại lệ")}
-                        </Text>
-                      </View>
-
-                      {displayedAttendanceLogs.length === 0 ? (
-                        <View style={{ paddingVertical: 40, alignItems: 'center', backgroundColor: '#F8FAFC', borderRadius: 10, marginVertical: 8 }}>
-
-                          <Text style={{ fontSize: 14, fontWeight: '700', color: '#475569' }}>
-                            {translate("Không tìm thấy dữ liệu chấm công phù hợp bộ lọc.")}
-                          </Text>
-                          <Text style={{ fontSize: 12.5, color: '#94A3B8', marginTop: 4 }}>
-                            {translate("Hãy chọn 'Tất cả' hoặc thay đổi mốc thời gian để xem các ca trực khác.")}
-                          </Text>
-                        </View>
-                      ) : (
-                        displayedAttendanceLogs.map((log: any) => {
-                          const verification = log.verificationStatus || 'VERIFIED';
-                          const hasAnom = Boolean(log.anomalyNotes);
-                          const isPendingReview = verification === 'PENDING_REVIEW' || verification === 'NEEDS_EXPLANATION';
-                          const isRejected = verification === 'REJECTED';
-                          const isLate = (log.lateArrivalMinutes ?? log.lateMinutes ?? 0) > 0;
-                          const isEarlyLeave = (log.earlyLeaveMinutes ?? log.earlyMinutes ?? 0) > 0;
-                          const gpsValid = log.gpsValid !== undefined
-                            ? Boolean(log.gpsValid)
-                            : Boolean(log.checkInGps && (log.checkInGps.isWithinAllowedRadius ?? log.checkInGps.isWithinRadius) !== false);
-
-                          const arrivalLabel =
-                            log.arrivalLabel ||
-                            (isLate ? `Đi trễ ${log.lateMinutes || 0} phút` : 'Đúng giờ');
-                          const departureLabel =
-                            log.departureLabel ||
-                            (!log.checkOut
-                              ? 'Đang trong ca'
-                              : isEarlyLeave
-                                ? `Về sớm ${log.earlyMinutes || 0} phút`
-                                : 'Đúng giờ');
-                          const gpsLabel =
-                            log.gpsStatusLabel ||
-                            (log.checkInGps ? (gpsValid ? 'GPS hợp lệ' : 'GPS bất thường') : 'Thiếu GPS');
-                          const validHours =
-                            log.validWorkHours !== undefined
-                              ? log.validWorkHours
-                              : isRejected
-                                ? 0
-                                : (log.billableHours ?? log.workHours ?? 0);
-
-                          // Màu sắc kết hợp chữ rõ ràng: Xanh (Hợp lệ/Đúng giờ), Vàng/Cam (Đi trễ/Về sớm), Đỏ (Bất thường/Từ chối), Xám (Chưa kết thúc)
-                          const cardBorderColor =
-                            isPendingReview || isRejected || !gpsValid
-                              ? '#F87171'
-                              : isLate || isEarlyLeave || hasAnom
-                                ? '#F59E0B'
-                                : '#E2E8F0';
-
-                          return (
-                            <TouchableOpacity
-                              key={log.id}
-                              activeOpacity={0.85}
-                              onPress={() => setSelectedAttendanceDetailModal(log)}
-                              style={{
-                                width: '100%',
-                                backgroundColor: isPendingReview ? '#FFFDF7' : '#FFFFFF',
-                                borderRadius: 12,
-                                borderWidth: 1.5,
-                                borderColor: cardBorderColor,
-                                padding: 14,
-                                marginBottom: 10,
-                              }}
-                            >
-                              {/* Hàng 1: Tên KTV, Ngày, Ca phân công & Trạng thái ca */}
-                              <View style={[styles.cardTopRow, { flexWrap: 'wrap', gap: 8, marginBottom: 8 }]}>
-                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 220 }}>
-                                  <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: '#EFF6FF', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#BFDBFE' }}>
-                                    <Text style={{ fontSize: 14, fontWeight: '700', color: '#1D4ED8' }}>{log.techName ? log.techName.trim().charAt(0).toUpperCase() : 'K'}</Text>
-                                  </View>
-                                  <View style={{ flex: 1 }}>
-                                    <Text style={{ fontWeight: '800', fontSize: 15, color: '#0F172A' }}>
-                                      {log.techName}
-                                    </Text>
-                                    <Text style={{ fontSize: 12, color: '#475569', marginTop: 1 }}>
-                                      <Text style={{ fontWeight: '700' }}>{log.date}</Text> • Ca phân công: <Text style={{ fontWeight: '700' }}>{log.shiftScheduled || '07:00 - 15:00'}</Text>
-                                    </Text>
-                                  </View>
-                                </View>
-
-                                {/* Trạng thái ca trực & xác minh */}
-                                <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-                                  <View style={[
-                                    styles.statusPill,
-                                    !log.checkOut ? { backgroundColor: '#DBEAFE' } : { backgroundColor: '#DCFCE7' }
-                                  ]}>
-                                    <Text style={[
-                                      styles.statusPillText,
-                                      !log.checkOut ? { color: '#1D4ED8' } : { color: '#15803D' }
-                                    ]}>
-                                      {!log.checkOut ? translate('Đang trực') : translate('Đã kết thúc ca')}
-                                    </Text>
-                                  </View>
-
-                                  <View style={[
-                                    styles.statusPill,
-                                    verification === 'VERIFIED' || verification === 'APPROVED' ? { backgroundColor: '#DCFCE7' } :
-                                      verification === 'REJECTED' ? { backgroundColor: '#FEE2E2' } : { backgroundColor: '#FEF3C7' }
-                                  ]}>
-                                    <Text style={[
-                                      styles.statusPillText,
-                                      verification === 'VERIFIED' || verification === 'APPROVED' ? { color: '#15803D' } :
-                                        verification === 'REJECTED' ? { color: '#B91C1C' } : { color: '#B45309' }
-                                    ]}>
-                                      {verification === 'VERIFIED' ? translate('Hợp lệ') :
-                                        verification === 'APPROVED' ? translate('BMB đã duyệt') :
-                                          verification === 'NEEDS_EXPLANATION' ? translate('Cần giải trình') :
-                                            verification === 'REJECTED' ? translate('Đã từ chối') : translate('Cần BMB xem xét')}
-                                    </Text>
-                                  </View>
-                                </View>
-                              </View>
-
-                              {/* Hàng 2: Giờ Check-in / Check-out & 4 chỉ số tóm tắt rõ ràng */}
-                              <View style={{
-                                flexDirection: 'row',
-                                flexWrap: 'wrap',
-                                alignItems: 'center',
-                                justifyContent: 'space-between',
-                                backgroundColor: '#F8FAFC',
-                                borderRadius: 10,
-                                paddingHorizontal: 12,
-                                paddingVertical: 10,
-                                borderWidth: 1,
-                                borderColor: '#E2E8F0',
-                                gap: 10,
-                              }}>
-                                {/* Giờ Check-in & Check-out */}
-                                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
-                                  <View>
-                                    <Text style={{ fontSize: 11, color: '#64748B', fontWeight: '600' }}>{translate("Giờ vào ca")}</Text>
-                                    <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#0F172A' }}>
-                                      {log.checkIn ? new Date(log.checkIn).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '--:--'}
-                                    </Text>
-                                  </View>
-                                  <View>
-                                    <Text style={{ fontSize: 11, color: '#64748B', fontWeight: '600' }}>{translate("Giờ tan ca")}</Text>
-                                    <Text style={{ fontSize: 13.5, fontWeight: '800', color: log.checkOut ? '#0F172A' : '#2563EB' }}>
-                                      {log.checkOut ? new Date(log.checkOut).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : translate('Chưa kết thúc ca')}
-                                    </Text>
-                                  </View>
-                                </View>
-
-                                {/* 4 Badge thông tin chính: Đi sớm/trễ, Về sớm/muộn, GPS, Giờ công hợp lệ */}
-                                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-                                  {/* Badge Giờ vào */}
-                                  <View style={{
-                                    backgroundColor: isLate ? '#FEF3C7' : '#DCFCE7',
-                                    paddingHorizontal: 8,
-                                    paddingVertical: 4,
-                                    borderRadius: 6,
-                                  }}>
-                                    <Text style={{ fontSize: 11.5, fontWeight: '700', color: isLate ? '#B45309' : '#15803D' }}>
-                                      {isLate ? arrivalLabel : `Vào: ${arrivalLabel}`}
-                                    </Text>
-                                  </View>
-
-                                  {/* Badge Giờ ra */}
-                                  <View style={{
-                                    backgroundColor: !log.checkOut ? '#E2E8F0' : isEarlyLeave ? '#FEF3C7' : '#DCFCE7',
-                                    paddingHorizontal: 8,
-                                    paddingVertical: 4,
-                                    borderRadius: 6,
-                                  }}>
-                                    <Text style={{ fontSize: 11.5, fontWeight: '700', color: !log.checkOut ? '#475569' : isEarlyLeave ? '#B45309' : '#15803D' }}>
-                                      {!log.checkOut ? 'Đang trong ca' : isEarlyLeave ? departureLabel : `Ra: ${departureLabel}`}
-                                    </Text>
-                                  </View>
-
-                                  {/* Badge GPS */}
-                                  <View style={{
-                                    backgroundColor: gpsValid ? '#DCFCE7' : '#FEE2E2',
-                                    paddingHorizontal: 8,
-                                    paddingVertical: 4,
-                                    borderRadius: 6,
-                                  }}>
-                                    <Text style={{ fontSize: 11.5, fontWeight: '700', color: gpsValid ? '#15803D' : '#B91C1C' }}>
-                                      {gpsValid ? 'GPS hợp lệ' : gpsLabel}
-                                    </Text>
-                                  </View>
-
-                                  {/* Tổng giờ công hợp lệ */}
-                                  <View style={{
-                                    backgroundColor: '#EFF6FF',
-                                    borderWidth: 1,
-                                    borderColor: '#BFDBFE',
-                                    paddingHorizontal: 10,
-                                    paddingVertical: 4,
-                                    borderRadius: 6,
-                                  }}>
-                                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#1D4ED8' }}>
-                                      ⏱️ {validHours}h hợp lệ
-                                    </Text>
-                                  </View>
-                                </View>
-                              </View>
-
-                              {/* Hàng 3: Tóm tắt ngoại lệ (nếu có) & Nút mở chi tiết */}
-                              <View style={[styles.cardTopRow, { marginTop: 8, marginBottom: 0, flexWrap: 'wrap', gap: 8 }]}>
-                                <Text style={{ fontSize: 11.5, color: hasAnom ? '#B45309' : '#64748B', fontWeight: hasAnom ? '700' : '500', flex: 1 }} numberOfLines={1}>
-                                  {hasAnom
-                                    ? `Ngoại lệ: ${log.anomalyNotes}`
-                                    : log.explanationText
-                                      ? `KTV giải trình: "${log.explanationText}"`
-                                      : 'Đầy đủ dữ liệu đối soát'}
-                                </Text>
-                                <TouchableOpacity
-                                  style={{
-                                    backgroundColor: isPendingReview ? '#2563EB' : '#F1F5F9',
-                                    paddingHorizontal: 12,
-                                    paddingVertical: 5,
-                                    borderRadius: 6,
-                                  }}
-                                  onPress={() => setSelectedAttendanceDetailModal(log)}
-                                >
-                                  <Text style={{ fontSize: 11.5, fontWeight: '700', color: isPendingReview ? '#FFFFFF' : '#2563EB' }}>
-                                    {isPendingReview ? translate("Xem chi tiết & Xét duyệt") : translate("Chi tiết chấm công")}
-                                  </Text>
-                                </TouchableOpacity>
-                              </View>
-                            </TouchableOpacity>
-                          );
-                        })
+                        </ScrollView>
                       )}
                     </View>
-                  );
-                })()}
-              </ScrollView>
+                  )}
 
-              {/* 4. MODAL CHI TIẾT KỸ THUẬT CHẤM CÔNG (TỌA ĐỘ GPS, KHOẢNG CÁNH, ẢNH, LỊCH SỬ AUDIT & XÉT DUYỆT) */}
-              <Modal
-                visible={selectedAttendanceDetailModal !== null}
-                transparent
-                animationType="fade"
-                onRequestClose={() => setSelectedAttendanceDetailModal(null)}
-              >
-                <View style={styles.technicianModalOverlay}>
-                  <AnimatedModalContent
-                    visible={selectedAttendanceDetailModal !== null}
-                    style={[styles.technicianModalCard, { width: 640, maxWidth: '95%', maxHeight: '90%' }]}
-                  >
-                    {selectedAttendanceDetailModal && (
-                      <ScrollView showsVerticalScrollIndicator={false}>
-                        <View style={[styles.cardTopRow, { marginBottom: 8 }]}>
-                          <View style={{ flex: 1 }}>
-                            <Text style={styles.technicianModalTitle}>
-                              {translate("Chi tiết Chấm công & Đối soát")}
-                            </Text>
-                            <Text style={styles.technicianModalDescription}>
-                              <Text style={{ fontWeight: '700', color: '#0F172A' }}>{selectedAttendanceDetailModal.techName}</Text> • Ngày {selectedAttendanceDetailModal.date} • Ca phân công: {selectedAttendanceDetailModal.shiftScheduled || '07:00 - 15:00'}
-                            </Text>
-                          </View>
-                          <TouchableOpacity
-                            style={{ padding: 6, backgroundColor: '#F1F5F9', borderRadius: 16 }}
-                            onPress={() => setSelectedAttendanceDetailModal(null)}
-                          >
-                            <Text style={{ fontSize: 14, fontWeight: '800', color: '#475569' }}>✕</Text>
-                          </TouchableOpacity>
-                        </View>
-
-                        {/* Tổng hợp giờ công & trạng thái */}
-                        <View style={{ backgroundColor: '#F0F9FF', borderRadius: 10, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: '#BAE6FD' }}>
-                          <Text style={{ fontSize: 13, fontWeight: '800', color: '#0369A1' }}>
-                            ⏱️ {translate('Tổng giờ thực tế')}: {selectedAttendanceDetailModal.workHours ?? 0}h • {translate('Giờ công hợp lệ')}: {selectedAttendanceDetailModal.validWorkHours ?? selectedAttendanceDetailModal.billableHours ?? selectedAttendanceDetailModal.workHours ?? 0}h
-                          </Text>
-                          <Text style={{ fontSize: 12, color: '#0284C7', marginTop: 4 }}>
-                            • {translate('Giờ vào')}: {selectedAttendanceDetailModal.arrivalLabel || translate('Đúng giờ')} • {translate('Giờ ra')}: {selectedAttendanceDetailModal.departureLabel || translate('Đúng giờ')} • {translate('Trạng thái')}: {formatAttendanceVerificationStatus(selectedAttendanceDetailModal.verificationStatus, locale)}
-                          </Text>
-                        </View>
-
-                        {/* Chi tiết GPS & Ảnh Check-in / Check-out */}
-                        <View style={{ flexDirection: windowWidth > 640 ? 'row' : 'column', gap: 10, marginBottom: 12 }}>
-                          {/* Cột Check-in */}
-                          <View style={{ flex: 1, backgroundColor: '#F8FAFC', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#E2E8F0' }}>
-                            <Text style={{ fontWeight: '800', fontSize: 13, color: '#16A34A', marginBottom: 4 }}>
-                              {translate('BẮT ĐẦU CA')}: {formatDateTime(selectedAttendanceDetailModal.checkIn)}
-                            </Text>
-                            {selectedAttendanceDetailModal.checkInGps ? (
-                              <View style={{ gap: 2 }}>
-                                <Text style={{ fontSize: 12, color: '#0F172A', fontWeight: '600' }}>
-                                  Trạng thái vị trí: Đã xác thực trong bán kính tòa nhà
-                                </Text>
-                                <Text style={{ fontSize: 12, color: '#334155' }}>
-                                  Khoảng cách đến tòa nhà: <Text style={{ fontWeight: '700' }}>~{selectedAttendanceDetailModal.checkInGps.distanceMeters ?? 0}m</Text> (Cho phép ≤ 300m)
-                                </Text>
-                                <Text style={{ fontSize: 12, color: '#334155' }}>
-                                  Độ chính xác vị trí: ±{selectedAttendanceDetailModal.checkInGps.accuracy ?? 10}m
-                                </Text>
-                                {selectedAttendanceDetailModal.checkInMapUrl && (
-                                  <TouchableOpacity
-                                    style={{ marginTop: 4 }}
-                                    onPress={() => Linking.openURL(selectedAttendanceDetailModal.checkInMapUrl)}
-                                  >
-                                    <Text style={{ fontSize: 12, color: '#2563EB', fontWeight: '700' }}>Mở vị trí trên Google Maps</Text>
-                                  </TouchableOpacity>
-                                )}
-                              </View>
-                            ) : (
-                              <Text style={{ fontSize: 12, color: '#94A3B8' }}>{translate("Không có dữ liệu vị trí bắt đầu ca")}</Text>
-                            )}
-                            {selectedAttendanceDetailModal.checkInPhotoUrl && (
-                              <TouchableOpacity
-                                style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}
-                                onPress={() => setViewingPhotoModal({
-                                  url: selectedAttendanceDetailModal.checkInPhotoUrl,
-                                  title: `${translate('Ảnh bắt đầu ca')} - ${selectedAttendanceDetailModal.techName}`,
-                                  meta: { time: selectedAttendanceDetailModal.checkIn, gps: selectedAttendanceDetailModal.checkInGps, techName: selectedAttendanceDetailModal.techName, date: selectedAttendanceDetailModal.date }
-                                })}
-                              >
-                                <Image
-                                  source={{ uri: selectedAttendanceDetailModal.checkInPhotoUrl }}
-                                  style={{ width: 64, height: 64, borderRadius: 8, borderWidth: 1, borderColor: '#CBD5E1' }}
-                                />
-                                <Text style={{ fontSize: 12, color: '#2563EB', fontWeight: '700' }}>{translate("Phóng to ảnh bắt đầu ca")}</Text>
-                              </TouchableOpacity>
-                            )}
-                          </View>
-
-                          {/* Cột Check-out */}
-                          <View style={{ flex: 1, backgroundColor: '#F8FAFC', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#E2E8F0' }}>
-                            <Text style={{ fontWeight: '800', fontSize: 13, color: selectedAttendanceDetailModal.checkOut ? '#DC2626' : '#64748B', marginBottom: 4 }}>
-                              {translate('KẾT THÚC CA')}: {selectedAttendanceDetailModal.checkOut ? formatDateTime(selectedAttendanceDetailModal.checkOut) : translate('Chưa kết thúc ca')}
-                            </Text>
-                            {selectedAttendanceDetailModal.checkOutGps ? (
-                              <View style={{ gap: 2 }}>
-                                <Text style={{ fontSize: 12, color: '#0F172A', fontWeight: '600' }}>
-                                  Trạng thái vị trí: Đã xác thực trong bán kính tòa nhà
-                                </Text>
-                                <Text style={{ fontSize: 12, color: '#334155' }}>
-                                  Khoảng cách đến tòa nhà: <Text style={{ fontWeight: '700' }}>~{selectedAttendanceDetailModal.checkOutGps.distanceMeters ?? 0}m</Text>
-                                </Text>
-                                <Text style={{ fontSize: 12, color: '#334155' }}>
-                                  Độ chính xác vị trí: ±{selectedAttendanceDetailModal.checkOutGps.accuracy ?? 10}m
-                                </Text>
-                                {selectedAttendanceDetailModal.checkOutMapUrl && (
-                                  <TouchableOpacity
-                                    style={{ marginTop: 4 }}
-                                    onPress={() => Linking.openURL(selectedAttendanceDetailModal.checkOutMapUrl)}
-                                  >
-                                    <Text style={{ fontSize: 12, color: '#2563EB', fontWeight: '700' }}>Mở vị trí trên Google Maps</Text>
-                                  </TouchableOpacity>
-                                )}
-                              </View>
-                            ) : (
-                              <Text style={{ fontSize: 12, color: '#94A3B8' }}>
-                                {selectedAttendanceDetailModal.checkOut ? translate('Không có dữ liệu vị trí kết thúc ca') : translate('Kỹ thuật viên đang trong ca trực')}
-                              </Text>
-                            )}
-                            {selectedAttendanceDetailModal.checkOutPhotoUrl && (
-                              <TouchableOpacity
-                                style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}
-                                onPress={() => setViewingPhotoModal({
-                                  url: selectedAttendanceDetailModal.checkOutPhotoUrl,
-                                  title: `${translate('Ảnh kết thúc ca')} - ${selectedAttendanceDetailModal.techName}`,
-                                  meta: { time: selectedAttendanceDetailModal.checkOut, gps: selectedAttendanceDetailModal.checkOutGps, techName: selectedAttendanceDetailModal.techName, date: selectedAttendanceDetailModal.date }
-                                })}
-                              >
-                                <Image
-                                  source={{ uri: selectedAttendanceDetailModal.checkOutPhotoUrl }}
-                                  style={{ width: 64, height: 64, borderRadius: 8, borderWidth: 1, borderColor: '#CBD5E1' }}
-                                />
-                                <Text style={{ fontSize: 12, color: '#2563EB', fontWeight: '700' }}>{translate("Phóng to ảnh kết thúc ca")}</Text>
-                              </TouchableOpacity>
-                            )}
-                          </View>
-                        </View>
-
-                        {/* Lý do ngoại lệ / Giải trình KTV / Quyết định BMB */}
-                        {selectedAttendanceDetailModal.anomalyNotes && (
-                          <View style={{ backgroundColor: '#FFFBEB', borderRadius: 8, padding: 10, marginBottom: 8, borderWidth: 1, borderColor: '#FDE68A' }}>
-                            <Text style={{ fontSize: 12.5, color: '#B45309', fontWeight: '700' }}>
-                              Lý do ngoại lệ: {selectedAttendanceDetailModal.anomalyNotes}
-                            </Text>
-                          </View>
-                        )}
-
-                        {selectedAttendanceDetailModal.explanationText && (
-                          <View style={{ backgroundColor: '#F5F3FF', borderRadius: 8, padding: 10, marginBottom: 8, borderWidth: 1, borderColor: '#DDD6FE' }}>
-                            <Text style={{ fontSize: 12.5, color: '#6D28D9', fontWeight: '700' }}>
-                              Giải trình từ KTV: <Text style={{ fontWeight: '400', fontStyle: 'italic' }}>&quot;{selectedAttendanceDetailModal.explanationText}&quot;</Text>
-                            </Text>
-                          </View>
-                        )}
-
-                        {selectedAttendanceDetailModal.reviewNote && (
-                          <View style={{ backgroundColor: '#F8FAFC', borderRadius: 8, padding: 10, marginBottom: 8, borderWidth: 1, borderColor: '#E2E8F0' }}>
-                            <Text style={{ fontSize: 12.5, color: '#334155' }}>
-                              <Text style={{ fontWeight: '700' }}>Quyết định BMB ({selectedAttendanceDetailModal.reviewedBy || 'BMB'}):</Text> &quot;{selectedAttendanceDetailModal.reviewNote}&quot; ({formatDateTime(selectedAttendanceDetailModal.reviewedAt)})
-                            </Text>
-                          </View>
-                        )}
-
-                        {/* Lịch sử BMB đối soát (Audit Trail) */}
-                        {Array.isArray(selectedAttendanceDetailModal.auditLogs) && selectedAttendanceDetailModal.auditLogs.length > 0 && (
-                          <View style={{ backgroundColor: '#F8FAFC', borderRadius: 8, padding: 10, marginBottom: 12, borderWidth: 1, borderColor: '#E2E8F0' }}>
-                            <Text style={{ fontSize: 12, fontWeight: '700', color: '#475569', marginBottom: 4 }}>
-                              Lịch sử xác minh & BMB đối soát:
-                            </Text>
-                            {selectedAttendanceDetailModal.auditLogs.map((al: any, aIdx: number) => (
-                              <Text key={aIdx} style={{ fontSize: 11.5, color: '#64748B', marginTop: 2 }}>
-                                • [{formatDateTime(al.performedAt || al.timestamp)}] <Text style={{ fontWeight: '700', color: '#334155' }}>{al.performedByName || al.actorName || 'Hệ thống'}</Text> ({al.action}): {al.note}
-                              </Text>
-                            ))}
-                          </View>
-                        )}
-
-                        {/* Các nút thao tác đối soát của BMB */}
-                        <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap', marginTop: 6 }}>
-                          <TouchableOpacity
-                            style={[styles.primaryActionBtn, { paddingVertical: 9, paddingHorizontal: 14, backgroundColor: '#16A34A', borderRadius: 8 }]}
-                            onPress={() => {
-                              const targetLog = selectedAttendanceDetailModal;
-                              setSelectedAttendanceDetailModal(null);
-                              setSelectedAttendanceForReview(targetLog);
-                              setBmbReviewAction('APPROVE');
-                              setBmbAdjustedHours(String(targetLog.workHours || 8));
-                              setBmbReviewNote('Đã kiểm tra minh chứng, hợp lệ tính công.');
-                              setShowAttendanceReviewModal(true);
-                            }}
-                          >
-                            <Text style={[styles.primaryActionBtnText, { fontSize: 12.5, fontWeight: '700' }]}>{translate("Phê duyệt tính lương")}</Text>
-                          </TouchableOpacity>
-
-                          <TouchableOpacity
-                            style={[styles.primaryActionBtn, { paddingVertical: 9, paddingHorizontal: 14, backgroundColor: '#8B5CF6', borderRadius: 8 }]}
-                            onPress={() => {
-                              const targetLog = selectedAttendanceDetailModal;
-                              setSelectedAttendanceDetailModal(null);
-                              setSelectedAttendanceForReview(targetLog);
-                              setBmbReviewAction('REQUEST_EXPLANATION');
-                              setBmbAdjustedHours('');
-                              setBmbReviewNote('Yêu cầu giải trình rõ lý do chênh lệch vị trí GPS / đi muộn.');
-                              setShowAttendanceReviewModal(true);
-                            }}
-                          >
-                            <Text style={[styles.primaryActionBtnText, { fontSize: 12.5, fontWeight: '700' }]}>{translate("Yêu cầu giải trình")}</Text>
-                          </TouchableOpacity>
-
-                          <TouchableOpacity
-                            style={[styles.primaryActionBtn, { paddingVertical: 9, paddingHorizontal: 14, backgroundColor: '#DC2626', borderRadius: 8 }]}
-                            onPress={() => {
-                              const targetLog = selectedAttendanceDetailModal;
-                              setSelectedAttendanceDetailModal(null);
-                              setSelectedAttendanceForReview(targetLog);
-                              setBmbReviewAction('REJECT');
-                              setBmbAdjustedHours('0');
-                              setBmbReviewNote('Không công nhận ca trực do vi phạm quy chế chấm công.');
-                              setShowAttendanceReviewModal(true);
-                            }}
-                          >
-                            <Text style={[styles.primaryActionBtnText, { fontSize: 12.5, fontWeight: '700' }]}>{translate("Từ chối ca trực")}</Text>
-                          </TouchableOpacity>
-                        </View>
-                      </ScrollView>
-                    )}
-                  </AnimatedModalContent>
-                </View>
-              </Modal>
-            </View>
-          )}
-
-          {/* ==================================================================== */}
-          {/* MÀN HÌNH 05 BMB: CHẤM CÔNG & TÍNH LƯƠNG KỸ THUẬT VIÊN                 */}
-          {/* ==================================================================== */}
-          {bmbNavTab === 'PAYROLL' && (
-            <View style={[styles.bmbContentTwoCols, isMobileLayout && { flexDirection: 'column', padding: 12, gap: 12 }]}>
-              {isMobileLayout && renderBmbMobilePaneTabs(
-                locale === 'vi' ? 'Bảng lương & vận hành' : 'Payroll & operations',
-                locale === 'vi' ? 'Quy chế & khiếu nại' : 'Rules & disputes',
-                bmbPayrollViewSubTab === 'PAYROLL',
-                () => setBmbPayrollViewSubTab('PAYROLL'),
-                () => setBmbPayrollViewSubTab('RULES'),
-              )}
-              {/* CỘT TRÁI: BẢNG LƯƠNG & DUYỆT TĂNG CA */}
-              {(!isMobileLayout || bmbPayrollViewSubTab === 'PAYROLL') && (
-                <ScrollView
-                  style={[styles.bmbCenterColumn, isMobileLayout && styles.bmbMobilePane]}
-                  contentContainerStyle={isMobileLayout ? styles.bmbMobilePaneContent : undefined}
-                  showsVerticalScrollIndicator={false}
-                  keyboardShouldPersistTaps={isMobileLayout ? 'handled' : undefined}
-                >
-                  <View style={[styles.cardTopRow, isMobileLayout && styles.bmbMobileHeaderRow]}>
-                    <View style={isMobileLayout ? styles.bmbMobileHeaderText : undefined}>
-                      <Text style={styles.bmbPageTitle}>{translate("Chấm công & Tính lương Kỹ thuật viên")}</Text>
-                      <Text style={styles.bmbPageSubtitle}>
-                        {translate("Mô hình Lương cố định tháng + Tăng ca (OT) được duyệt")}
-                      </Text>
-                    </View>
-                    <TouchableOpacity
-                      style={[
-                        styles.primaryActionBtn,
-                        bmbPayrollSummary?.isLocked
-                          ? { backgroundColor: '#10B981' }
-                          : { backgroundColor: '#2563EB' }
-                      ]}
-                      onPress={handleBmbLockMonth}
-                      disabled={loading || bmbPayrollSummary?.isLocked}
-                    >
-                      <Text style={styles.primaryActionBtnText}>
-                        {bmbPayrollSummary?.isLocked
-                          ? translate('Đã khóa bảng lương')
-                          : translate('Khóa bảng lương tháng')}
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-
-                  {/* Sub-tabs BMB Payroll */}
-                  <View style={[styles.chipWrapRow, { marginVertical: 12 }]}>
-                    {[
-                      { key: 'SUMMARY', label: 'Bảng lương tổng hợp' },
-                      { key: 'OVERTIME', label: `Duyệt tăng ca (${bmbOvertimeRequests.filter((o) => o.status === 'PENDING').length})` },
-                      { key: 'ATTENDANCE', label: 'Nhật ký chấm công' },
-                      { key: 'SCHEDULE', label: `Đổi ca/Nghỉ (${scheduleRequests.filter((r) => r.status === 'PENDING').length})` },
-                      { key: 'COSTS', label: `Chi phí vật tư (${costReport?.pendingCount || 0})` },
-                      { key: 'SLA', label: `Thời hạn & Giám sát (${slaDashboard?.breachedCount || 0})` },
-                      { key: 'CONFIG', label: 'Cấu hình lương' },
-                    ].map((pt) => (
-                      <TouchableOpacity
-                        key={pt.key}
-                        style={[
-                          styles.bmbFilterChip,
-                          bmbPayrollTab === pt.key && styles.bmbFilterChipActive,
-                        ]}
-                        onPress={() => setBmbPayrollTab(pt.key as any)}
-                      >
-                        <Text
-                          style={[
-                            styles.bmbFilterChipText,
-                            bmbPayrollTab === pt.key && styles.bmbFilterChipTextActive,
-                          ]}
+                  {/* ==================================================================== */}
+                  {/* MÀN HÌNH 02 BMB: KỸ THUẬT VIÊN CA TRỰC & WORKLOAD (FIGMA 02 BMB)     */}
+                  {/* ==================================================================== */}
+                  {bmbNavTab === 'TECHNICIANS' && (
+                    <View style={[styles.bmbContentTwoCols, isMobileLayout && { flexDirection: 'column', padding: 12, gap: 12 }]}>
+                      {isMobileLayout && renderBmbMobilePaneTabs(
+                        locale === 'vi' ? 'Danh sách KTV' : 'Technicians',
+                        locale === 'vi' ? 'Giao việc & tải việc' : 'Assign & workload',
+                        bmbTechSubTab === 'LIST',
+                        () => setBmbTechSubTab('LIST'),
+                        () => setBmbTechSubTab('ASSIGN'),
+                      )}
+                      {/* CỘT GIỮA: DANH SÁCH KỸ THUẬT VIÊN & TẢI CÔNG VIỆC */}
+                      {(!isMobileLayout || bmbTechSubTab === 'LIST') && (
+                        <ScrollView
+                          style={[styles.bmbCenterColumn, isMobileLayout && styles.bmbMobilePane]}
+                          contentContainerStyle={isMobileLayout ? styles.bmbMobilePaneContent : undefined}
+                          showsVerticalScrollIndicator={false}
+                          keyboardShouldPersistTaps={isMobileLayout ? 'handled' : undefined}
                         >
-                          {translate(pt.label)}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
+                          {toastMsg && (
+                            <View style={[styles.toastBanner, { marginHorizontal: 0 }]}>
+                              <Text style={styles.toastText}>{toastMsg}</Text>
+                            </View>
+                          )}
+                          <Text style={styles.bmbPageTitle}>
+                            {translate("Kỹ thuật viên & Tải công việc")}</Text>
+                          <Text style={styles.bmbPageSubtitle}>
+                            {translate("Theo dõi và điều phối công việc cho kỹ thuật viên")}</Text>
 
-                  {/* Sub-tab 1: Bảng lương tổng hợp & Thống kê hiệu suất 4 nhóm (Phần G) */}
-                  <ScreenTransition transitionKey={bmbPayrollTab} style={{ flex: 1 }}>
-                    {bmbPayrollTab === 'SUMMARY' && (
-                      <View style={styles.whiteSectionCard}>
-                        {/* Header chọn tháng & Công thức cố định */}
-                        <View style={[styles.cardTopRow, { flexWrap: 'wrap', gap: 10, marginBottom: 10 }, isMobileLayout && styles.bmbMobileHeaderRow]}>
-                          <View style={isMobileLayout ? styles.bmbMobileHeaderText : undefined}>
-                            <Text style={styles.cardBlockTitle}>
-                              {translate("Bảng lương & Hiệu suất KTV tháng")} {bmbPayrollSummary?.month || bmbPayrollMonth}
-                            </Text>
-                            <Text style={{ fontSize: 12, color: '#64748B' }}>
-                              Lương cơ bản cố định: <Text style={{ fontWeight: '700', color: '#0F172A' }}>5.000.000 VNĐ / 180 giờ</Text> (~27.778 VNĐ/giờ) + Tiền thưởng BMB
-                            </Text>
+                          <TouchableOpacity style={styles.technicianAddButton} onPress={openCreateTechnician}>
+                            <Text style={styles.technicianAddButtonText}>+ {translate('Thêm kỹ thuật viên')}</Text>
+                          </TouchableOpacity>
+
+                          <View style={[styles.chipWrapRow, { marginTop: 12 }]}>
+                            <View style={styles.bmbStatPill}>
+                              <Text style={styles.bmbStatPillText}>{translate('Đang trực:')} {onDutyTechnicianCount} KTV</Text>
+                            </View>
+                            <View style={styles.bmbStatPill}>
+                              <Text style={styles.bmbStatPillText}>{translate('Đang xử lý:')} {openTechnicianWorkCount} việc</Text>
+                            </View>
+                            <View style={styles.bmbStatPill}>
+                              <Text style={styles.bmbStatPillText}>{translate('Sẵn sàng:')} {availableTechnicianCount} KTV</Text>
+                            </View>
                           </View>
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+
+                          {technicians.length === 0 ? (
+                            <View style={{ padding: 32, alignItems: 'center', backgroundColor: '#F8FAFC', borderRadius: 12, marginTop: 16 }}>
+                              <Text style={{ color: '#64748B', fontSize: 13, fontWeight: '500' }}>
+                                {translate('Chưa có kỹ thuật viên nào đang hoạt động trong hệ thống.')}
+                              </Text>
+                            </View>
+                          ) : (
+                            technicians.map((tech: any, idx: number) => {
+                              const activeJobsCount =
+                                tech.assignedTickets?.length ??
+                                (idx === 0 ? 1 : idx === 1 ? 3 : 0);
+                              const isHighLoad = activeJobsCount >= 3;
+                              const isAssignSelected = bmbAssignTargetTech?.id === tech.id;
+                              const isViewingSelected = bmbViewingWorkloadTech?.id === tech.id;
+                              const initials = tech.fullName
+                                .split(' ')
+                                .slice(-2)
+                                .map((w: string) => w[0])
+                                .join('');
+
+                              return (
+                                <View
+                                  key={tech.id}
+                                  style={[
+                                    styles.resTicketCard,
+                                    isAssignSelected && { borderColor: '#2563EB', borderWidth: 2 },
+                                    isViewingSelected &&
+                                    !isAssignSelected && { borderColor: '#4F46E5', borderWidth: 2 },
+                                    !tech.isOnDuty && { backgroundColor: '#F8FAFC', opacity: 0.75 },
+                                  ]}
+                                >
+                                  <View style={styles.rowCenter}>
+                                    <View style={styles.bmbTechInitialsCircle}>
+                                      <Text style={styles.bmbTechInitialsText}>{initials}</Text>
+                                    </View>
+                                    <View style={{ flex: 1 }}>
+                                      <Text style={styles.cardMainTitle}>
+                                        {tech.fullName} ({tech.phone})
+                                      </Text>
+                                      {(() => {
+                                        const isEligible = Boolean(tech.isEligibleForAssignment ?? tech.isOnDuty);
+                                        const isTechOnLeave = Boolean(tech.isOnLeave || tech.onLeave);
+                                        return (
+                                          <View
+                                            style={[
+                                              styles.statusPill,
+                                              {
+                                                alignSelf: 'flex-start',
+                                                backgroundColor: isEligible ? '#DCFCE7' : '#FEE2E2',
+                                              },
+                                            ]}
+                                          >
+                                            <Text
+                                              style={{
+                                                fontSize: 11.5,
+                                                fontWeight: '700',
+                                                color: isEligible ? '#15803D' : '#DC2626',
+                                              }}
+                                            >
+                                              {isEligible
+                                                ? translate('Đang trực')
+                                                : isTechOnLeave
+                                                  ? translate('Nghỉ phép')
+                                                  : tech.isCheckedOut
+                                                    ? translate('Đã kết thúc ca')
+                                                    : translate('Ngoài ca')}
+                                            </Text>
+                                          </View>
+                                        );
+                                      })()}
+                                    </View>
+                                  </View>
+
+                                  {tech.isOnDuty && (
+                                    <>
+                                      <Text style={[styles.cardLocationText, { marginTop: 10 }]}>
+                                        {translate('Chuyên môn:')} {tech.specialtyLabel}
+                                      </Text>
+                                      <Text
+                                        style={{
+                                          fontSize: 12.5,
+                                          fontWeight: '600',
+                                          color: isHighLoad ? '#D97706' : '#059669',
+                                          marginTop: 6,
+                                        }}
+                                      >
+                                        {activeJobsCount === 0
+                                          ? translate('0 việc (Đang rảnh)')
+                                          : isHighLoad
+                                            ? `${translate('Đang xử lý:')} ${activeJobsCount} việc (${translate('Tải cao')})`
+                                            : `${translate('Đang xử lý:')} ${activeJobsCount} việc`}
+                                      </Text>
+
+                                      <View style={[styles.rowBetween, { marginTop: 12, gap: 10 }]}>
+                                        {(() => {
+                                          const isEligible = Boolean(tech.isEligibleForAssignment ?? tech.isOnDuty);
+                                          return (
+                                            <TouchableOpacity
+                                              style={[
+                                                styles.bmbWorkloadBtn,
+                                                isAssignSelected && styles.bmbWorkloadBtnBlueActive,
+                                                !isEligible && { opacity: 0.5, backgroundColor: '#F1F5F9' },
+                                              ]}
+                                              onPress={() => {
+                                                if (!isEligible) {
+                                                  showToast('Kỹ thuật viên đã kết thúc ca hoặc không còn trực. Vui lòng chọn kỹ thuật viên khác.');
+                                                  return;
+                                                }
+                                                bmbAssignTargetMissingRef.current = false;
+                                                bmbSelectedTechMissingRef.current = false;
+                                                setBmbAssignTargetMissing(false);
+                                                setBmbSelectedTechMissing(false);
+                                                setBmbAssignTargetTech(tech);
+                                                setBmbTechId(tech.id);
+                                                if (isMobileLayout) setBmbTechSubTab('ASSIGN');
+                                              }}
+                                            >
+                                              <Text
+                                                style={[
+                                                  styles.bmbWorkloadBtnText,
+                                                  isAssignSelected && { color: '#FFFFFF' },
+                                                  !isEligible && { color: '#94A3B8' },
+                                                ]}
+                                              >
+                                                {!isEligible
+                                                  ? translate('Không thể giao')
+                                                  : isAssignSelected
+                                                    ? translate('Đang chọn giao việc')
+                                                    : translate('Giao việc')}
+                                              </Text>
+                                            </TouchableOpacity>
+                                          );
+                                        })()}
+
+                                        {activeJobsCount > 0 && (
+                                          <TouchableOpacity
+                                            style={[
+                                              styles.bmbWorkloadBtn,
+                                              isViewingSelected && styles.bmbWorkloadBtnIndigoActive,
+                                            ]}
+                                            onPress={() => {
+                                              setBmbViewingWorkloadTech(tech);
+                                              if (isMobileLayout) setBmbTechSubTab('ASSIGN');
+                                            }}
+                                          >
+                                            <Text
+                                              style={[
+                                                styles.bmbWorkloadBtnText,
+                                                isViewingSelected && { color: '#FFFFFF' },
+                                              ]}
+                                            >
+                                              {isViewingSelected
+                                                ? `${translate('Đang xem')} (${activeJobsCount})`
+                                                : `${translate('Xem việc')} (${activeJobsCount})`}
+                                            </Text>
+                                          </TouchableOpacity>
+                                        )}
+                                      </View>
+                                    </>
+                                  )}
+
+                                  <View style={styles.technicianActions}>
+                                    <TouchableOpacity
+                                      style={styles.technicianEditButton}
+                                      onPress={() => openEditTechnician(tech)}
+                                    >
+                                      <Text style={styles.technicianEditButtonText}>{translate('Sửa')}</Text>
+                                    </TouchableOpacity>
+                                    <TouchableOpacity
+                                      style={styles.technicianDeleteButton}
+                                      onPress={() => {
+                                        setSelectedTechnician(tech);
+                                        setTechnicianFormError(null);
+                                        setTechnicianDialogMode('delete');
+                                      }}
+                                    >
+                                      <Text style={styles.technicianDeleteButtonText}>{translate('Xóa')}</Text>
+                                    </TouchableOpacity>
+                                  </View>
+                                </View>
+                              );
+                            }))}
+                        </ScrollView>
+                      )}
+
+                      {/* CỘT PHẢI: 2 KHỐI XẾP DỌC (GIAO VIỆC MỚI + VIỆC ĐANG LÀM CỦA KTV) */}
+                      {(!isMobileLayout || bmbTechSubTab === 'ASSIGN') && (
+                        <ScrollView
+                          style={[styles.bmbRightInspector, isMobileLayout && styles.bmbMobilePane]}
+                          contentContainerStyle={isMobileLayout ? styles.bmbMobilePaneContent : undefined}
+                          showsVerticalScrollIndicator={false}
+                          keyboardShouldPersistTaps={isMobileLayout ? 'handled' : undefined}
+                        >
+                          {/* Khối trên: Giao việc mới cho KTV */}
+                          <View style={styles.bmbBlueOutlinePanel}>
+                            <Text style={styles.bmbPanelBlueTitle}>
+                              {translate("Giao việc cho:")}{' '}
+                              {bmbAssignTargetTech?.fullName || (bmbAssignTargetMissing ? translate('Chưa chọn KTV (Cần chọn lại)') : translate('Chưa chọn KTV'))}
+                            </Text>
+                            <Text style={{ fontSize: 12, color: '#64748B', marginBottom: 12 }}>
+                              {translate("Chuyên môn:")}{' '}
+                              {bmbAssignTargetTech?.specialtyLabel || '—'}
+                            </Text>
+
+                            <Text style={styles.fieldLabel}>
+                              {translate("Chọn sự cố chờ phân công:")}</Text>
+
+                            {pendingTicketsForRadio.map((pt) => {
+                              const isRadioChecked = bmbRadioTicketId === pt.id;
+                              const isHigh = (pt.finalPriority || pt.aiSuggestedPriority) === 'HIGH';
+                              return (
+                                <TouchableOpacity
+                                  key={pt.id}
+                                  style={[
+                                    styles.bmbRadioTicketBox,
+                                    isRadioChecked && styles.bmbRadioTicketBoxSelected,
+                                  ]}
+                                  onPress={() => setBmbRadioTicketId(pt.id)}
+                                >
+                                  <View style={styles.rowCenter}>
+                                    <View style={[
+                                      styles.radioDotCircle,
+                                      isRadioChecked && styles.radioDotCircleActive,
+                                    ]}>
+                                      {isRadioChecked && <View style={styles.radioDotInner} />}
+                                    </View>
+                                    <Text style={{ fontWeight: '700', color: '#2563EB', fontSize: 13, marginRight: 8 }}>
+                                      {pt.ticketCode}
+                                    </Text>
+                                    {isHigh && (
+                                      <View style={styles.bmbMiniOrangeBadge}>
+                                        <Text style={styles.bmbMiniOrangeText}>{translate('Ưu tiên cao')}</Text>
+                                      </View>
+                                    )}
+                                    <View style={styles.bmbMiniPurpleBadge}>
+                                      <Text style={styles.bmbMiniPurpleText}>
+                                        {CATEGORY_SHORT_VN[pt.aiSuggestedCategory] || 'Điện - Nước'}
+                                      </Text>
+                                    </View>
+                                  </View>
+                                  <Text style={{ fontSize: 12.5, color: '#0F172A', marginTop: 6 }}>
+                                    {pt.title} ({pt.locationNote})
+                                  </Text>
+                                </TouchableOpacity>
+                              );
+                            })}
+                            {pendingTicketsForRadio.length === 0 && (
+                              <Text style={styles.techInfoLine}>{translate('Hiện không có sự cố đang chờ phân công.')}</Text>
+                            )}
+
+                            <Text style={styles.fieldLabel}>{translate("Ghi chú điều phối (Tùy chọn):")}</Text>
                             <TextInput
-                              style={[styles.bmbWebInput, { width: 110, paddingVertical: 5, fontSize: 12.5, marginBottom: 0 }]}
-                              value={bmbPayrollMonth}
-                              onChangeText={(val) => {
-                                setBmbPayrollMonth(val);
-                                if (/^\d{4}-\d{2}$/.test(val.trim())) {
-                                  void fetchBmbPayrollSummary(val.trim());
-                                }
-                              }}
-                              placeholder="YYYY-MM"
+                              style={styles.bmbWebInput}
+                              value={bmbNote}
+                              onChangeText={setBmbNote}
+                              placeholder={translate("Mang theo dụng cụ cần thiết...")}
                               placeholderTextColor="#94A3B8"
                             />
-                            <TouchableOpacity
-                              style={[styles.bmbFilterChip, { marginBottom: 0, paddingVertical: 6 }]}
-                              onPress={() => void fetchBmbPayrollSummary(bmbPayrollMonth)}
-                            >
-                              <Text style={styles.bmbFilterChipText}>{translate("Tải tháng")}</Text>
+
+                            {(() => {
+                              const isTargetEligible = Boolean(
+                                bmbAssignTargetTech && (bmbAssignTargetTech.isEligibleForAssignment ?? bmbAssignTargetTech.isOnDuty)
+                              );
+                              const targetIneligibleReason = getTechnicianIneligibleReason(
+                                bmbAssignTargetTech,
+                                bmbAssignTargetMissing
+                              );
+                              const isConfirmDisabled =
+                                isDispatching ||
+                                loading ||
+                                pendingTicketsForRadio.length === 0 ||
+                                !bmbAssignTargetTech?.id ||
+                                !bmbRadioTicketId ||
+                                !isTargetEligible;
+                              return (
+                                <>
+                                  {targetIneligibleReason && (
+                                    <Text style={{ fontSize: 11.5, color: '#DC2626', marginTop: 8, fontWeight: '600' }}>
+                                      {targetIneligibleReason}
+                                    </Text>
+                                  )}
+                                  <TouchableOpacity
+                                    style={[
+                                      styles.bmbWebLoginBtn,
+                                      { marginTop: 14 },
+                                      isConfirmDisabled && { opacity: 0.6 },
+                                      !isTargetEligible && { backgroundColor: '#94A3B8' },
+                                    ]}
+                                    onPress={() =>
+                                      handleBmbDispatch(
+                                        bmbRadioTicketId,
+                                        bmbAssignTargetTech?.id || bmbTechId
+                                      )
+                                    }
+                                    disabled={isConfirmDisabled}
+                                  >
+                                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                                      {isDispatching && <ActivityIndicator size="small" color="#FFFFFF" />}
+                                      <Text style={styles.bmbWebLoginBtnText}>
+                                        {isDispatching ? translate("Đang giao việc...") : translate("Xác nhận giao việc")}
+                                      </Text>
+                                    </View>
+                                  </TouchableOpacity>
+                                </>
+                              );
+                            })()}
+                          </View>
+
+                          {/* Khối dưới: Việc đang làm của KTV */}
+                          <View style={[styles.bmbBlueOutlinePanel, { borderColor: '#E2E8F0', marginTop: 14 }]}>
+                            <Text style={[styles.bmbPanelBlueTitle, { color: '#0F172A' }]}>
+                              {translate("Việc đang làm của")}:{' '}
+                              {bmbViewingWorkloadTech?.fullName || (technicians[0]?.fullName ?? 'Kỹ thuật viên')}
+                              {viewingTechTickets.length > 0 ? ` (${viewingTechTickets.length})` : ''}
+                            </Text>
+
+                            {viewingTechTickets.length > 0 ? (
+                              viewingTechTickets.map((vTicket) => (
+                                <View key={vTicket.id} style={styles.bmbActiveJobItem}>
+                                  <Text style={{ fontWeight: '700', fontSize: 13, color: '#0F172A' }}>
+                                    {vTicket.ticketCode} • {vTicket.title}
+                                  </Text>
+                                  <Text style={{ fontSize: 12, color: '#64748B', marginTop: 4 }}>
+                                    {vTicket.status === 'IN_PROGRESS' ? translate('Đang xử lý') : translate('Đã giao kỹ thuật viên')} • {formatFriendlyLocationName(vTicket.locationNote, locale)}
+                                  </Text>
+                                </View>
+                              ))
+                            ) : (
+                              <Text style={[styles.techInfoLine, { marginTop: 8 }]}>
+                                {translate('Không có sự cố nào đang thực hiện.')}
+                              </Text>
+                            )}
+                          </View>
+                        </ScrollView>
+                      )}
+                    </View>
+                  )}
+
+                  {/* ==================================================================== */}
+                  {/* MÀN HÌNH 03 BMB: TRUNG TÂM THÔNG BÁO & CLOUD STATUS (FIGMA 03 BMB)   */}
+                  {/* ==================================================================== */}
+                  {bmbNavTab === 'NOTIFICATIONS' && (
+                    <View style={[styles.bmbContentTwoCols, isMobileLayout && { flexDirection: 'column', padding: 12, gap: 12 }]}>
+                      {isMobileLayout && renderBmbMobilePaneTabs(
+                        locale === 'vi' ? 'Thông báo' : 'Notifications',
+                        locale === 'vi' ? 'Thông tin vận hành' : 'Operations',
+                        bmbNotifSubTab === 'INBOX',
+                        () => setBmbNotifSubTab('INBOX'),
+                        () => setBmbNotifSubTab('OPERATIONS'),
+                      )}
+                      {/* CỘT GIỮA: TRUNG TÂM THÔNG BÁO & NHẬT KÝ HỆ THỐNG */}
+                      {(!isMobileLayout || bmbNotifSubTab === 'INBOX') && (
+                        <ScrollView
+                          style={[styles.bmbCenterColumn, isMobileLayout && styles.bmbMobilePane]}
+                          contentContainerStyle={isMobileLayout ? styles.bmbMobilePaneContent : undefined}
+                          showsVerticalScrollIndicator={false}
+                          keyboardShouldPersistTaps={isMobileLayout ? 'handled' : undefined}
+                        >
+                          <View style={[styles.cardTopRow, isMobileLayout && styles.bmbMobileHeaderRow]}>
+                            <View style={isMobileLayout ? styles.bmbMobileHeaderText : undefined}>
+                              <Text style={styles.bmbPageTitle}>
+                                {translate("Trung tâm Thông báo & Nhật ký Hệ thống")}</Text>
+                              <Text style={styles.bmbPageSubtitle}>
+                                {translate("Cập nhật thời gian thực")}</Text>
+                            </View>
+                            <TouchableOpacity onPress={handleMarkAllNotificationsRead}>
+                              <Text style={{ color: '#1D61E7', fontWeight: '700', fontSize: 13 }}>
+                                {translate("Đánh dấu đã đọc tất cả")}
+                              </Text>
                             </TouchableOpacity>
-                            <View style={{ backgroundColor: '#EFF6FF', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, borderWidth: 1, borderColor: '#BFDBFE' }}>
-                              <Text style={{ fontWeight: '800', fontSize: 14.5, color: '#2563EB' }}>
-                                Tổng quỹ lương: {Number(bmbPayrollSummary?.totalPayout || 0).toLocaleString('vi-VN')} đ
+                          </View>
+
+                          <View style={[styles.chipWrapRow, { marginTop: 12 }]}>
+                            {[
+                              { key: 'ALL', label: `${translate('Tất cả')} (${notifications.length})` },
+                              { key: 'UNREAD', label: `${translate('Chưa đọc')} (${unreadCount})` },
+                              { key: 'URGENT', label: `${translate('Khẩn cấp')} (${urgentNotificationCount})` },
+                              { key: 'TECH', label: `${translate('Kỹ thuật viên')} (${technicianNotificationCount})` },
+                            ].map((tab: any) => (
+                              <TouchableOpacity
+                                key={tab.key}
+                                style={[
+                                  styles.bmbFilterChip,
+                                  bmbNotiFilter === tab.key && styles.bmbFilterChipActive,
+                                ]}
+                                onPress={() => setBmbNotiFilter(tab.key)}
+                              >
+                                <Text
+                                  style={[
+                                    styles.bmbFilterChipText,
+                                    bmbNotiFilter === tab.key && styles.bmbFilterChipTextActive,
+                                  ]}
+                                >
+                                  {tab.label}
+                                </Text>
+                              </TouchableOpacity>
+                            ))}
+                          </View>
+
+                          {filteredBmbNotifications.length === 0 ? (
+                            <View style={styles.technicianEmptyState}>
+                              <Text style={styles.technicianEmptyText}>
+                                {translate('Không có thông báo phù hợp.')}
+                              </Text>
+                            </View>
+                          ) : (
+                            <>
+                              {(() => {
+                                const sorted = [...filteredBmbNotifications].sort(
+                                  (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+                                );
+                                const displayed = showAllBmbNotifications ? sorted : sorted.slice(0, 5);
+                                return (
+                                  <>
+                                    {displayed.map((notification) => (
+                                      <TouchableOpacity
+                                        key={notification.id}
+                                        style={[
+                                          styles.resTicketCard,
+                                          !notification.isRead && { borderColor: '#60A5FA', borderWidth: 1.5 },
+                                        ]}
+                                        onPress={() => handleOpenNotification(notification)}
+                                      >
+                                        <View style={styles.cardTopRow}>
+                                          <Text style={[styles.cardMainTitle, isMobileLayout && { flexShrink: 1, minWidth: 0 }]}>{notification.title}</Text>
+                                          {!notification.isRead && <View style={styles.blueUnreadDot} />}
+                                        </View>
+                                        <Text style={styles.cardLocationText}>{notification.message}</Text>
+                                        {notification.ticket?.deletedAt && (
+                                          <Text style={styles.cardLocationText}>{translate('Sự cố này đã bị xóa.')}</Text>
+                                        )}
+                                        {notification.ticket?.ticketCode && (
+                                          <Text style={styles.cardLocationText}>
+                                            {translate('Sự cố liên quan:')} {notification.ticket.ticketCode}
+                                          </Text>
+                                        )}
+                                        <Text style={styles.techInfoLine}>
+                                          {formatDateTime(notification.createdAt)}
+                                        </Text>
+                                      </TouchableOpacity>
+                                    ))}
+                                    {sorted.length > 5 && (
+                                      <TouchableOpacity
+                                        style={{
+                                          paddingVertical: 10,
+                                          alignItems: 'center',
+                                          backgroundColor: '#F8FAFC',
+                                          borderRadius: 8,
+                                          marginTop: 8,
+                                          borderWidth: 1,
+                                          borderColor: '#E2E8F0',
+                                        }}
+                                        onPress={() => setShowAllBmbNotifications(!showAllBmbNotifications)}
+                                      >
+                                        <Text style={{ fontSize: 13, fontWeight: '700', color: '#2563EB' }}>
+                                          {showAllBmbNotifications
+                                            ? translate('Thu gọn')
+                                            : `${translate('Xem thêm')} (${sorted.length - 5})`}
+                                        </Text>
+                                      </TouchableOpacity>
+                                    )}
+                                  </>
+                                );
+                              })()}
+                            </>
+                          )}
+                        </ScrollView>
+                      )}
+
+                      {/* CỘT PHẢI: THÔNG TIN VẬN HÀNH & LIÊN HỆ KHẨN CẤP */}
+                      {(!isMobileLayout || bmbNotifSubTab === 'OPERATIONS') && (
+                        <ScrollView
+                          style={[styles.bmbRightInspector, isMobileLayout && styles.bmbMobilePane]}
+                          contentContainerStyle={isMobileLayout ? styles.bmbMobilePaneContent : undefined}
+                          showsVerticalScrollIndicator={false}
+                          keyboardShouldPersistTaps={isMobileLayout ? 'handled' : undefined}
+                        >
+                          <Text style={styles.bmbInspectorTitle}>{translate('Thông tin vận hành')}</Text>
+
+                          {/* Khối Quản lý Liên hệ Khẩn cấp */}
+                          <View style={[styles.cleanInfoCard, { borderColor: '#DC2626', marginTop: 12 }]}>
+                            <View style={styles.rowBetween}>
+                              <Text style={[styles.cleanInfoCardTitle, { color: '#DC2626' }]}>
+                                {translate('Liên hệ quản lý khẩn cấp')}
+                              </Text>
+                              <TouchableOpacity onPress={() => setEditingEmergencyContact(!editingEmergencyContact)}>
+                                <Text style={{ color: '#2563EB', fontWeight: '700', fontSize: 12 }}>
+                                  {editingEmergencyContact ? translate('Hủy') : translate('Chỉnh sửa')}
+                                </Text>
+                              </TouchableOpacity>
+                            </View>
+                            {!editingEmergencyContact ? (
+                              <Text style={[styles.cardLocationText, { marginTop: 4, fontWeight: '600', color: '#0F172A' }]}>
+                                {emergencyContact.managerName} – {emergencyContact.managerPhone}
+                              </Text>
+                            ) : (
+                              <View style={{ marginTop: 8 }}>
+                                <Text style={styles.fieldLabel}>{translate('Họ và tên:')}</Text>
+                                <TextInput
+                                  style={[styles.bmbWebInput, { marginBottom: 6 }]}
+                                  value={emergencyNameInput}
+                                  onChangeText={setEmergencyNameInput}
+                                  placeholder="Đặng Thành Quyết"
+                                />
+                                <Text style={styles.fieldLabel}>{translate('Số điện thoại:')}</Text>
+                                <TextInput
+                                  style={[styles.bmbWebInput, { marginBottom: 8 }]}
+                                  value={emergencyPhoneInput}
+                                  onChangeText={(v) => setEmergencyPhoneInput(v.replace(/[^\d]/g, '').slice(0, 10))}
+                                  placeholder="0913402803"
+                                  keyboardType="phone-pad"
+                                  maxLength={10}
+                                />
+                                <TouchableOpacity
+                                  style={[styles.primaryActionBtn, { paddingVertical: 8 }]}
+                                  onPress={handleSaveEmergencyContact}
+                                  disabled={loading}
+                                >
+                                  <Text style={styles.primaryActionBtnText}>{translate('Lưu liên hệ')}</Text>
+                                </TouchableOpacity>
+                              </View>
+                            )}
+                          </View>
+
+                          <View style={styles.cleanInfoCard}>
+                            <Text style={styles.cleanInfoCardTitle}>{translate('Trợ lý AI')}</Text>
+                            <Text style={styles.cleanInfoCardDesc}>
+                              {translate('Gợi ý phân loại tự động và đánh giá độ khẩn cấp.')}
+                            </Text>
+                          </View>
+
+                          <View style={styles.cleanInfoCard}>
+                            <Text style={styles.cleanInfoCardTitle}>{translate('Hộp thư thông báo')}</Text>
+                            <Text style={styles.cleanInfoCardDesc}>
+                              {translate('Lưu trữ các cập nhật trạng thái sự cố và phân công.')}
+                            </Text>
+                          </View>
+
+                          <View style={styles.techDivider} />
+
+                          <Text style={styles.cardBlockTitle}>{translate('Hoạt động hôm nay')}</Text>
+                          <View style={styles.bmbStatRow}>
+                            <Text style={styles.bmbStatLabel}>{translate('Sự cố mới:')}</Text>
+                            <Text style={styles.bmbStatValue}>{ticketsCreatedToday}</Text>
+                          </View>
+                          <View style={styles.bmbStatRow}>
+                            <Text style={styles.bmbStatLabel}>{translate('Thông báo mới:')}</Text>
+                            <Text style={styles.bmbStatValue}>{notificationsCreatedToday}</Text>
+                          </View>
+                        </ScrollView>
+                      )}
+                    </View>
+                  )}
+
+                  {/* ==================================================================== */}
+                  {/* MÀN HÌNH 04 BMB: QUẢN LÝ CĂN HỘ & CƯ DÂN                             */}
+                  {/* ==================================================================== */}
+                  {bmbNavTab === 'APARTMENTS' && (
+                    <View style={[styles.bmbContentTwoCols, isMobileLayout && { flexDirection: 'column', padding: 12, gap: 12 }]}>
+                      {isMobileLayout && renderBmbMobilePaneTabs(
+                        locale === 'vi' ? 'Căn hộ' : 'Apartments',
+                        locale === 'vi' ? 'Cư dân' : 'Residents',
+                        bmbAptSubTab === 'APARTMENTS',
+                        () => setBmbAptSubTab('APARTMENTS'),
+                        () => setBmbAptSubTab('RESIDENTS'),
+                      )}
+                      {/* CỘT TRÁI: DANH SÁCH CĂN HỘ & LỊCH SỬ SỬA CHỮA */}
+                      {(!isMobileLayout || bmbAptSubTab === 'APARTMENTS') && (
+                        <ScrollView
+                          style={[styles.bmbCenterColumn, isMobileLayout && styles.bmbMobilePane]}
+                          contentContainerStyle={isMobileLayout ? styles.bmbMobilePaneContent : undefined}
+                          showsVerticalScrollIndicator={false}
+                          keyboardShouldPersistTaps={isMobileLayout ? 'handled' : undefined}
+                        >
+                          <View style={[styles.cardTopRow, isMobileLayout && styles.bmbMobileHeaderRow]}>
+                            <View style={isMobileLayout ? styles.bmbMobileHeaderText : undefined}>
+                              <Text style={styles.bmbPageTitle}>{translate("Quản lý Căn hộ & Lịch sử sửa chữa")}</Text>
+                              <Text style={styles.bmbPageSubtitle}>
+                                {translate("Theo dõi cư dân, mã QR phòng và lịch sử bảo trì")}
                               </Text>
                             </View>
                           </View>
-                        </View>
 
-                        {/* Thẻ quy tắc công thức */}
-                        <View style={{ backgroundColor: '#F8FAFC', borderRadius: 10, padding: 10, marginBottom: 14, borderWidth: 1, borderColor: '#E2E8F0' }}>
-                          <Text style={{ fontSize: 12, color: '#334155', lineHeight: 18 }}>
-                            <Text style={{ fontWeight: '800', color: '#0F172A' }}>{translate("Công thức tính lương:")}</Text> <Text style={{ fontWeight: '700', color: '#1D4ED8' }}>Lương theo giờ = (5.000.000 / 180) × Số giờ công hợp lệ</Text> • <Text style={{ fontWeight: '700', color: '#15803D' }}>Tổng lương = Lương theo giờ + Tiền thưởng BMB</Text> (Giờ công chỉ tính từ chấm công ca làm, không cộng trùng thời gian xử lý sự cố).
-                          </Text>
-                        </View>
+                          {/* Bộ lọc Tòa (G, F, E), Tầng (1..5) và Trạng thái */}
+                          <View style={{ backgroundColor: '#F8FAFC', borderRadius: 10, padding: 12, marginVertical: 10, borderWidth: 1, borderColor: '#E2E8F0' }}>
+                            <View style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }, isMobileLayout && styles.bmbMobileHeaderRow]}>
+                              <Text style={[{ fontSize: 13, fontWeight: '700', color: '#1E293B' }, isMobileLayout && styles.bmbMobileHeaderText]}>
+                                {translate("Hệ thống 75 Căn hộ")} • {translate("Đại học Duy Tân, Hòa Khánh Nam, Đà Nẵng")}
+                              </Text>
+                              <Text style={{ fontSize: 12, color: '#64748B' }}>
+                                {apartments.filter((a) => a.residents && a.residents.length > 0).length}/{apartments.length || 75} {translate("phòng đang ở")}
+                              </Text>
+                            </View>
 
-                        {(bmbPayrollSummary?.payrolls || []).map((p: any) => {
-                          const perf = p.performance || {};
-                          const wg = perf.workHoursGroup || {};
-                          const ig = perf.incidentsGroup || {};
-                          const rg = perf.responseTimeGroup || {};
-                          const rtg = perf.ratingsGroup || {};
-                          const isExpanded = expandedPayrollTechId === p.techId;
-                          const isSavingBonus = bmbSavingBonusTechId === p.techId;
-                          const bonusInputVal = bmbBonusInputs[p.techId] !== undefined ? bmbBonusInputs[p.techId] : String(p.bmbBonus ?? 0);
-                          const bonusNoteVal = bmbBonusNotes[p.techId] !== undefined ? bmbBonusNotes[p.techId] : (p.bmbBonusNote || '');
+                            {/* Hàng 1: Lọc theo Tòa */}
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8, flexWrap: 'wrap' }}>
+                              <Text style={{ fontSize: 12, fontWeight: '600', color: '#64748B', width: 60 }}>{translate("Tòa:")}</Text>
+                              {(['ALL', 'G', 'F', 'E'] as const).map((b) => {
+                                const isSel = apartmentFilterBlock === b;
+                                const label = b === 'ALL' ? 'Tất cả 3 tòa (75)' : `Tòa ${b} (25)`;
+                                return (
+                                  <TouchableOpacity
+                                    key={b}
+                                    style={{
+                                      paddingHorizontal: 10,
+                                      paddingVertical: 5,
+                                      borderRadius: 6,
+                                      backgroundColor: isSel ? '#2563EB' : '#FFFFFF',
+                                      borderWidth: 1,
+                                      borderColor: isSel ? '#1D4ED8' : '#CBD5E1',
+                                    }}
+                                    onPress={() => setApartmentFilterBlock(b)}
+                                  >
+                                    <Text style={{ fontSize: 12, fontWeight: '700', color: isSel ? '#FFFFFF' : '#334155' }}>
+                                      {translate(label)}
+                                    </Text>
+                                  </TouchableOpacity>
+                                );
+                              })}
+                            </View>
 
-                          return (
-                            <View
-                              key={p.techId}
-                              style={{
-                                backgroundColor: '#FFFFFF',
-                                borderRadius: 14,
-                                borderWidth: 1.5,
-                                borderColor: '#E2E8F0',
-                                padding: 16,
-                                marginBottom: 16,
+                            {/* Hàng 2: Lọc theo Tầng */}
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8, flexWrap: 'wrap' }}>
+                              <Text style={{ fontSize: 12, fontWeight: '600', color: '#64748B', width: 60 }}>{translate("Tầng:")}</Text>
+                              {(['ALL', 1, 2, 3, 4, 5] as const).map((fl) => {
+                                const isSel = apartmentFilterFloor === fl;
+                                const label = fl === 'ALL' ? 'Tất cả tầng' : `Tầng ${fl}`;
+                                return (
+                                  <TouchableOpacity
+                                    key={String(fl)}
+                                    style={{
+                                      paddingHorizontal: 10,
+                                      paddingVertical: 5,
+                                      borderRadius: 6,
+                                      backgroundColor: isSel ? '#2563EB' : '#FFFFFF',
+                                      borderWidth: 1,
+                                      borderColor: isSel ? '#1D4ED8' : '#CBD5E1',
+                                    }}
+                                    onPress={() => setApartmentFilterFloor(fl)}
+                                  >
+                                    <Text style={{ fontSize: 12, fontWeight: '700', color: isSel ? '#FFFFFF' : '#334155' }}>
+                                      {translate(label)}
+                                    </Text>
+                                  </TouchableOpacity>
+                                );
+                              })}
+                            </View>
+
+                            {/* Hàng 3: Lọc theo Trạng thái */}
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                              <Text style={{ fontSize: 12, fontWeight: '600', color: '#64748B', width: 60 }}>{translate("Trạng thái:")}</Text>
+                              {(['ALL', 'OCCUPIED', 'VACANT'] as const).map((st) => {
+                                const isSel = apartmentFilterStatus === st;
+                                const label = st === 'ALL' ? 'Tất cả' : st === 'OCCUPIED' ? 'Đang ở' : 'Còn trống';
+                                return (
+                                  <TouchableOpacity
+                                    key={st}
+                                    style={{
+                                      paddingHorizontal: 10,
+                                      paddingVertical: 5,
+                                      borderRadius: 6,
+                                      backgroundColor: isSel ? '#2563EB' : '#FFFFFF',
+                                      borderWidth: 1,
+                                      borderColor: isSel ? '#1D4ED8' : '#CBD5E1',
+                                    }}
+                                    onPress={() => setApartmentFilterStatus(st)}
+                                  >
+                                    <Text style={{ fontSize: 12, fontWeight: '700', color: isSel ? '#FFFFFF' : '#334155' }}>
+                                      {translate(label)}
+                                    </Text>
+                                  </TouchableOpacity>
+                                );
+                              })}
+                            </View>
+                          </View>
+
+                          {/* Danh sách thẻ căn hộ hiển thị mã QR thật và thông tin chuẩn */}
+                          <View style={[styles.chipWrapRow, { marginVertical: 8 }]}>
+                            {apartments
+                              .filter((apt) => {
+                                if (apartmentFilterBlock !== 'ALL' && !apt.apartmentCode.startsWith(apartmentFilterBlock)) return false;
+                                if (apartmentFilterFloor !== 'ALL' && apt.floorNumber !== apartmentFilterFloor) return false;
+                                const hasResidents = apt.residents && apt.residents.length > 0;
+                                if (apartmentFilterStatus === 'OCCUPIED' && !hasResidents) return false;
+                                if (apartmentFilterStatus === 'VACANT' && hasResidents) return false;
+                                return true;
+                              })
+                              .map((apt) => {
+                                const isSel = selectedApartment?.apartmentCode === apt.apartmentCode;
+                                const hasResidents = apt.residents && apt.residents.length > 0;
+                                const qrVal = apt.roomQrCode || apt.qrCode || `ROOM:${apt.apartmentCode}`;
+                                return (
+                                  <TouchableOpacity
+                                    key={apt.apartmentCode}
+                                    style={[
+                                      styles.bmbRadioTicketBox,
+                                      isSel && styles.bmbRadioTicketBoxSelected,
+                                      { minWidth: 260, flex: 1, margin: 4, padding: 12 },
+                                      isMobileLayout && { minWidth: 0, flexBasis: '100%', marginHorizontal: 0 }
+                                    ]}
+                                    onPress={() => handleSelectApartment(apt)}
+                                  >
+                                    {/* Hàng trên: Tên phòng và Huy hiệu trạng thái */}
+                                    <View style={styles.cardTopRow}>
+                                      <Text style={{ fontWeight: '900', fontSize: 16, color: '#1E40AF' }}>
+                                        Căn {apt.apartmentCode}
+                                      </Text>
+                                      <View style={[styles.statusPill, { backgroundColor: hasResidents ? '#DCFCE7' : '#F1F5F9' }]}>
+                                        <Text style={[styles.statusPillText, { color: hasResidents ? '#15803D' : '#64748B', fontSize: 11 }]}>
+                                          {translate(hasResidents ? `Đang ở (${apt.residents.length})` : 'Còn trống')}
+                                        </Text>
+                                      </View>
+                                    </View>
+
+                                    {/* Thân thẻ: Thông tin bên trái, Mã QR đen trắng bên phải */}
+                                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
+                                      <View style={{ flex: 1, paddingRight: 8 }}>
+                                        <Text style={[styles.cardLocationText, { fontWeight: '700', color: '#0F172A' }]}>
+                                          {apt.buildingBlock} • Tầng {apt.floorNumber}
+                                        </Text>
+                                        <Text style={[styles.cardLocationText, { fontSize: 11.5, color: '#64748B', marginTop: 2 }]} numberOfLines={1}>
+                                          {apt.buildingAddress || 'Đại học Duy Tân, Hòa Khánh Nam, Đà Nẵng'}
+                                        </Text>
+                                        <Text style={[styles.techInfoLine, { marginTop: 4, fontSize: 12 }]}>
+                                          Chủ hộ: {apt.representative?.fullName || 'Chưa gán'}
+                                        </Text>
+                                        <Text style={{ fontSize: 11, color: '#7C3AED', fontWeight: '700', marginTop: 2, fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace' }}>
+                                          {qrVal}
+                                        </Text>
+                                      </View>
+
+                                      {/* Mã QR thật dạng pixel matrix độc lập */}
+                                      <View style={{ alignItems: 'center' }}>
+                                        <View style={{ borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 6, padding: 2, backgroundColor: '#FFFFFF' }}>
+                                          <QrCodeView value={qrVal} size={58} quietZone={1} />
+                                        </View>
+                                        <TouchableOpacity
+                                          style={{
+                                            marginTop: 4,
+                                            backgroundColor: '#EFF6FF',
+                                            borderWidth: 1,
+                                            borderColor: '#BFDBFE',
+                                            paddingHorizontal: 6,
+                                            paddingVertical: 2,
+                                            borderRadius: 4,
+                                          }}
+                                          onPress={() => setZoomQrApartment(apt)}
+                                        >
+                                          <Text style={{ fontSize: 10, fontWeight: '700', color: '#1D4ED8' }}>
+                                            {translate("Phóng to & In")}
+                                          </Text>
+                                        </TouchableOpacity>
+                                      </View>
+                                    </View>
+                                  </TouchableOpacity>
+                                );
+                              })}
+                          </View>
+
+                          {/* Modal Phóng to Mã QR Căn hộ & In / Tải file SVG */}
+                          {zoomQrApartment && (
+                            <Modal
+                              visible={zoomQrApartment !== null}
+                              transparent
+                              animationType="fade"
+                              onRequestClose={() => setZoomQrApartment(null)}
+                            >
+                              <View style={styles.technicianModalOverlay}>
+                                <View style={[styles.technicianModalCard, { maxWidth: 420, alignItems: 'center' }]}>
+                                  <Text style={{ fontSize: 12, fontWeight: '800', color: '#2563EB', letterSpacing: 1, textTransform: 'uppercase' }}>
+                                    {translate("Tem mã QR Căn hộ chính thức")}
+                                  </Text>
+                                  <Text style={{ fontSize: 26, fontWeight: '900', color: '#0F172A', marginTop: 4 }}>
+                                    Căn {zoomQrApartment.apartmentCode}
+                                  </Text>
+                                  <Text style={{ fontSize: 13, color: '#475569', marginTop: 2, textAlign: 'center' }}>
+                                    {zoomQrApartment.buildingBlock} • Tầng {zoomQrApartment.floorNumber}
+                                  </Text>
+                                  <Text style={{ fontSize: 12, color: '#64748B', marginTop: 2, textAlign: 'center' }}>
+                                    {zoomQrApartment.buildingAddress || 'Đại học Duy Tân, Hòa Khánh Nam, Đà Nẵng'}
+                                  </Text>
+
+                                  {/* Khung QR to sắc nét */}
+                                  <View style={{
+                                    width: 236,
+                                    height: 236,
+                                    marginVertical: 14,
+                                    padding: 8,
+                                    backgroundColor: '#FFFFFF',
+                                    borderWidth: 2,
+                                    borderColor: '#0284C7',
+                                    borderRadius: 12,
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    shadowColor: '#000',
+                                    shadowOpacity: 0.08,
+                                    shadowRadius: 10,
+                                    elevation: 4,
+                                  }}>
+                                    <QrCodeView
+                                      value={zoomQrApartment.roomQrCode || zoomQrApartment.qrCode || `ROOM:${zoomQrApartment.apartmentCode}`}
+                                      size={220}
+                                      quietZone={3}
+                                    />
+                                  </View>
+
+                                  {/* Huy hiệu mã QR */}
+                                  <View style={{ backgroundColor: '#F1F5F9', borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4, marginBottom: 8 }}>
+                                    <Text style={{ fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace', fontWeight: '800', fontSize: 14, color: '#1E293B' }}>
+                                      {formatFriendlyLocationName(zoomQrApartment.roomQrCode || zoomQrApartment.qrCode || `ROOM:${zoomQrApartment.apartmentCode}`, locale)}
+                                    </Text>
+                                  </View>
+
+                                  <Text style={{ fontSize: 12, color: '#166534', backgroundColor: '#DCFCE7', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, marginBottom: 16 }}>
+                                    {translate("Mã QR hoạt động hợp lệ • Gắn liền vĩnh viễn với phòng")}
+                                  </Text>
+
+                                  {/* Các nút hành động: In, Tải SVG, Đóng */}
+                                  <View style={{ width: '100%', gap: 8 }}>
+                                    <View style={{ flexDirection: 'row', gap: 8 }}>
+                                      <TouchableOpacity
+                                        style={[styles.primaryActionBtn, { flex: 1, backgroundColor: '#0284C7', paddingVertical: 10 }]}
+                                        onPress={() => {
+                                          const bAddress = zoomQrApartment.buildingAddress || 'Đại học Duy Tân, Hòa Khánh Nam, Đà Nẵng';
+                                          const locStr = `${zoomQrApartment.buildingBlock} • Tầng ${zoomQrApartment.floorNumber}`;
+                                          printQrCode(zoomQrApartment.apartmentCode, locStr, bAddress);
+                                        }}
+                                      >
+                                        <Text style={styles.primaryActionBtnText}>{translate("In tem QR")}</Text>
+                                      </TouchableOpacity>
+
+                                      <TouchableOpacity
+                                        style={[styles.primaryActionBtn, { flex: 1, backgroundColor: '#0F766E', paddingVertical: 10 }]}
+                                        onPress={() => {
+                                          downloadQrSvg(zoomQrApartment.apartmentCode);
+                                          showToast(translate(`Đã tải file SVG mã QR căn ${zoomQrApartment.apartmentCode}`));
+                                        }}
+                                      >
+                                        <Text style={styles.primaryActionBtnText}>⬇️ {translate("Tải file SVG")}</Text>
+                                      </TouchableOpacity>
+                                    </View>
+
+                                    <TouchableOpacity
+                                      style={[styles.technicianCancelButton, { width: '100%', paddingVertical: 9, alignItems: 'center' }]}
+                                      onPress={() => setZoomQrApartment(null)}
+                                    >
+                                      <Text style={styles.technicianCancelButtonText}>{translate("Đóng")}</Text>
+                                    </TouchableOpacity>
+                                  </View>
+                                </View>
+                              </View>
+                            </Modal>
+                          )}
+
+                          {/* Lịch sử sửa chữa của căn hộ được chọn */}
+                          {selectedApartment && (
+                            <View style={[styles.whiteSectionCard, { marginTop: 14 }]}>
+                              <View style={styles.cardTopRow}>
+                                <View>
+                                  <Text style={styles.cardBlockTitle}>
+                                    {translate("Lịch sử sửa chữa căn")} {selectedApartment.apartmentCode}
+                                  </Text>
+                                  <Text style={styles.techDutySub}>
+                                    {apartmentRepairsFullHistory ? translate("Toàn bộ lịch sử") : translate("Lịch sử sửa chữa (3 tháng)")}
+                                  </Text>
+                                </View>
+                                <TouchableOpacity
+                                  onPress={() => handleToggleApartmentRepairsHistory(!apartmentRepairsFullHistory)}
+                                >
+                                  <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#2563EB' }}>
+                                    {apartmentRepairsFullHistory ? translate("3 tháng gần nhất") : translate("Xem toàn bộ lịch sử")}
+                                  </Text>
+                                </TouchableOpacity>
+                              </View>
+
+                              {apartmentRepairs.length === 0 ? (
+                                <Text style={[styles.techInfoLine, { marginTop: 10 }]}>
+                                  {translate("Không có sự cố nào trong khoảng thời gian này.")}
+                                </Text>
+                              ) : (
+                                apartmentRepairs.map((rp) => (
+                                  <View key={rp.id} style={[styles.notiBlueItem, { paddingVertical: 10 }]}>
+                                    <View style={{ flex: 1 }}>
+                                      <View style={styles.cardTopRow}>
+                                        <Text style={styles.cardCodeText}>{rp.ticketCode}</Text>
+                                        <View style={[styles.statusPill, { backgroundColor: getStatusBadgeTheme(rp.status).bg }]}>
+                                          <Text style={[styles.statusPillText, { color: getStatusBadgeTheme(rp.status).fg }]}>
+                                            {formatIncidentStatus(rp.status, locale)}
+                                          </Text>
+                                        </View>
+                                      </View>
+                                      <Text style={styles.cardMainTitle}>{rp.title}</Text>
+                                      <Text style={styles.cardLocationText}>
+                                        KTV: {rp.assignedTech?.fullName || translate('Chưa giao kỹ thuật viên')} • {formatDateTime(rp.createdAt)}
+                                      </Text>
+                                    </View>
+                                  </View>
+                                ))
+                              )}
+                            </View>
+                          )}
+                        </ScrollView>
+                      )}
+
+                      {/* CỘT PHẢI: QUẢN LÝ TÀI KHOẢN CƯ DÂN */}
+                      {(!isMobileLayout || bmbAptSubTab === 'RESIDENTS') && (
+                        <ScrollView
+                          style={[styles.bmbRightInspector, isMobileLayout && styles.bmbMobilePane]}
+                          contentContainerStyle={isMobileLayout ? styles.bmbMobilePaneContent : undefined}
+                          showsVerticalScrollIndicator={false}
+                          keyboardShouldPersistTaps={isMobileLayout ? 'handled' : undefined}
+                        >
+                          <View style={[styles.cardTopRow, isMobileLayout && styles.bmbMobileHeaderRow]}>
+                            <Text style={[styles.bmbPanelBlueTitle, isMobileLayout && styles.bmbMobileHeaderText]}>{translate("Danh sách Cư dân")}</Text>
+                            <TouchableOpacity
+                              style={[styles.primaryActionBtn, { paddingVertical: 6, paddingHorizontal: 12 }]}
+                              onPress={() => {
+                                setSelectedResident(null);
+                                setResidentModalError(null);
+                                setResidentForm({
+                                  fullName: '',
+                                  phone: '',
+                                  email: '',
+                                  apartmentCode: selectedApartment?.apartmentCode || 'G101',
+                                  buildingBlock: selectedApartment?.buildingBlock || 'Tòa G',
+                                  floorNumber: selectedApartment?.floorNumber || 1,
+                                  residencyRole: 'TENANT',
+                                  moveInDate: new Date().toISOString().slice(0, 10),
+                                  moveOutDate: '',
+                                  isRepresentative: false,
+                                });
+                                setResidentModalMode('create');
                               }}
                             >
-                              {/* 1. TỔNG QUAN KTV & CÔNG THỨC LƯƠNG */}
-                              <View style={[styles.cardTopRow, { flexWrap: 'wrap', gap: 10, marginBottom: 12 }]}>
-                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 220 }}>
-                                  <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#CBD5E1' }}>
-                                    <Text style={{ fontSize: 15, fontWeight: '700', color: '#334155' }}>
-                                      {p.fullName ? p.fullName.trim().charAt(0).toUpperCase() : 'K'}
-                                    </Text>
+                              <Text style={styles.primaryActionBtnText}>+ {translate("Thêm cư dân")}</Text>
+                            </TouchableOpacity>
+                          </View>
+
+                          <TextInput
+                            style={[styles.bmbWebInput, { marginVertical: 10 }]}
+                            value={residentSearchQuery}
+                            onChangeText={setResidentSearchQuery}
+                            placeholder={translate("Tìm kiếm theo tên, SĐT, căn hộ...")}
+                            placeholderTextColor="#94A3B8"
+                          />
+
+                          {residentsList
+                            .filter((r) =>
+                              !residentSearchQuery ||
+                              r.fullName?.toLowerCase().includes(residentSearchQuery.toLowerCase()) ||
+                              r.phone?.includes(residentSearchQuery) ||
+                              r.apartmentCode?.toLowerCase().includes(residentSearchQuery.toLowerCase())
+                            )
+                            .map((res) => {
+                              const roleLabel = res.residencyRole === 'OWNER' ? 'Chủ sở hữu' : res.residencyRole === 'MEMBER' ? 'Thành viên hộ' : 'Khách thuê';
+                              const roleColor = res.residencyRole === 'OWNER' ? '#D97706' : res.residencyRole === 'MEMBER' ? '#7C3AED' : '#2563EB';
+                              const roleBg = res.residencyRole === 'OWNER' ? '#FEF3C7' : res.residencyRole === 'MEMBER' ? '#F3E8FF' : '#EFF6FF';
+
+                              return (
+                                <View key={res.id} style={[styles.bmbRadioTicketBox, { marginBottom: 8 }]}>
+                                  <View style={styles.cardTopRow}>
+                                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                                      <Text style={{ fontWeight: '700', fontSize: 14, color: '#0F172A' }}>
+                                        {res.fullName}
+                                      </Text>
+                                      <View style={[styles.statusPill, { backgroundColor: roleBg }]}>
+                                        <Text style={[styles.statusPillText, { color: roleColor, fontWeight: '600' }]}>{roleLabel}</Text>
+                                      </View>
+                                    </View>
+                                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                                      {res.isActivated === false && (
+                                        <View style={[styles.statusPill, { backgroundColor: '#FEF3C7' }]}>
+                                          <Text style={[styles.statusPillText, { color: '#D97706' }]}>
+                                            {translate('Chờ OTP')}
+                                          </Text>
+                                        </View>
+                                      )}
+                                      <View style={[styles.statusPill, res.isActive ? { backgroundColor: '#DCFCE7' } : { backgroundColor: '#FEE2E2' }]}>
+                                        <Text style={[styles.statusPillText, res.isActive ? { color: '#15803D' } : { color: '#B91C1C' }]}>
+                                          {res.isActive ? translate('Hoạt động') : translate('Đã khóa')}
+                                        </Text>
+                                      </View>
+                                    </View>
                                   </View>
-                                  <View>
-                                    <Text style={{ fontWeight: '800', fontSize: 16, color: '#0F172A' }}>
-                                      {p.fullName}
-                                    </Text>
-                                    <Text style={{ fontSize: 12, color: '#64748B', marginTop: 1 }}>
-                                      {p.specialtyLabel || 'Điện - Nước'} • {p.buildingBlock || 'Tòa E'} • Ca: {p.shiftName || '07:00 - 15:00'}
-                                    </Text>
-                                  </View>
-                                </View>
-
-                                <View style={{ alignItems: 'flex-end' }}>
-                                  <Text style={{ fontSize: 11, color: '#64748B', fontWeight: '600' }}>TỔNG LƯƠNG THÁNG</Text>
-                                  <Text style={{ fontWeight: '900', fontSize: 20, color: '#16A34A' }}>
-                                    {Number(p.totalSalary || 0).toLocaleString('vi-VN')} VNĐ
+                                  <Text style={styles.cardLocationText}>
+                                    SĐT: {res.phone} • {res.email ? `Email: ${res.email} • ` : ''}Căn: {res.apartmentCode || 'Chưa gán'}
                                   </Text>
-                                </View>
-                              </View>
-
-                              {/* Bảng tóm tắt 5 chỉ số lương tổng quan */}
-                              <View style={{
-                                flexDirection: 'row',
-                                flexWrap: 'wrap',
-                                gap: 8,
-                                backgroundColor: '#F8FAFC',
-                                borderRadius: 10,
-                                padding: 12,
-                                borderWidth: 1,
-                                borderColor: '#E2E8F0',
-                                marginBottom: 12,
-                              }}>
-                                <View style={{ flex: 1, minWidth: 120 }}>
-                                  <Text style={{ fontSize: 11, color: '#64748B' }}>Tổng giờ công hợp lệ</Text>
-                                  <Text style={{ fontSize: 14.5, fontWeight: '800', color: '#0F172A', marginTop: 2 }}>
-                                    {p.validWorkHours ?? p.regularHours ?? 0}h / 180h
-                                  </Text>
-                                </View>
-                                <View style={{ flex: 1, minWidth: 120 }}>
-                                  <Text style={{ fontSize: 11, color: '#64748B' }}>Đơn giá giờ (5tr / 180h)</Text>
-                                  <Text style={{ fontSize: 14.5, fontWeight: '700', color: '#334155', marginTop: 2 }}>
-                                    ~{Number(p.hourlyRate || 27778).toLocaleString('vi-VN')} đ/h
-                                  </Text>
-                                </View>
-                                <View style={{ flex: 1, minWidth: 120 }}>
-                                  <Text style={{ fontSize: 11, color: '#64748B' }}>Lương theo giờ</Text>
-                                  <Text style={{ fontSize: 14.5, fontWeight: '800', color: '#2563EB', marginTop: 2 }}>
-                                    {Number(p.hourlySalary ?? p.regularPay ?? 0).toLocaleString('vi-VN')} đ
-                                  </Text>
-                                </View>
-                                <View style={{ flex: 1, minWidth: 120 }}>
-                                  <Text style={{ fontSize: 11, color: '#64748B' }}>Tiền thưởng BMB</Text>
-                                  <Text style={{ fontSize: 14.5, fontWeight: '800', color: '#16A34A', marginTop: 2 }}>
-                                    +{Number(p.bmbBonus || 0).toLocaleString('vi-VN')} đ
-                                  </Text>
-                                </View>
-                                <View style={{ flex: 1, minWidth: 120 }}>
-                                  <Text style={{ fontSize: 11, color: '#64748B' }}>Tổng lương</Text>
-                                  <Text style={{ fontSize: 14.5, fontWeight: '900', color: '#15803D', marginTop: 2 }}>
-                                    {Number(p.totalSalary || 0).toLocaleString('vi-VN')} đ
-                                  </Text>
-                                </View>
-                              </View>
-
-                              {/* 2. HIỂN THỊ HIỆU SUẤT 4 NHÓM RÕ RÀNG */}
-                              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 12 }}>
-                                {/* Nhóm 1: Giờ công */}
-                                <View style={{ flex: 1, minWidth: 190, backgroundColor: '#F8FAFC', borderRadius: 10, padding: 10, borderWidth: 1, borderColor: '#E2E8F0' }}>
-                                  <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#1E40AF', marginBottom: 6 }}>
-                                    {translate("Giờ công")}
-                                  </Text>
-                                  <Text style={{ fontSize: 12, color: '#334155', marginBottom: 2 }}>
-                                    • Giờ công hợp lệ: <Text style={{ fontWeight: '700' }}>{wg.validWorkHours ?? p.validWorkHours ?? 0} giờ</Text>
-                                  </Text>
-                                  <Text style={{ fontSize: 12, color: '#334155', marginBottom: 2 }}>
-                                    • Số ngày làm: <Text style={{ fontWeight: '700' }}>{wg.workDaysCount ?? 0} ngày</Text>
-                                  </Text>
-                                  <Text style={{ fontSize: 12, color: '#334155', marginBottom: 2 }}>
-                                    • Ngày nghỉ theo lịch: <Text style={{ fontWeight: '700' }}>{wg.scheduledLeaveDaysCount ?? 0} ngày</Text>
-                                  </Text>
-                                  <Text style={{ fontSize: 12, color: '#D97706' }}>
-                                    • Đi trễ: <Text style={{ fontWeight: '700' }}>{wg.lateCheckInCount ?? 0} lần</Text> • Về sớm: <Text style={{ fontWeight: '700' }}>{wg.earlyLeaveCount ?? 0} lần</Text>
-                                  </Text>
-                                </View>
-
-                                {/* Nhóm 2: Sự cố */}
-                                <View style={{ flex: 1, minWidth: 190, backgroundColor: '#F8FAFC', borderRadius: 10, padding: 10, borderWidth: 1, borderColor: '#E2E8F0' }}>
-                                  <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#0F766E', marginBottom: 6 }}>
-                                    {translate("Công việc trong tháng")}
-                                  </Text>
-                                  <Text style={{ fontSize: 12, color: '#334155', marginBottom: 2 }}>
-                                    • {translate("Tổng được giao việc:")} <Text style={{ fontWeight: '700' }}>{ig.totalAssignedTickets ?? 0} {translate("sự cố")}</Text>
-                                  </Text>
-                                  <Text style={{ fontSize: 12, color: '#334155', marginBottom: 2 }}>
-                                    • Mức Cao: <Text style={{ fontWeight: '700', color: '#DC2626' }}>{ig.highPriorityCount ?? 0}</Text> • TB: <Text style={{ fontWeight: '700', color: '#D97706' }}>{ig.mediumPriorityCount ?? 0}</Text> • Thấp: <Text style={{ fontWeight: '700', color: '#2563EB' }}>{ig.lowPriorityCount ?? 0}</Text>
-                                  </Text>
-                                  <Text style={{ fontSize: 12, color: '#16A34A', fontWeight: '700' }}>
-                                    • {translate("Đã sửa xong:")} {ig.completedTicketsCount ?? 0} {translate("sự cố")}
-                                  </Text>
-                                </View>
-
-                                {/* Nhóm 3: Thời gian phản hồi hiện trường */}
-                                <View style={{ flex: 1, minWidth: 190, backgroundColor: '#F8FAFC', borderRadius: 10, padding: 10, borderWidth: 1, borderColor: '#E2E8F0' }}>
-                                  <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#B45309', marginBottom: 6 }}>
-                                    {translate("Thời gian phản hồi")}
-                                  </Text>
-                                  <Text style={{ fontSize: 12, color: '#16A34A', marginBottom: 2 }}>
-                                    • Đến đúng giờ (≤15p): <Text style={{ fontWeight: '700' }}>{rg.onTimeArrivalCount ?? 0} lần</Text>
-                                  </Text>
-                                  <Text style={{ fontSize: 12, color: '#DC2626', marginBottom: 2 }}>
-                                    • Đến hiện trường trễ (&gt;15p): <Text style={{ fontWeight: '700' }}>{rg.lateArrivalCount ?? 0} lần</Text>
-                                  </Text>
-                                  <Text style={{ fontSize: 12, color: '#B91C1C', marginBottom: 2 }}>
-                                    • Tổng số phút trễ: <Text style={{ fontWeight: '700' }}>{rg.totalLateArrivalMinutes ?? 0} phút</Text>
-                                  </Text>
-                                  {(rg.pendingArrivalCount ?? 0) > 0 && (
-                                    <Text style={{ fontSize: 11, color: '#64748B' }}>
-                                      • {translate('Chưa đến nơi xử lý')}: {rg.pendingArrivalCount} {translate('sự cố')}
+                                  {res.moveInDate && (
+                                    <Text style={[styles.cardLocationText, { fontSize: 11, color: '#64748B', marginTop: 2 }]}>
+                                      Ngày vào: {res.moveInDate} {res.moveOutDate ? `• Rời: ${res.moveOutDate}` : ''}
                                     </Text>
                                   )}
-                                </View>
 
-                                {/* Nhóm 4: Đánh giá */}
-                                <View style={{ flex: 1, minWidth: 190, backgroundColor: '#F8FAFC', borderRadius: 10, padding: 10, borderWidth: 1, borderColor: '#E2E8F0' }}>
-                                  <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#7C3AED', marginBottom: 6 }}>
-                                    {translate("Đánh giá của cư dân")}
+                                  <View style={[styles.rowBetween, { marginTop: 8 }, isMobileLayout && { flexWrap: 'wrap', gap: 8, justifyContent: 'flex-start' }]}>
+                                    <TouchableOpacity
+                                      style={styles.technicianEditButton}
+                                      onPress={() => {
+                                        setSelectedResident(res);
+                                        setResidentModalError(null);
+                                        setResidentForm({
+                                          fullName: res.fullName,
+                                          phone: res.phone,
+                                          email: res.email || '',
+                                          apartmentCode: res.apartmentCode || 'G101',
+                                          buildingBlock: res.buildingBlock || 'Tòa G',
+                                          floorNumber: res.floorNumber || 1,
+                                          residencyRole: res.residencyRole || (res.isRepresentative ? 'OWNER' : 'TENANT'),
+                                          moveInDate: res.moveInDate || new Date().toISOString().slice(0, 10),
+                                          moveOutDate: res.moveOutDate || '',
+                                          isRepresentative: Boolean(res.isRepresentative),
+                                        });
+                                        setResidentModalMode('edit');
+                                      }}
+                                    >
+                                      <Text style={styles.technicianEditButtonText}>{translate('Sửa')}</Text>
+                                    </TouchableOpacity>
+
+                                    <TouchableOpacity
+                                      style={[styles.technicianEditButton, { borderColor: '#D97706' }]}
+                                      onPress={() => {
+                                        setSelectedResident(res);
+                                        setNewPasswordInput('');
+                                        setResidentModalMode('reset_password');
+                                      }}
+                                    >
+                                      <Text style={[styles.technicianEditButtonText, { color: '#D97706' }]}>
+                                        {translate('Đặt lại MK')}
+                                      </Text>
+                                    </TouchableOpacity>
+
+                                    {res.apartmentCode && (
+                                      <TouchableOpacity
+                                        style={[styles.technicianDeleteButton, { borderColor: '#D97706' }]}
+                                        onPress={() => handleResidentDeparture(res.id)}
+                                      >
+                                        <Text style={[styles.technicianDeleteButtonText, { color: '#D97706' }]}>
+                                          {translate('Chuyển đi')}
+                                        </Text>
+                                      </TouchableOpacity>
+                                    )}
+
+                                    <TouchableOpacity
+                                      style={[styles.technicianDeleteButton, { borderColor: '#EF4444', backgroundColor: '#FEF2F2' }]}
+                                      onPress={() => handleDeleteResident(res.id, res.fullName)}
+                                    >
+                                      <Text style={[styles.technicianDeleteButtonText, { color: '#DC2626' }]}>
+                                        {translate('Xóa tài khoản')}
+                                      </Text>
+                                    </TouchableOpacity>
+                                  </View>
+                                </View>
+                              );
+                            })}
+                        </ScrollView>
+                      )}
+                    </View>
+                  )}
+
+                  {/* ==================================================================== */}
+                  {/* MÀN HÌNH 04B BMB: QUẢN LÝ CHẤM CÔNG KỸ THUẬT VIÊN (ĐƠN GIẢN HÓA 3.0) */}
+                  {/* ==================================================================== */}
+                  {bmbNavTab === 'ATTENDANCE' && (
+                    <View style={[styles.bmbContentTwoCols, isMobileLayout && { flexDirection: 'column', padding: 12, gap: 12 }]}>
+                      <ScrollView style={[{ flex: 1 }, isMobileLayout && styles.bmbMobilePane]} contentContainerStyle={isMobileLayout ? styles.bmbMobilePaneContent : undefined} showsVerticalScrollIndicator={false}>
+                        {/* Tiêu đề & Nút làm mới */}
+                        <View style={[styles.cardTopRow, { flexWrap: 'wrap', gap: 10 }, isMobileLayout && styles.bmbMobileHeaderRow]}>
+                          <View style={isMobileLayout ? styles.bmbMobileHeaderText : undefined}>
+                            <Text style={styles.bmbPageTitle}>{translate("Quản lý Chấm công Kỹ thuật viên")}</Text>
+                            <Text style={styles.bmbPageSubtitle}>
+                              {translate("Theo dõi trực quan trạng thái ca trực, đi sớm/đúng giờ/đi trễ, về sớm/muộn và giờ công hợp lệ")}
+                            </Text>
+                          </View>
+                          <TouchableOpacity
+                            style={[styles.primaryActionBtn, { backgroundColor: '#2563EB', paddingVertical: 8, paddingHorizontal: 16 }]}
+                            onPress={() => fetchBmbAttendance()}
+                          >
+                            <Text style={styles.primaryActionBtnText}>{translate("Làm mới dữ liệu")}</Text>
+                          </TouchableOpacity>
+                        </View>
+
+                        {/* 1. TỔNG QUAN PHÍA TRÊN (6 THẺ KPI RÕ RÀNG) */}
+                        <View style={[styles.bmbKpiRow, { flexWrap: 'wrap' }]}>
+                          <StaggeredCardEntrance index={0}>
+                            <View style={[styles.bmbKpiCard, { minWidth: 130 }]}>
+                              <Text style={styles.bmbKpiLabel}>{translate("Đang trực")}</Text>
+                              <Text style={[styles.bmbKpiNumber, { color: '#2563EB' }]}>{bmbAttendanceStats.currentlyOnDutyCount}</Text>
+                            </View>
+                          </StaggeredCardEntrance>
+                          <StaggeredCardEntrance index={1}>
+                            <View style={[styles.bmbKpiCard, { minWidth: 130 }]}>
+                              <Text style={styles.bmbKpiLabel}>{translate("Đã kết thúc ca")}</Text>
+                              <Text style={[styles.bmbKpiNumber, { color: '#16A34A' }]}>{bmbAttendanceStats.completedShiftCount}</Text>
+                            </View>
+                          </StaggeredCardEntrance>
+                          <StaggeredCardEntrance index={2}>
+                            <View style={[styles.bmbKpiCard, { minWidth: 130 }]}>
+                              <Text style={styles.bmbKpiLabel}>{translate("Đi trễ")}</Text>
+                              <Text style={[styles.bmbKpiNumber, { color: '#D97706' }]}>{bmbAttendanceStats.lateCount}</Text>
+                            </View>
+                          </StaggeredCardEntrance>
+                          <StaggeredCardEntrance index={3}>
+                            <View style={[styles.bmbKpiCard, { minWidth: 130 }]}>
+                              <Text style={styles.bmbKpiLabel}>{translate("Về sớm")}</Text>
+                              <Text style={[styles.bmbKpiNumber, { color: '#EA580C' }]}>{bmbAttendanceStats.earlyLeaveCount}</Text>
+                            </View>
+                          </StaggeredCardEntrance>
+                          <StaggeredCardEntrance index={4}>
+                            <View style={[styles.bmbKpiCard, { minWidth: 130 }]}>
+                              <Text style={styles.bmbKpiLabel}>{translate("Chưa vào ca")}</Text>
+                              <Text style={[styles.bmbKpiNumber, { color: '#64748B' }]}>{bmbAttendanceStats.notCheckedInCount}</Text>
+                            </View>
+                          </StaggeredCardEntrance>
+                          <StaggeredCardEntrance index={5}>
+                            <View style={[styles.bmbKpiCard, { minWidth: 130 }]}>
+                              <Text style={styles.bmbKpiLabel}>{translate("Cần xem xét")}</Text>
+                              <Text style={[styles.bmbKpiNumber, { color: bmbAttendanceStats.pendingReviewCount > 0 ? '#DC2626' : '#64748B' }]}>
+                                {bmbAttendanceStats.pendingReviewCount}
+                              </Text>
+                            </View>
+                          </StaggeredCardEntrance>
+                        </View>
+
+                        {/* Cảnh báo bất thường từ Backend */}
+                        {bmbAnomalies.length > 0 && (
+                          <View style={[styles.cleanInfoCard, { borderColor: '#F59E0B', backgroundColor: '#FFFBEB', marginBottom: 14, padding: 12 }]}>
+                            <Text style={{ fontWeight: '700', color: '#B45309', fontSize: 13.5 }}>{translate("Cảnh báo chấm công cần xử lý:")}</Text>
+                            {bmbAnomalies.map((anom, idx) => (
+                              <Text key={idx} style={{ fontSize: 12.5, color: '#B45309', marginTop: 3 }}>• {anom}</Text>
+                            ))}
+                          </View>
+                        )}
+
+                        {/* 3. BỘ LỌC ĐƠN GIẢN (Ngày/Tháng, KTV, Trạng thái + Nút mở rộng bộ lọc nâng cao) */}
+                        <View style={[styles.whiteSectionCard, { marginBottom: 14, padding: 14 }]}>
+                          <View style={[styles.cardTopRow, { marginBottom: 10, flexWrap: 'wrap', gap: 8 }]}>
+                            <Text style={[styles.cardBlockTitle, { fontSize: 14, marginBottom: 0 }]}>{translate("Bộ lọc chấm công")}</Text>
+                            <TouchableOpacity
+                              style={{
+                                backgroundColor: showAdvancedAttendanceFilters ? '#EFF6FF' : '#F8FAFC',
+                                borderWidth: 1,
+                                borderColor: showAdvancedAttendanceFilters ? '#93C5FD' : '#CBD5E1',
+                                paddingHorizontal: 10,
+                                paddingVertical: 5,
+                                borderRadius: 8,
+                              }}
+                              onPress={() => setShowAdvancedAttendanceFilters((prev) => !prev)}
+                            >
+                              <Text style={{ fontSize: 11.5, fontWeight: '700', color: showAdvancedAttendanceFilters ? '#1D4ED8' : '#475569' }}>
+                                {showAdvancedAttendanceFilters ? translate("Thu gọn bộ lọc nâng cao & Tọa độ") : translate("Bộ lọc nâng cao & Cấu hình tọa độ tòa nhà")}
+                              </Text>
+                            </TouchableOpacity>
+                          </View>
+
+                          {/* Dòng 1: Lọc Ngày & Tháng */}
+                          <View style={{ flexDirection: Platform.OS === 'web' ? 'row' : 'column', gap: 10, marginBottom: 10 }}>
+                            <View style={{ flex: 1 }}>
+                              <Text style={[styles.fieldLabel, { fontSize: 11.5, marginBottom: 3 }]}>{translate("Ngày (YYYY-MM-DD):")}</Text>
+                              <View style={{ flexDirection: 'row', gap: 6 }}>
+                                <TextInput
+                                  style={[styles.bmbWebInput, { flex: 1, paddingVertical: 6, fontSize: 12.5 }]}
+                                  value={bmbAttendanceFilterDate}
+                                  onChangeText={(val) => {
+                                    setBmbAttendanceFilterDate(val);
+                                    void fetchBmbAttendance({ date: val });
+                                  }}
+                                  placeholder="VD: 2026-11-25"
+                                  placeholderTextColor="#94A3B8"
+                                />
+                                <TouchableOpacity
+                                  style={[styles.bmbFilterChip, { justifyContent: 'center', marginBottom: 0 }]}
+                                  onPress={() => {
+                                    const today = new Date().toISOString().slice(0, 10);
+                                    setBmbAttendanceFilterDate(today);
+                                    void fetchBmbAttendance({ date: today });
+                                  }}
+                                >
+                                  <Text style={styles.bmbFilterChipText}>{translate("Hôm nay")}</Text>
+                                </TouchableOpacity>
+                                {bmbAttendanceFilterDate ? (
+                                  <TouchableOpacity
+                                    style={[styles.bmbFilterChip, { justifyContent: 'center', marginBottom: 0, backgroundColor: '#F1F5F9' }]}
+                                    onPress={() => {
+                                      setBmbAttendanceFilterDate('');
+                                      void fetchBmbAttendance({ date: '' });
+                                    }}
+                                  >
+                                    <Text style={[styles.bmbFilterChipText, { color: '#DC2626' }]}>✕</Text>
+                                  </TouchableOpacity>
+                                ) : null}
+                              </View>
+                            </View>
+
+                            <View style={{ flex: 1 }}>
+                              <Text style={[styles.fieldLabel, { fontSize: 11.5, marginBottom: 3 }]}>{translate("Tháng (YYYY-MM):")}</Text>
+                              <TextInput
+                                style={[styles.bmbWebInput, { paddingVertical: 6, fontSize: 12.5 }]}
+                                value={bmbAttendanceFilterMonth}
+                                onChangeText={(val) => {
+                                  setBmbAttendanceFilterMonth(val);
+                                  void fetchBmbAttendance({ month: val });
+                                }}
+                                placeholder="VD: 2026-11"
+                                placeholderTextColor="#94A3B8"
+                              />
+                            </View>
+                          </View>
+
+                          {/* Dòng 2: Lọc theo KTV */}
+                          <View style={{ marginBottom: 10 }}>
+                            <Text style={[styles.fieldLabel, { fontSize: 11.5, marginBottom: 3 }]}>{translate("Kỹ thuật viên:")}</Text>
+                            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                              <View style={{ flexDirection: 'row', gap: 4 }}>
+                                <TouchableOpacity
+                                  style={[
+                                    styles.bmbFilterChip,
+                                    bmbAttendanceFilterTech === 'ALL' && styles.bmbFilterChipActive,
+                                    { paddingHorizontal: 10, paddingVertical: 4, marginBottom: 0 }
+                                  ]}
+                                  onPress={() => {
+                                    setBmbAttendanceFilterTech('ALL');
+                                    void fetchBmbAttendance({ techId: 'ALL' });
+                                  }}
+                                >
+                                  <Text style={[
+                                    styles.bmbFilterChipText,
+                                    bmbAttendanceFilterTech === 'ALL' && styles.bmbFilterChipTextActive,
+                                    { fontSize: 12 }
+                                  ]}>
+                                    {translate("Tất cả KTV")}
                                   </Text>
-                                  <Text style={{ fontSize: 12, color: '#334155', marginBottom: 2 }}>
-                                    • Tổng lượt đánh giá: <Text style={{ fontWeight: '700' }}>{rtg.totalRatingsCount ?? 0} lượt</Text>
-                                  </Text>
-                                  <Text style={{ fontSize: 12, color: '#334155' }}>
-                                    • Điểm trung bình:{' '}
-                                    <Text style={{ fontWeight: '800', color: '#D97706' }}>
-                                      {rtg.averageRating != null ? `${rtg.averageRating} / 5.0` : translate('Chưa có đánh giá')}
+                                </TouchableOpacity>
+                                {technicians.map((t) => (
+                                  <TouchableOpacity
+                                    key={t.id}
+                                    style={[
+                                      styles.bmbFilterChip,
+                                      bmbAttendanceFilterTech === t.id && styles.bmbFilterChipActive,
+                                      { paddingHorizontal: 10, paddingVertical: 4, marginBottom: 0 }
+                                    ]}
+                                    onPress={() => {
+                                      setBmbAttendanceFilterTech(t.id);
+                                      void fetchBmbAttendance({ techId: t.id });
+                                    }}
+                                  >
+                                    <Text style={[
+                                      styles.bmbFilterChipText,
+                                      bmbAttendanceFilterTech === t.id && styles.bmbFilterChipTextActive,
+                                      { fontSize: 12 }
+                                    ]}>
+                                      {t.fullName}
                                     </Text>
+                                  </TouchableOpacity>
+                                ))}
+                              </View>
+                            </ScrollView>
+                          </View>
+
+                          {/* Dòng 3: Chip lọc theo Trạng thái */}
+                          <View>
+                            <Text style={[styles.fieldLabel, { fontSize: 11.5, marginBottom: 3 }]}>{translate("Trạng thái ca trực:")}</Text>
+                            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
+                              {[
+                                { key: 'ALL', label: 'Tất cả' },
+                                { key: 'ON_DUTY', label: 'Đang trực' },
+                                { key: 'COMPLETED', label: 'Đã kết thúc' },
+                                { key: 'LATE', label: 'Đi trễ' },
+                                { key: 'EARLY_LEAVE', label: 'Về sớm' },
+                                { key: 'PENDING_REVIEW', label: 'Cần xem xét' },
+                                { key: 'VERIFIED', label: 'Hợp lệ' },
+                                { key: 'REJECTED', label: 'Bị từ chối' },
+                              ].map((st) => (
+                                <TouchableOpacity
+                                  key={st.key}
+                                  style={[
+                                    styles.bmbFilterChip,
+                                    bmbAttendanceFilterStatus === st.key && styles.bmbFilterChipActive,
+                                    { paddingHorizontal: 10, paddingVertical: 4, marginBottom: 0 }
+                                  ]}
+                                  onPress={() => {
+                                    setBmbAttendanceFilterStatus(st.key);
+                                    void fetchBmbAttendance({ status: st.key });
+                                  }}
+                                >
+                                  <Text style={[
+                                    styles.bmbFilterChipText,
+                                    bmbAttendanceFilterStatus === st.key && styles.bmbFilterChipTextActive,
+                                    { fontSize: 11.5 }
+                                  ]}>
+                                    {translate(st.label)}
                                   </Text>
+                                </TouchableOpacity>
+                              ))}
+                            </View>
+                          </View>
+
+                          {/* Bộ lọc nâng cao & Cấu hình tọa độ tòa nhà (Ẩn mặc định cho gọn) */}
+                          {showAdvancedAttendanceFilters && (
+                            <View style={{ marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#E2E8F0', gap: 10 }}>
+                              <View>
+                                <Text style={[styles.fieldLabel, { fontSize: 11.5, marginBottom: 4 }]}>{translate("Lọc theo Tòa nhà:")}</Text>
+                                <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+                                  {['ALL', 'Tòa E', 'Tòa F', 'Tòa G'].map((b) => (
+                                    <TouchableOpacity
+                                      key={b}
+                                      style={[
+                                        styles.bmbFilterChip,
+                                        bmbAttendanceFilterBuilding === b && styles.bmbFilterChipActive,
+                                        { paddingHorizontal: 10, paddingVertical: 5, marginBottom: 0 }
+                                      ]}
+                                      onPress={() => {
+                                        setBmbAttendanceFilterBuilding(b);
+                                        void fetchBmbAttendance({ buildingBlock: b });
+                                      }}
+                                    >
+                                      <Text style={[
+                                        styles.bmbFilterChipText,
+                                        bmbAttendanceFilterBuilding === b && styles.bmbFilterChipTextActive,
+                                        { fontSize: 11.5 }
+                                      ]}>
+                                        {b === 'ALL' ? translate('Tất cả tòa nhà') : b}
+                                      </Text>
+                                    </TouchableOpacity>
+                                  ))}
                                 </View>
                               </View>
 
-                              {/* 3. BMB NHẬP TIỀN THƯỞNG THỦ CÔNG (Phần G4) */}
-                              <View style={{
-                                backgroundColor: '#F0FDF4',
-                                borderRadius: 10,
-                                padding: 12,
-                                borderWidth: 1,
-                                borderColor: '#BBF7D0',
-                                marginBottom: 10,
-                              }}>
-                                <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#166534', marginBottom: 6 }}>
-                                  {translate("Xét thưởng theo hiệu suất tháng")} (VNĐ)
-                                </Text>
-                                <View style={{ flexDirection: Platform.OS === 'web' ? 'row' : 'column', gap: 8, alignItems: Platform.OS === 'web' ? 'center' : 'stretch' }}>
+                              <View style={{ backgroundColor: '#F8FAFC', borderRadius: 10, padding: 12, borderLeftWidth: 4, borderLeftColor: bmbBuildingLocation?.isConfirmed ? '#16A34A' : '#F59E0B' }}>
+                                <View style={[styles.cardTopRow, { flexWrap: 'wrap', gap: 8 }]}>
                                   <View style={{ flex: 1 }}>
-                                    <TextInput
-                                      style={[styles.bmbWebInput, { backgroundColor: '#FFFFFF', marginBottom: 0, paddingVertical: 7, fontSize: 13 }]}
-                                      value={bonusInputVal}
-                                      editable={!bmbPayrollSummary?.isLocked}
-                                      keyboardType="numeric"
-                                      onChangeText={(val) =>
-                                        setBmbBonusInputs((prev) => ({ ...prev, [p.techId]: val.replace(/[^\d]/g, '') }))
-                                      }
-                                      placeholder="Nhập số tiền thưởng (VD: 500000)"
-                                      placeholderTextColor="#94A3B8"
-                                    />
-                                  </View>
-                                  <View style={{ flex: 1.5 }}>
-                                    <TextInput
-                                      style={[styles.bmbWebInput, { backgroundColor: '#FFFFFF', marginBottom: 0, paddingVertical: 7, fontSize: 12.5 }]}
-                                      value={bonusNoteVal}
-                                      editable={!bmbPayrollSummary?.isLocked}
-                                      onChangeText={(val) =>
-                                        setBmbBonusNotes((prev) => ({ ...prev, [p.techId]: val }))
-                                      }
-                                      placeholder="Ghi chú lý do thưởng (VD: Phản hồi nhanh, đánh giá 5 sao...)"
-                                      placeholderTextColor="#94A3B8"
-                                    />
+                                    <Text style={{ fontWeight: '800', fontSize: 13.5, color: '#0F172A' }}>
+                                      {bmbBuildingLocation?.buildingName || DEFAULT_BUILDING_LOCATION.buildingName} ({bmbBuildingLocation?.isConfirmed ? 'Đã xác nhận chuẩn' : 'Chưa xác nhận tọa độ'})
+                                    </Text>
+                                    <Text style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
+                                      Ranh giới vị trí: {bmbBuildingLocation?.isConfirmed ? 'Đã cấu hình chuẩn' : 'Chưa xác nhận'} • Bán kính hợp lệ: ≤ {bmbBuildingLocation?.allowedRadiusMeters ?? DEFAULT_BUILDING_LOCATION.allowedRadiusMeters}m
+                                    </Text>
                                   </View>
                                   <TouchableOpacity
                                     style={[
                                       styles.primaryActionBtn,
-                                      {
-                                        backgroundColor: bmbPayrollSummary?.isLocked ? '#94A3B8' : '#16A34A',
-                                        paddingVertical: 9,
-                                        paddingHorizontal: 14,
-                                      }
+                                      { paddingVertical: 6, paddingHorizontal: 12, backgroundColor: bmbBuildingLocation?.isConfirmed ? '#0284C7' : '#EA580C' }
                                     ]}
-                                    disabled={Boolean(bmbPayrollSummary?.isLocked) || isSavingBonus}
-                                    onPress={() => void handleSaveBmbBonus(p.techId, p.fullName)}
+                                    onPress={() => {
+                                      if (bmbBuildingLocation) {
+                                        setBmbBuildingForm({
+                                          buildingName: bmbBuildingLocation.buildingName || DEFAULT_BUILDING_LOCATION.buildingName,
+                                          buildingAddress: bmbBuildingLocation.buildingAddress || DEFAULT_BUILDING_LOCATION.buildingAddress,
+                                          latitude: String(bmbBuildingLocation.latitude ?? DEFAULT_BUILDING_LOCATION.latitude),
+                                          longitude: String(bmbBuildingLocation.longitude ?? DEFAULT_BUILDING_LOCATION.longitude),
+                                          allowedRadiusMeters: String(bmbBuildingLocation.allowedRadiusMeters ?? DEFAULT_BUILDING_LOCATION.allowedRadiusMeters),
+                                          note: '',
+                                        });
+                                      }
+                                      setBmbBuildingModalVisible(true);
+                                    }}
                                   >
-                                    <Text style={[styles.primaryActionBtnText, { fontSize: 12.5 }]}>
-                                      {isSavingBonus ? translate("Đang lưu...") : translate("Lưu tiền thưởng")}
+                                    <Text style={[styles.primaryActionBtnText, { fontSize: 12 }]}>
+                                      {bmbBuildingLocation?.isConfirmed ? 'Chỉnh sửa tọa độ' : 'Xác nhận tọa độ BMB'}
                                     </Text>
                                   </TouchableOpacity>
                                 </View>
-                                {p.bmbBonusUpdatedAt && (
-                                  <Text style={{ fontSize: 11, color: '#15803D', marginTop: 4 }}>
-                                    Cập nhật gần nhất bởi {p.bmbBonusUpdatedBy || 'BMB'} lúc {formatDateTime(p.bmbBonusUpdatedAt)} {p.bmbBonusNote ? `— "${p.bmbBonusNote}"` : ''}
-                                  </Text>
-                                )}
-                              </View>
-
-                              {/* 4. NÚT MỞ RỘNG CHI TIẾT (Lịch sử chấm công, Danh sách sự cố & sự cố trễ, Lịch sử tiền thưởng) */}
-                              <TouchableOpacity
-                                style={{
-                                  alignSelf: 'flex-start',
-                                  backgroundColor: '#F1F5F9',
-                                  paddingHorizontal: 12,
-                                  paddingVertical: 6,
-                                  borderRadius: 8,
-                                }}
-                                onPress={() => setExpandedPayrollTechId(isExpanded ? null : p.techId)}
-                              >
-                                <Text style={{ fontSize: 12, fontWeight: '700', color: '#2563EB' }}>
-                                  {isExpanded ? '▲ Thu gọn chi tiết tháng' : '▼ Xem chi tiết sự cố đến trễ, lịch sử chấm công & lịch sử tiền thưởng'}
-                                </Text>
-                              </TouchableOpacity>
-
-                              <CollapsibleDrawer expanded={Boolean(isExpanded)}>
-                                <View style={{ marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#E2E8F0', gap: 12 }}>
-                                  {/* Chi tiết từng sự cố đến hiện trường trễ (>15 phút) */}
-                                  <View>
-                                    <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#B91C1C', marginBottom: 4 }}>
-                                      Chi tiết các sự cố đến hiện trường trễ (&gt; 15 phút):
-                                    </Text>
-                                    {Array.isArray(rg.lateTicketsDetail) && rg.lateTicketsDetail.length > 0 ? (
-                                      rg.lateTicketsDetail.map((lt: any, idx: number) => (
-                                        <View key={lt.ticketId || idx} style={{ backgroundColor: '#FEF2F2', borderRadius: 8, padding: 8, marginBottom: 4, borderWidth: 1, borderColor: '#FECACA' }}>
-                                          <Text style={{ fontSize: 12, fontWeight: '700', color: '#991B1B' }}>
-                                            • [{lt.ticketCode}] {lt.title} — {translate('Thời gian phản hồi')}: {lt.responseMinutes} {translate('phút')} ({translate('Phản hồi chậm')} {formatResponseDelayText(lt.lateMinutes, locale)} {translate('so với thời hạn 15 phút')})
-                                          </Text>
-                                          <Text style={{ fontSize: 11, color: '#7F1D1D', marginTop: 2 }}>
-                                            {translate('Giao việc')}: {formatDateTime(lt.assignedAt)} → {translate('Đã đến nơi xử lý')}: {formatDateTime(lt.acknowledgedAt)}
-                                          </Text>
-                                        </View>
-                                      ))
-                                    ) : (
-                                      <Text style={{ fontSize: 12, color: '#16A34A', fontWeight: '600' }}>
-                                        Không có sự cố nào đến hiện trường trễ quá 15 phút trong tháng.
-                                      </Text>
-                                    )}
-                                  </View>
-
-                                  {/* Danh sách sự cố được phân công trong tháng */}
-                                  <View>
-                                    <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#0F172A', marginBottom: 4 }}>
-                                      Danh sách sự cố được phân công trong tháng ({Array.isArray(perf.monthTicketsDetail) ? perf.monthTicketsDetail.length : 0}):
-                                    </Text>
-                                    {Array.isArray(perf.monthTicketsDetail) && perf.monthTicketsDetail.length > 0 ? (
-                                      perf.monthTicketsDetail.map((mt: any, mIdx: number) => (
-                                        <View key={mt.ticketId || mIdx} style={{ backgroundColor: '#F8FAFC', borderRadius: 8, padding: 8, marginBottom: 4, borderWidth: 1, borderColor: '#E2E8F0' }}>
-                                          <Text style={{ fontSize: 12, fontWeight: '700', color: '#0F172A' }}>
-                                            • [{mt.ticketCode}] {mt.title} ({formatPriority(mt.priority, locale)}) — {translate('Trạng thái')}: {formatIncidentStatus(mt.status, locale)}
-                                          </Text>
-                                          <Text style={{ fontSize: 11.5, color: '#475569', marginTop: 2 }}>
-                                            {translate('Thời gian phản hồi hiện trường')}:{' '}
-                                            {mt.arrivalStatus === 'ON_TIME'
-                                              ? `${translate('Đúng giờ')} (${mt.responseMinutes} ${translate('phút')} ≤ 15 ${translate('phút')})`
-                                              : mt.arrivalStatus === 'LATE'
-                                                ? `${translate('Đến trễ')} (${mt.responseMinutes} ${translate('phút')} — ${translate('Chậm')} ${formatResponseDelayText(mt.lateMinutes, locale)})`
-                                                : `${translate('Chưa đủ dữ liệu / Chưa đến nơi xử lý')}`}{' '}
-                                            {mt.ratingStars ? `• ${translate('Đánh giá')}: ${mt.ratingStars}/5` : ''}
-                                          </Text>
-                                        </View>
-                                      ))
-                                    ) : (
-                                      <Text style={{ fontSize: 12, color: '#64748B' }}>Chưa có sự cố nào được phân công trong tháng này.</Text>
-                                    )}
-                                  </View>
-
-                                  {/* Lịch sử chấm công trong tháng */}
-                                  <View>
-                                    <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#0F172A', marginBottom: 4 }}>
-                                      Lịch sử chấm công trong tháng ({Array.isArray(p.attendanceLogs) ? p.attendanceLogs.length : 0} ca):
-                                    </Text>
-                                    {Array.isArray(p.attendanceLogs) && p.attendanceLogs.length > 0 ? (
-                                      p.attendanceLogs.slice(0, 10).map((al: any) => (
-                                        <Text key={al.id} style={{ fontSize: 11.5, color: '#334155', marginBottom: 2 }}>
-                                          • {translate('Ngày')} {al.date} ({translate('Ca')} {al.shiftScheduled || '07:00 - 15:00'}): {al.billableHours ?? al.workHours ?? 0} {translate('giờ hợp lệ')} — {formatAttendanceVerificationStatus(al.verificationStatus, locale)}
-                                        </Text>
-                                      ))
-                                    ) : (
-                                      <Text style={{ fontSize: 12, color: '#64748B' }}>Chưa có bản ghi chấm công trong tháng.</Text>
-                                    )}
-                                  </View>
-
-                                  {/* Lịch sử thay đổi tiền thưởng BMB */}
-                                  <View>
-                                    <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#166534', marginBottom: 4 }}>
-                                      Lịch sử cập nhật tiền thưởng BMB:
-                                    </Text>
-                                    {Array.isArray(p.bmbBonusHistory) && p.bmbBonusHistory.length > 0 ? (
-                                      p.bmbBonusHistory.map((bh: any, bIdx: number) => (
-                                        <Text key={bIdx} style={{ fontSize: 11.5, color: '#334155', marginBottom: 2 }}>
-                                          • [{formatDateTime(bh.updatedAt)}] <Text style={{ fontWeight: '700' }}>{bh.updatedByName}</Text>: +{Number(bh.bonusAmount || 0).toLocaleString('vi-VN')} đ — &quot;{bh.note}&quot;
-                                        </Text>
-                                      ))
-                                    ) : (
-                                      <Text style={{ fontSize: 12, color: '#64748B' }}>Chưa có lịch sử điều chỉnh tiền thưởng trong tháng này.</Text>
-                                    )}
-                                  </View>
-                                </View>
-                              </CollapsibleDrawer>
-                            </View>
-                          );
-                        })}
-                      </View>
-                    )}
-
-                    {/* Sub-tab 2: Duyệt tăng ca */}
-                    {bmbPayrollTab === 'OVERTIME' && (
-                      <View style={styles.whiteSectionCard}>
-                        <Text style={styles.cardBlockTitle}>{translate("Danh sách yêu cầu tăng ca")}</Text>
-                        {bmbOvertimeRequests.length === 0 ? (
-                          <Text style={styles.techInfoLine}>{translate("Chưa có yêu cầu tăng ca nào.")}</Text>
-                        ) : (
-                          bmbOvertimeRequests.map((ot: any) => (
-                            <View key={ot.id} style={[styles.notiBlueItem, { paddingVertical: 12, marginBottom: 8 }]}>
-                              <View style={{ flex: 1 }}>
-                                <View style={styles.cardTopRow}>
-                                  <Text style={{ fontWeight: '700', fontSize: 14, color: '#0F172A' }}>
-                                    {ot.techName} • {ot.hours} giờ ({ot.date})
-                                  </Text>
-                                  <View style={[
-                                    styles.statusPill,
-                                    ot.status === 'APPROVED' ? { backgroundColor: '#DCFCE7' } : ot.status === 'REJECTED' ? { backgroundColor: '#FEE2E2' } : { backgroundColor: '#FEF3C7' }
-                                  ]}>
-                                    <Text style={[
-                                      styles.statusPillText,
-                                      ot.status === 'APPROVED' ? { color: '#15803D' } : ot.status === 'REJECTED' ? { color: '#B91C1C' } : { color: '#B45309' }
-                                    ]}>
-                                      {formatOvertimeStatus(ot.status, locale)}
-                                    </Text>
-                                  </View>
-                                </View>
-                                <Text style={styles.cardLocationText}>
-                                  Lý do: {ot.reason} {ot.ticketId ? `• Sự cố: ${ot.ticketId}` : ''}
-                                </Text>
-
-                                {ot.status === 'PENDING' && (
-                                  <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
-                                    <TouchableOpacity
-                                      style={[styles.primaryActionBtn, { paddingVertical: 6, paddingHorizontal: 14, backgroundColor: '#16A34A' }]}
-                                      onPress={() => handleBmbReviewOvertime(ot.id, 'APPROVED', ot.hours)}
-                                    >
-                                      <Text style={styles.primaryActionBtnText}>{translate("Duyệt")}</Text>
-                                    </TouchableOpacity>
-                                    <TouchableOpacity
-                                      style={[styles.primaryActionBtn, { paddingVertical: 6, paddingHorizontal: 14, backgroundColor: '#DC2626' }]}
-                                      onPress={() => handleBmbReviewOvertime(ot.id, 'REJECTED')}
-                                    >
-                                      <Text style={styles.primaryActionBtnText}>{translate("Từ chối")}</Text>
-                                    </TouchableOpacity>
-                                  </View>
-                                )}
                               </View>
                             </View>
-                          ))
-                        )}
-                      </View>
-                    )}
-
-                    {/* Sub-tab 3: Nhật ký chấm công & Cảnh báo bất thường */}
-                    {bmbPayrollTab === 'ATTENDANCE' && (
-                      <View style={styles.whiteSectionCard}>
-                        <View style={[styles.cleanInfoCard, { borderColor: '#2563EB', backgroundColor: '#EFF6FF', marginBottom: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}>
-                          <View style={{ flex: 1, marginRight: 8 }}>
-                            <Text style={{ fontWeight: '700', color: '#1D4ED8', fontSize: 13 }}>
-                              {translate("Chức năng Quản lý Chấm công đã được nâng cấp chuyên sâu:")}
-                            </Text>
-                            <Text style={{ fontSize: 12, color: '#1E40AF', marginTop: 2 }}>
-                              {translate("Hỗ trợ lọc theo ngày/tháng/KTV/tòa, xem GPS bản đồ, ảnh camera có watermark và xét duyệt ngoại lệ.")}
-                            </Text>
-                          </View>
-                          <TouchableOpacity
-                            style={[styles.primaryActionBtn, { paddingVertical: 6, paddingHorizontal: 12, backgroundColor: '#2563EB' }]}
-                            onPress={() => {
-                              setBmbNavTab('ATTENDANCE');
-                              void fetchBmbAttendance();
-                            }}
-                          >
-                            <Text style={[styles.primaryActionBtnText, { fontSize: 12 }]}>{translate("Mở Quản lý chấm công")}</Text>
-                          </TouchableOpacity>
+                          )}
                         </View>
-                        <Text style={styles.cardBlockTitle}>{translate("Nhật ký chấm công toàn bộ KTV")}</Text>
-                        {bmbAnomalies.length > 0 && (
-                          <View style={[styles.cleanInfoCard, { borderColor: '#F59E0B', backgroundColor: '#FFFBEB', marginBottom: 12 }]}>
-                            <Text style={{ fontWeight: '700', color: '#B45309', fontSize: 13 }}>{translate("Cảnh báo bất thường:")}</Text>
-                            {bmbAnomalies.map((anom, idx) => (
-                              <Text key={idx} style={{ fontSize: 12, color: '#B45309', marginTop: 2 }}>• {anom}</Text>
-                            ))}
-                          </View>
-                        )}
 
-                        {bmbAttendanceLogs.map((log: any) => (
-                          <View key={log.id} style={[styles.notiBlueItem, { paddingVertical: 10, marginBottom: 6 }]}>
-                            <View style={{ flex: 1 }}>
-                              <Text style={{ fontWeight: '700', fontSize: 13.5, color: '#0F172A' }}>
-                                {log.techName} • {log.date}
-                              </Text>
-                              <Text style={styles.cardLocationText}>
-                                Vào: {new Date(log.checkIn).toLocaleTimeString('vi-VN')} • Ra: {log.checkOut ? new Date(log.checkOut).toLocaleTimeString('vi-VN') : 'Chưa check-out'}
-                              </Text>
-                            </View>
-                            <View style={[styles.unreadPillBadge, { backgroundColor: '#F1F5F9' }]}>
-                              <Text style={{ fontSize: 12, fontWeight: '700', color: '#2563EB' }}>
-                                {log.workHours ? `${log.workHours}h` : 'Đang trực'}
-                              </Text>
-                            </View>
-                          </View>
-                        ))}
-                      </View>
-                    )}
-
-                    {/* Sub-tab 4: Cấu hình lương */}
-                    {bmbPayrollTab === 'CONFIG' && (
-                      <View style={styles.whiteSectionCard}>
-                        <Text style={styles.cardBlockTitle}>{translate("Cấu hình mức lương & hệ số tăng ca")}</Text>
-                        <Text style={styles.fieldLabel}>{translate("Lương cơ bản mặc định (VND/tháng):")}</Text>
-                        <TextInput
-                          style={styles.bmbWebInput}
-                          value={String(payrollConfig.baseSalaryDefault)}
-                          onChangeText={(val) => setPayrollConfig((c) => ({ ...c, baseSalaryDefault: Number(val) || 0 }))}
-                          keyboardType="numeric"
-                        />
-                        <Text style={styles.fieldLabel}>{translate("Giờ làm việc tiêu chuẩn trong tháng (giờ):")}</Text>
-                        <TextInput
-                          style={styles.bmbWebInput}
-                          value={String(payrollConfig.standardMonthlyHours)}
-                          onChangeText={(val) => setPayrollConfig((c) => ({ ...c, standardMonthlyHours: Number(val) || 0 }))}
-                          keyboardType="numeric"
-                        />
-                        <Text style={styles.fieldLabel}>{translate("Hệ số tăng ca ngày thường:")}</Text>
-                        <TextInput
-                          style={styles.bmbWebInput}
-                          value={String(payrollConfig.otMultiplierNormal)}
-                          onChangeText={(val) => setPayrollConfig((c) => ({ ...c, otMultiplierNormal: Number(val) || 0 }))}
-                          keyboardType="numeric"
-                        />
-                        <Text style={styles.fieldLabel}>{translate("Phụ cấp ăn trưa/đi lại (VND):")}</Text>
-                        <TextInput
-                          style={styles.bmbWebInput}
-                          value={String(payrollConfig.standardAllowance)}
-                          onChangeText={(val) => setPayrollConfig((c) => ({ ...c, standardAllowance: Number(val) || 0 }))}
-                          keyboardType="numeric"
-                        />
-                        <TouchableOpacity
-                          style={[styles.primaryActionBtn, { marginTop: 14 }]}
-                          onPress={async () => {
-                            try {
-                              const res = await fetch(`${API_BASE_URL}/payroll/admin/config`, {
-                                method: 'PATCH',
-                                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-                                body: JSON.stringify(payrollConfig),
-                              });
-                              const data = await res.json();
-                              showToast(data.message || 'Đã lưu cấu hình lương thành công.');
-                            } catch {
-                              showToast('Lỗi khi lưu cấu hình.');
-                            }
-                          }}
-                        >
-                          <Text style={styles.primaryActionBtnText}>{translate("Lưu cấu hình lương")}</Text>
-                        </TouchableOpacity>
-                      </View>
-                    )}
-
-                    {/* Sub-tab: Đổi ca & Nghỉ phép */}
-                    {bmbPayrollTab === 'SCHEDULE' && (
-                      <View style={styles.whiteSectionCard}>
-                        <View style={styles.cardTopRow}>
-                          <Text style={styles.cardBlockTitle}>{translate("Duyệt Đổi ca & Nghỉ phép KTV")}</Text>
-                          <View style={[styles.unreadPillBadge, { backgroundColor: '#EFF6FF' }]}>
-                            <Text style={{ fontSize: 12, fontWeight: '700', color: '#2563EB' }}>
-                              {scheduleRequests.filter((r) => r.status === 'PENDING').length} {translate("yêu cầu chờ duyệt")}
+                        {/* Trạng thái điểm danh KTV chưa bắt đầu / nghỉ theo lịch trong ngày */}
+                        {bmbTechnicianRosterStatus.some((r) => r.rosterStatus === 'NOT_STARTED' || r.rosterStatus === 'ABSENT' || r.rosterStatus === 'ON_LEAVE') && (
+                          <View style={[styles.whiteSectionCard, { marginBottom: 14, padding: 12 }]}>
+                            <Text style={{ fontSize: 13, fontWeight: '800', color: '#334155', marginBottom: 8 }}>
+                              {translate("Kỹ thuật viên chưa vào ca / Nghỉ theo lịch trong ngày")}
                             </Text>
-                          </View>
-                        </View>
-                        {scheduleRequests.length === 0 ? (
-                          <Text style={styles.techInfoLine}>{translate("Chưa có yêu cầu nào từ kỹ thuật viên.")}</Text>
-                        ) : (
-                          scheduleRequests.map((r: any) => {
-                            const isPending = r.status === 'PENDING';
-                            return (
-                              <View key={r.id} style={[styles.notiBlueItem, { paddingVertical: 12, marginBottom: 10 }]}>
-                                <View style={{ flex: 1 }}>
-                                  <View style={styles.cardTopRow}>
-                                    <Text style={{ fontWeight: '700', fontSize: 14, color: '#0F172A' }}>
-                                      {r.type === 'LEAVE' ? `[Nghỉ phép] ${r.techName}` : `[Đổi ca] ${r.techName}`}
-                                    </Text>
-                                    <View style={[
-                                      styles.statusPill,
-                                      r.status === 'APPROVED' ? { backgroundColor: '#DCFCE7' } : r.status === 'REJECTED' ? { backgroundColor: '#FEE2E2' } : { backgroundColor: '#FEF3C7' }
-                                    ]}>
-                                      <Text style={[
-                                        styles.statusPillText,
-                                        r.status === 'APPROVED' ? { color: '#15803D' } : r.status === 'REJECTED' ? { color: '#B91C1C' } : { color: '#B45309' }
-                                      ]}>
-                                        {r.status === 'APPROVED' ? translate('Đã duyệt') : r.status === 'REJECTED' ? translate('Từ chối') : translate('Chờ duyệt')}
-                                      </Text>
-                                    </View>
-                                  </View>
-                                  <Text style={styles.cardLocationText}>
-                                    {r.type === 'LEAVE' ? `Loại: ${r.leaveType || 'Phép năm'} • Ngày: ${r.date}` : `Ca: ${r.shiftName || '08:00 - 17:00'} • Ngày: ${r.date}`}
-                                  </Text>
-                                  <Text style={[styles.techNotiBodyText, { marginTop: 4 }]}>
-                                    {translate("Lý do:")} {r.reason}
-                                  </Text>
-                                  {r.reviewNote && (
-                                    <Text style={{ fontSize: 11.5, color: '#64748B', fontStyle: 'italic', marginTop: 2 }}>
-                                      Ghi chú BMB: {r.reviewNote}
-                                    </Text>
-                                  )}
-
-                                  {isPending && r.type === 'LEAVE' && (
-                                    <View style={{ marginTop: 8 }}>
-                                      <Text style={[styles.fieldLabel, { fontSize: 11 }]}>{translate("Bàn giao công việc cho KTV (nếu còn việc đang làm):")}</Text>
-                                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                                        {technicians.filter((t) => t.id !== r.techId).map((t) => (
-                                          <TouchableOpacity
-                                            key={t.id}
-                                            style={[
-                                              styles.filterPill,
-                                              scheduleHandoverTechId[r.id] === t.id && styles.filterPillActive,
-                                              { paddingVertical: 4, paddingHorizontal: 8 }
-                                            ]}
-                                            onPress={() => setScheduleHandoverTechId((prev) => ({ ...prev, [r.id]: t.id }))}
-                                          >
-                                            <Text style={[
-                                              styles.filterPillText,
-                                              scheduleHandoverTechId[r.id] === t.id && styles.filterPillTextActive,
-                                              { fontSize: 11 }
-                                            ]}>
-                                              {t.fullName}
-                                            </Text>
-                                          </TouchableOpacity>
-                                        ))}
+                            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                              {bmbTechnicianRosterStatus
+                                .filter((r) => r.rosterStatus === 'NOT_STARTED' || r.rosterStatus === 'ABSENT' || r.rosterStatus === 'ON_LEAVE')
+                                .map((r) => {
+                                  const isLeave = r.rosterStatus === 'ON_LEAVE';
+                                  const isAbsent = r.rosterStatus === 'ABSENT';
+                                  return (
+                                    <View
+                                      key={`${r.techId}-${r.date}`}
+                                      style={{
+                                        flexDirection: 'row',
+                                        alignItems: 'center',
+                                        gap: 8,
+                                        backgroundColor: isLeave ? '#F8FAFC' : isAbsent ? '#FEF2F2' : '#F1F5F9',
+                                        borderWidth: 1,
+                                        borderColor: isLeave ? '#CBD5E1' : isAbsent ? '#FECACA' : '#E2E8F0',
+                                        borderRadius: 10,
+                                        paddingHorizontal: 10,
+                                        paddingVertical: 6,
+                                      }}
+                                    >
+                                      <View>
+                                        <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#0F172A' }}>
+                                          {r.techName} <Text style={{ fontWeight: '400', color: '#64748B' }}>({r.shiftScheduled})</Text>
+                                        </Text>
+                                        <Text style={{ fontSize: 11, fontWeight: '700', color: isLeave ? '#475569' : isAbsent ? '#DC2626' : '#64748B' }}>
+                                          {isLeave ? translate('Nghỉ theo lịch') : isAbsent ? translate('Vắng mặt theo lịch (Chưa vào ca)') : translate('Chưa bắt đầu ca')}
+                                        </Text>
                                       </View>
                                     </View>
-                                  )}
-
-                                  {isPending && (
-                                    <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
-                                      <TouchableOpacity
-                                        style={[styles.primaryActionBtn, { flex: 1, backgroundColor: '#16A34A', paddingVertical: 8 }]}
-                                        onPress={() => handleBmbReviewSchedule(r.id, 'APPROVED', scheduleHandoverTechId[r.id])}
-                                        disabled={loading}
-                                      >
-                                        <Text style={styles.primaryActionBtnText}>{translate("Duyệt")}</Text>
-                                      </TouchableOpacity>
-                                      <TouchableOpacity
-                                        style={[styles.primaryActionBtn, { flex: 1, backgroundColor: '#DC2626', paddingVertical: 8 }]}
-                                        onPress={() => handleBmbReviewSchedule(r.id, 'REJECTED')}
-                                        disabled={loading}
-                                      >
-                                        <Text style={styles.primaryActionBtnText}>{translate("Từ chối")}</Text>
-                                      </TouchableOpacity>
-                                    </View>
-                                  )}
-                                </View>
-                              </View>
-                            );
-                          })
-                        )}
-                      </View>
-                    )}
-
-                    {/* Sub-tab: Chi phí sửa chữa & Vật tư */}
-                    {bmbPayrollTab === 'COSTS' && (
-                      <View style={styles.whiteSectionCard}>
-                        <Text style={styles.cardBlockTitle}>{translate("Báo cáo Chi phí sửa chữa & Vật tư")}</Text>
-
-                        {/* Cards thống kê */}
-                        <View style={{ flexDirection: 'row', gap: 8, marginVertical: 10 }}>
-                          <View style={[styles.notiBlueItem, { flex: 1, paddingVertical: 8 }]}>
-                            <Text style={[styles.fieldLabel, { fontSize: 11 }]}>{translate("Đã phê duyệt")}</Text>
-                            <Text style={{ fontSize: 16, fontWeight: '800', color: '#16A34A' }}>
-                              {Number(costReport?.totalApprovedCost || 0).toLocaleString('vi-VN')} đ
-                            </Text>
-                          </View>
-                          <View style={[styles.notiBlueItem, { flex: 1, paddingVertical: 8 }]}>
-                            <Text style={[styles.fieldLabel, { fontSize: 11 }]}>{translate("Chờ xét duyệt")}</Text>
-                            <Text style={{ fontSize: 16, fontWeight: '800', color: '#D97706' }}>
-                              {Number(costReport?.totalPendingCost || 0).toLocaleString('vi-VN')} đ
-                            </Text>
-                          </View>
-                        </View>
-
-                        {/* Cảnh báo bất thường nếu có chi phí > 5 triệu */}
-                        {(costReport?.anomalies || []).length > 0 && (
-                          <View style={{ backgroundColor: '#FEF2F2', padding: 10, borderRadius: 8, borderWidth: 1, borderColor: '#FCA5A5', marginBottom: 12 }}>
-                            <Text style={{ fontWeight: '700', color: '#B91C1C', fontSize: 12.5 }}>
-                              {translate("Cảnh báo bất thường:")} Phát hiện {(costReport?.anomalies || []).length} phiếu chi phí vượt hạn mức thẩm định (trên 5.000.000 VND).
-                            </Text>
+                                  );
+                                })}
+                            </View>
                           </View>
                         )}
 
-                        <Text style={[styles.cardBlockTitle, { fontSize: 13.5, marginTop: 4 }]}>
-                          {translate("Danh sách đề xuất chi phí")} ({costReport?.tickets?.length || 0})
-                        </Text>
+                        {/* 2. DANH SÁCH CHẤM CÔNG GỌN GÀNG, DỄ QUÉT NHANH */}
+                        {(() => {
+                          const displayedAttendanceLogs = bmbAttendanceLogs.filter((log: any) => {
+                            if (bmbAttendanceFilterTech !== 'ALL' && log.techId !== bmbAttendanceFilterTech) {
+                              return false;
+                            }
+                            return true;
+                          });
 
-                        {(costReport?.tickets || []).length === 0 ? (
-                          <Text style={styles.techInfoLine}>{translate("Chưa có đề xuất chi phí nào.")}</Text>
-                        ) : (
-                          costReport.tickets.map((c: any) => {
-                            const isPending = c.status === 'PENDING_APPROVAL';
-                            return (
-                              <View key={c.ticketId} style={[styles.notiBlueItem, { paddingVertical: 12, marginBottom: 10 }]}>
-                                <View style={{ flex: 1 }}>
-                                  <View style={styles.cardTopRow}>
-                                    <Text style={{ fontWeight: '700', fontSize: 14, color: '#0F172A' }}>
-                                      {c.ticketCode} • {Number(c.totalCost || 0).toLocaleString('vi-VN')} đ
-                                    </Text>
-                                    <View style={[
-                                      styles.statusPill,
-                                      c.status === 'APPROVED' ? { backgroundColor: '#DCFCE7' } : c.status === 'REJECTED' ? { backgroundColor: '#FEE2E2' } : { backgroundColor: '#FEF3C7' }
-                                    ]}>
-                                      <Text style={[
-                                        styles.statusPillText,
-                                        c.status === 'APPROVED' ? { color: '#15803D' } : c.status === 'REJECTED' ? { color: '#B91C1C' } : { color: '#B45309' }
-                                      ]}>
-                                        {c.status === 'APPROVED' ? translate('Đã duyệt') : c.status === 'REJECTED' ? translate('Từ chối') : translate('Chờ duyệt')}
-                                      </Text>
-                                    </View>
-                                  </View>
-                                  <Text style={styles.cardLocationText}>{c.ticketTitle}</Text>
-                                  {(c.items || []).map((it: any, i: number) => (
-                                    <Text key={i} style={[styles.techNotiBodyText, { fontSize: 12 }]}>
-                                      • {it.materialName} ({it.quantity} {it.unit} x {Number(it.unitPrice).toLocaleString('vi-VN')} đ = {Number(it.totalPrice).toLocaleString('vi-VN')} đ)
-                                    </Text>
-                                  ))}
-                                  {Number(c.otherCost || 0) > 0 && (
-                                    <Text style={[styles.techNotiBodyText, { fontSize: 12, fontStyle: 'italic' }]}>
-                                      • Phụ phí khác: {Number(c.otherCost).toLocaleString('vi-VN')} đ
-                                    </Text>
-                                  )}
-
-                                  {isPending && (
-                                    <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
-                                      <TouchableOpacity
-                                        style={[styles.primaryActionBtn, { flex: 1, backgroundColor: '#16A34A', paddingVertical: 8 }]}
-                                        onPress={() => handleBmbReviewCost(c.ticketId, 'APPROVED')}
-                                        disabled={loading}
-                                      >
-                                        <Text style={styles.primaryActionBtnText}>{translate("Duyệt chi phí")}</Text>
-                                      </TouchableOpacity>
-                                      <TouchableOpacity
-                                        style={[styles.primaryActionBtn, { flex: 1, backgroundColor: '#DC2626', paddingVertical: 8 }]}
-                                        onPress={() => handleBmbReviewCost(c.ticketId, 'REJECTED')}
-                                        disabled={loading}
-                                      >
-                                        <Text style={styles.primaryActionBtnText}>{translate("Từ chối chi phí")}</Text>
-                                      </TouchableOpacity>
-                                    </View>
-                                  )}
-                                </View>
-                              </View>
-                            );
-                          })
-                        )}
-                      </View>
-                    )}
-
-                    {/* Sub-tab: SLA & Giám sát Leo thang */}
-                    {bmbPayrollTab === 'SLA' && (
-                      <View style={styles.whiteSectionCard}>
-                        <Text style={styles.cardBlockTitle}>{translate("Giám sát thời hạn xử lý & Cảnh báo")}</Text>
-
-                        {/* Nút phát tín hiệu khẩn cấp BMB */}
-                        <View style={{ backgroundColor: '#FEF2F2', padding: 12, borderRadius: 8, borderWidth: 1, borderColor: '#FCA5A5', marginVertical: 10 }}>
-                          <Text style={{ fontWeight: '700', color: '#991B1B', fontSize: 13, marginBottom: 4 }}>
-                            {translate("Cảnh báo khẩn cấp hệ thống")}
-                          </Text>
-                          <Text style={{ fontSize: 12, color: '#7F1D1D', marginBottom: 8 }}>
-                            {translate("Phát tín hiệu trực tiếp bỏ qua hàng đợi AI, gửi thông báo khẩn tới toàn bộ KTV và Quản lý tòa nhà.")}
-                          </Text>
-                          <TouchableOpacity
-                            style={[styles.primaryActionBtn, { backgroundColor: '#DC2626', paddingVertical: 8 }]}
-                            onPress={handleEmergencyBroadcast}
-                            disabled={loading}
-                          >
-                            <Text style={styles.primaryActionBtnText}>{translate("Phát tín hiệu khẩn cấp")}</Text>
-                          </TouchableOpacity>
-                        </View>
-
-                        {/* Thống kê SLA */}
-                        <View style={{ flexDirection: 'row', gap: 8, marginVertical: 10 }}>
-                          <View style={[styles.notiBlueItem, { flex: 1, paddingVertical: 8 }]}>
-                            <Text style={[styles.fieldLabel, { fontSize: 11 }]}>{translate("Đúng hạn")}</Text>
-                            <Text style={{ fontSize: 18, fontWeight: '800', color: '#16A34A' }}>
-                              {slaDashboard?.onTrackCount || 0}
-                            </Text>
-                          </View>
-                          <View style={[styles.notiBlueItem, { flex: 1, paddingVertical: 8 }]}>
-                            <Text style={[styles.fieldLabel, { fontSize: 11 }]}>{translate("Sắp quá hạn")}</Text>
-                            <Text style={{ fontSize: 18, fontWeight: '800', color: '#D97706' }}>
-                              {slaDashboard?.atRiskCount || 0}
-                            </Text>
-                          </View>
-                          <View style={[styles.notiBlueItem, { flex: 1, paddingVertical: 8 }]}>
-                            <Text style={[styles.fieldLabel, { fontSize: 11 }]}>{translate("Đã quá hạn xử lý")}</Text>
-                            <Text style={{ fontSize: 18, fontWeight: '800', color: '#DC2626' }}>
-                              {slaDashboard?.breachedCount || 0}
-                            </Text>
-                          </View>
-                        </View>
-
-                        <Text style={[styles.cardBlockTitle, { fontSize: 13.5, marginTop: 4 }]}>
-                          {translate("Sự cố đang giám sát thời hạn")} ({slaDashboard?.activeTrackings?.length || 0})
-                        </Text>
-
-                        {(slaDashboard?.activeTrackings || []).length === 0 ? (
-                          <Text style={styles.techInfoLine}>{translate("Không có sự cố nào đang theo dõi thời hạn.")}</Text>
-                        ) : (
-                          slaDashboard.activeTrackings.map((t: any) => {
-                            const status = t.status || 'ON_TRACK';
-                            const bg = status === 'BREACHED' ? '#FEE2E2' : status === 'AT_RISK' ? '#FEF3C7' : status === 'PAUSED' ? '#F1F5F9' : '#DCFCE7';
-                            const fg = status === 'BREACHED' ? '#B91C1C' : status === 'AT_RISK' ? '#B45309' : status === 'PAUSED' ? '#64748B' : '#15803D';
-                            const label = status === 'BREACHED' ? 'Đã quá hạn xử lý' : status === 'AT_RISK' ? 'Sắp quá hạn' : status === 'PAUSED' ? 'Tạm dừng thời hạn' : 'Đang xử lý đúng thời gian';
-                            return (
-                              <View key={t.ticketId} style={[styles.notiBlueItem, { paddingVertical: 12, marginBottom: 10 }]}>
-                                <View style={{ flex: 1 }}>
-                                  <View style={styles.cardTopRow}>
-                                    <Text style={{ fontWeight: '700', fontSize: 14, color: '#0F172A' }}>
-                                      {t.ticketCode} • {t.ticketTitle}
-                                    </Text>
-                                    <View style={[styles.statusPill, { backgroundColor: bg }]}>
-                                      <Text style={[styles.statusPillText, { color: fg }]}>{translate(label)}</Text>
-                                    </View>
-                                  </View>
-                                  <Text style={styles.cardLocationText}>
-                                    Ưu tiên: {translate(PRIORITY_VN[t.priority] || t.priority)} • Danh mục: {translate(CATEGORY_SHORT_VN[t.category] || t.category)}
-                                  </Text>
-                                  <Text style={[styles.techNotiBodyText, { fontSize: 11.5, marginTop: 2 }]}>
-                                    Hạn xử lý: {t.resolutionDeadline ? new Date(t.resolutionDeadline).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : 'N/A'}
-                                  </Text>
-                                  {t.escalationLevel > 0 && (
-                                    <Text style={{ fontSize: 11.5, color: '#DC2626', fontWeight: '700', marginTop: 3 }}>
-                                      {translate('Mức ưu tiên cao')}: {translate('Đã kích hoạt báo động cấp quản lý')}
-                                    </Text>
-                                  )}
-
-                                  <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
-                                    <TouchableOpacity
-                                      style={[
-                                        styles.primaryActionBtn,
-                                        { paddingVertical: 6, paddingHorizontal: 12, backgroundColor: status === 'PAUSED' ? '#16A34A' : '#64748B' }
-                                      ]}
-                                      onPress={() => handleBmbTogglePauseSla(t.ticketId, status === 'PAUSED')}
-                                      disabled={loading}
-                                    >
-                                      <Text style={[styles.primaryActionBtnText, { fontSize: 11.5 }]}>
-                                        {status === 'PAUSED' ? `▶ ${translate('Tiếp tục tính thời gian')}` : `⏸ ${translate('Tạm dừng tính thời gian')}`}
-                                      </Text>
-                                    </TouchableOpacity>
-                                  </View>
-                                </View>
-                              </View>
-                            );
-                          })
-                        )}
-                      </View>
-                    )}
-                  </ScreenTransition>
-                </ScrollView>
-              )}
-
-              {/* CỘT PHẢI: QUY CHẾ VÀ HỖ TRỢ ĐỐI SOÁT */}
-              {(!isMobileLayout || bmbPayrollViewSubTab === 'RULES') && (
-                <ScrollView
-                  style={[styles.bmbRightInspector, isMobileLayout && styles.bmbMobilePane]}
-                  contentContainerStyle={isMobileLayout ? styles.bmbMobilePaneContent : undefined}
-                  showsVerticalScrollIndicator={false}
-                  keyboardShouldPersistTaps={isMobileLayout ? 'handled' : undefined}
-                >
-                  <Text style={styles.bmbPanelBlueTitle}>{translate("Quy chế & Khiếu nại lương")}</Text>
-                  <View style={[styles.cleanInfoCard, { marginTop: 10 }]}>
-                    <Text style={styles.cleanInfoCardTitle}>{translate("Nguyên tắc tính lương:")}</Text>
-                    <Text style={styles.cleanInfoCardDesc}>
-                      • Lương tháng cố định chi trả vào ngày 05 hàng tháng.{'\n'}
-                      • Giờ tăng ca (OT) chỉ được tính khi có phê duyệt từ Ban Quản Lý (BMB).{'\n'}
-                      • Tăng ca khẩn cấp trong ca đêm được hỗ trợ duyệt bù sau khi có xác nhận nghiệm thu sự cố.
-                    </Text>
-                  </View>
-
-                  <Text style={[styles.cardBlockTitle, { marginTop: 14 }]}>{translate("Yêu cầu đối soát từ KTV")}</Text>
-                  {(bmbPayrollSummary?.reconcileRequests || []).length === 0 ? (
-                    <Text style={styles.techInfoLine}>{translate("Không có khiếu nại nào.")}</Text>
-                  ) : (
-                    (bmbPayrollSummary?.reconcileRequests || []).map((rc: any) => (
-                      <View key={rc.id} style={[styles.notiBlueItem, { marginBottom: 6 }]}>
-                        <Text style={{ fontWeight: '700', fontSize: 13, color: '#0F172A' }}>
-                          {rc.techName} • Tháng {rc.month}
-                        </Text>
-                        <Text style={styles.cardLocationText}>{rc.note}</Text>
-                      </View>
-                    ))
-                  )}
-                </ScrollView>
-              )}
-            </View>
-          )}
-        </ScreenTransition>
-      </View>
-
-      {/* Modal Điều chỉnh sau khóa sổ */}
-      <Modal
-        visible={bmbAdjustmentModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setBmbAdjustmentModalVisible(false)}
-      >
-        <View style={styles.technicianModalOverlay}>
-          <AnimatedModalContent
-            visible={bmbAdjustmentModalVisible}
-            style={[styles.technicianModalCard, { width: 540, maxWidth: '94%' }]}
-          >
-            <View style={[styles.cardTopRow, { marginBottom: 12 }]}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.technicianModalTitle}>
-                  {translate("Điều chỉnh sau khóa sổ")}
-                </Text>
-                <Text style={styles.technicianModalDescription}>
-                  {selectedPayrollForAdjustment?.fullName} • {translate("Tháng")} {bmbPayrollSummary?.month || bmbPayrollMonth}
-                </Text>
-              </View>
-              <TouchableOpacity
-                style={{ padding: 6, backgroundColor: '#F1F5F9', borderRadius: 16 }}
-                onPress={() => setBmbAdjustmentModalVisible(false)}
-              >
-                <Text style={{ fontSize: 14, fontWeight: '800', color: '#475569' }}>✕</Text>
-              </TouchableOpacity>
-            </View>
-
-            {/* Tóm tắt lương hiện tại */}
-            {selectedPayrollForAdjustment && (
-              <View style={{ backgroundColor: '#F8FAFC', borderRadius: 8, padding: 10, marginBottom: 12, borderWidth: 1, borderColor: '#E2E8F0' }}>
-                <Text style={{ fontSize: 12, color: '#334155' }}>
-                  • {translate("Lương chuẩn:")} {formatCurrency(selectedPayrollForAdjustment.regularSalary ?? selectedPayrollForAdjustment.hourlySalary ?? 0, locale)} ({selectedPayrollForAdjustment.validRegularHours ?? selectedPayrollForAdjustment.validWorkHours ?? 0}h)
-                </Text>
-                <Text style={{ fontSize: 12, color: '#334155', marginTop: 2 }}>
-                  • {translate("Lương tăng ca (150%):")} {formatCurrency(selectedPayrollForAdjustment.otSalary ?? 0, locale)} ({selectedPayrollForAdjustment.validOtHours ?? 0}h)
-                </Text>
-                <Text style={{ fontSize: 12, color: '#334155', marginTop: 2 }}>
-                  • {translate("Tiền thưởng BMB:")} +{formatCurrency(selectedPayrollForAdjustment.bmbBonus || 0, locale)}
-                </Text>
-                <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#16A34A', marginTop: 4 }}>
-                  • {translate("Tổng lương hiện tại:")} {formatCurrency(selectedPayrollForAdjustment.totalSalary, locale)}
-                </Text>
-              </View>
-            )}
-
-            {/* Chọn loại điều chỉnh */}
-            <Text style={[styles.fieldLabel, { marginBottom: 4 }]}>{translate("Loại điều chỉnh:")}</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
-              {[
-                { key: 'REGULAR_HOURS', label: 'Bù giờ công chuẩn (~27.778 đ/h)' },
-                { key: 'OVERTIME_HOURS', label: 'Bù giờ tăng ca 150% (~41.667 đ/h)' },
-                { key: 'BONUS', label: 'Thưởng điều chỉnh (VNĐ)' },
-                { key: 'CORRECTION', label: 'Hiệu chỉnh khác (VNĐ)' },
-              ].map((typeItem) => (
-                <TouchableOpacity
-                  key={typeItem.key}
-                  style={[
-                    styles.bmbFilterChip,
-                    bmbAdjustmentType === typeItem.key && styles.bmbFilterChipActive,
-                    { marginBottom: 0, paddingHorizontal: 10, paddingVertical: 5 }
-                  ]}
-                  onPress={() => setBmbAdjustmentType(typeItem.key as any)}
-                >
-                  <Text style={[
-                    styles.bmbFilterChipText,
-                    bmbAdjustmentType === typeItem.key && styles.bmbFilterChipTextActive,
-                    { fontSize: 12 }
-                  ]}>
-                    {translate(typeItem.label)}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-
-            <Text style={styles.fieldLabel}>
-              {bmbAdjustmentType === 'REGULAR_HOURS' || bmbAdjustmentType === 'OVERTIME_HOURS'
-                ? translate("Số giờ điều chỉnh (+ hoặc -):")
-                : translate("Số tiền điều chỉnh (+ hoặc - VNĐ):")}
-            </Text>
-            <TextInput
-              style={styles.textInputField}
-              value={bmbAdjustmentValue}
-              onChangeText={setBmbAdjustmentValue}
-              keyboardType="numbers-and-punctuation"
-              placeholder={bmbAdjustmentType === 'REGULAR_HOURS' || bmbAdjustmentType === 'OVERTIME_HOURS' ? "2 hoặc -1.5" : "200000 hoặc -100000"}
-              placeholderTextColor="#94A3B8"
-            />
-
-            {/* Live Preview delta calculation */}
-            {(() => {
-              const numVal = Number(bmbAdjustmentValue);
-              if (isNaN(numVal) || numVal === 0) return null;
-              let delta = 0;
-              if (bmbAdjustmentType === 'REGULAR_HOURS') {
-                delta = Math.round(numVal * (5000000 / 180));
-              } else if (bmbAdjustmentType === 'OVERTIME_HOURS') {
-                delta = Math.round(numVal * (7500000 / 180));
-              } else {
-                delta = Math.round(numVal);
-              }
-              const curTotal = Number(selectedPayrollForAdjustment?.totalSalary || 0);
-              const newTotal = curTotal + delta;
-
-              return (
-                <View style={{ backgroundColor: '#EFF6FF', borderRadius: 8, padding: 10, marginTop: 4, marginBottom: 8, borderWidth: 1, borderColor: '#BFDBFE' }}>
-                  <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#1D4ED8' }}>
-                    {translate("Số tiền điều chỉnh dự kiến:")} {delta > 0 ? '+' : ''}{formatCurrency(delta, locale)}
-                  </Text>
-                  <Text style={{ fontSize: 12, color: '#1E40AF', marginTop: 2 }}>
-                    {translate("Tổng lương sau điều chỉnh:")} <Text style={{ fontWeight: '800' }}>{formatCurrency(newTotal, locale)}</Text>
-                  </Text>
-                </View>
-              );
-            })()}
-
-            {/* Lý do điều chỉnh (Bắt buộc) */}
-            <Text style={styles.fieldLabel}>{translate("Lý do điều chỉnh (Bắt buộc) *")}</Text>
-            <TextInput
-              style={[styles.textInputField, { height: 60, textAlignVertical: 'top' }]}
-              value={bmbAdjustmentReason}
-              onChangeText={setBmbAdjustmentReason}
-              multiline
-              placeholder={translate("Nêu rõ nguyên nhân điều chỉnh (sai sót thiết bị chấm công, xác nhận bổ sung...).")}
-              placeholderTextColor="#94A3B8"
-            />
-
-            {/* Ghi chú thêm (Tùy chọn) */}
-            <Text style={[styles.fieldLabel, { marginTop: 6 }]}>{translate("Ghi chú thêm (Tùy chọn)")}</Text>
-            <TextInput
-              style={styles.textInputField}
-              value={bmbAdjustmentNote}
-              onChangeText={setBmbAdjustmentNote}
-              placeholder={translate("Mã biên bản đối soát, số ticket liên quan...")}
-              placeholderTextColor="#94A3B8"
-            />
-
-            {bmbAdjustmentError && (
-              <Text style={{ fontSize: 12, color: '#DC2626', fontWeight: '600', marginTop: 6 }}>
-                {bmbAdjustmentError}
-              </Text>
-            )}
-
-            <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'flex-end', marginTop: 14 }}>
-              <TouchableOpacity
-                style={[styles.primaryActionBtn, { backgroundColor: '#94A3B8', paddingVertical: 8, paddingHorizontal: 14 }]}
-                onPress={() => setBmbAdjustmentModalVisible(false)}
-              >
-                <Text style={[styles.primaryActionBtnText, { fontSize: 12 }]}>{translate("Hủy")}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.primaryActionBtn, { backgroundColor: '#7C3AED', paddingVertical: 8, paddingHorizontal: 16 }]}
-                onPress={handleBmbSubmitAdjustment}
-                disabled={bmbAdjustmentSubmitting}
-              >
-                <Text style={[styles.primaryActionBtnText, { fontSize: 12.5, fontWeight: '700' }]}>
-                  {bmbAdjustmentSubmitting ? translate("Đang lưu điều chỉnh...") : translate("Lưu điều chỉnh")}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </AnimatedModalContent>
-        </View>
-      </Modal>
-
-      <Modal
-        visible={technicianDialogMode !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={closeTechnicianDialog}
-      >
-        <View style={styles.technicianModalOverlay}>
-          <AnimatedModalContent visible={technicianDialogMode !== null} style={styles.technicianModalCard}>
-            {technicianDialogMode === 'delete' ? (
-              <>
-                <Text style={styles.technicianModalTitle}>{translate('Xóa kỹ thuật viên')}</Text>
-                <Text style={styles.technicianModalDescription}>
-                  {translate('Bạn có chắc muốn vô hiệu hóa')} {selectedTechnician?.fullName}?
-                </Text>
-                <Text style={styles.technicianModalHint}>
-                  {translate('Tài khoản sẽ bị vô hiệu hóa; lịch sử công việc vẫn được giữ lại.')}
-                </Text>
-                {technicianActiveTicketsCount > 0 && (
-                  <View style={{ marginVertical: 10 }}>
-                    <Text style={[styles.fieldLabel, { color: '#B45309', fontWeight: '700' }]}>
-                      {translate('KTV đang có')} {technicianActiveTicketsCount} {translate('sự cố chưa xong. Chọn KTV nhận bàn giao:')}
-                    </Text>
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
-                      {technicians
-                        .filter((t) => t.id !== selectedTechnician?.id)
-                        .map((t) => {
-                          const isSel = handoverTechId === t.id;
                           return (
+                            <View style={[styles.whiteSectionCard, { width: '100%', maxWidth: '100%' }]}>
+                              <View style={[styles.cardTopRow, { flexWrap: 'wrap', gap: 6, marginBottom: 12 }]}>
+                                <Text style={styles.cardBlockTitle}>
+                                  {translate("Danh sách chấm công Kỹ thuật viên")} ({displayedAttendanceLogs.length} {translate("ca trực")})
+                                </Text>
+                                <Text style={[styles.cardLocationText, { fontSize: 12 }]}>
+                                  {translate("Bấm vào từng ca trực để xem tọa độ GPS chi tiết, ảnh xác thực & duyệt ngoại lệ")}
+                                </Text>
+                              </View>
+
+                              {displayedAttendanceLogs.length === 0 ? (
+                                <View style={{ paddingVertical: 40, alignItems: 'center', backgroundColor: '#F8FAFC', borderRadius: 10, marginVertical: 8 }}>
+
+                                  <Text style={{ fontSize: 14, fontWeight: '700', color: '#475569' }}>
+                                    {translate("Không tìm thấy dữ liệu chấm công phù hợp bộ lọc.")}
+                                  </Text>
+                                  <Text style={{ fontSize: 12.5, color: '#94A3B8', marginTop: 4 }}>
+                                    {translate("Hãy chọn 'Tất cả' hoặc thay đổi mốc thời gian để xem các ca trực khác.")}
+                                  </Text>
+                                </View>
+                              ) : (
+                                displayedAttendanceLogs.map((log: any) => {
+                                  const verification = log.verificationStatus || 'VERIFIED';
+                                  const hasAnom = Boolean(log.anomalyNotes);
+                                  const isPendingReview = verification === 'PENDING_REVIEW' || verification === 'NEEDS_EXPLANATION';
+                                  const isRejected = verification === 'REJECTED';
+                                  const isLate = (log.lateArrivalMinutes ?? log.lateMinutes ?? 0) > 0;
+                                  const isEarlyLeave = (log.earlyLeaveMinutes ?? log.earlyMinutes ?? 0) > 0;
+                                  const gpsValid = log.gpsValid !== undefined
+                                    ? Boolean(log.gpsValid)
+                                    : Boolean(log.checkInGps && (log.checkInGps.isWithinAllowedRadius ?? log.checkInGps.isWithinRadius) !== false);
+
+                                  const arrivalLabel =
+                                    log.arrivalLabel ||
+                                    (isLate ? `Đi trễ ${log.lateMinutes || 0} phút` : 'Đúng giờ');
+                                  const departureLabel =
+                                    log.departureLabel ||
+                                    (!log.checkOut
+                                      ? 'Đang trong ca'
+                                      : isEarlyLeave
+                                        ? `Về sớm ${log.earlyMinutes || 0} phút`
+                                        : 'Đúng giờ');
+                                  const gpsLabel =
+                                    log.gpsStatusLabel ||
+                                    (log.checkInGps ? (gpsValid ? 'GPS hợp lệ' : 'GPS bất thường') : 'Thiếu GPS');
+                                  const validHours =
+                                    log.validWorkHours !== undefined
+                                      ? log.validWorkHours
+                                      : isRejected
+                                        ? 0
+                                        : (log.billableHours ?? log.workHours ?? 0);
+
+                                  // Màu sắc kết hợp chữ rõ ràng: Xanh (Hợp lệ/Đúng giờ), Vàng/Cam (Đi trễ/Về sớm), Đỏ (Bất thường/Từ chối), Xám (Chưa kết thúc)
+                                  const cardBorderColor =
+                                    isPendingReview || isRejected || !gpsValid
+                                      ? '#F87171'
+                                      : isLate || isEarlyLeave || hasAnom
+                                        ? '#F59E0B'
+                                        : '#E2E8F0';
+
+                                  return (
+                                    <TouchableOpacity
+                                      key={log.id}
+                                      activeOpacity={0.85}
+                                      onPress={() => setSelectedAttendanceDetailModal(log)}
+                                      style={{
+                                        width: '100%',
+                                        backgroundColor: isPendingReview ? '#FFFDF7' : '#FFFFFF',
+                                        borderRadius: 12,
+                                        borderWidth: 1.5,
+                                        borderColor: cardBorderColor,
+                                        padding: 14,
+                                        marginBottom: 10,
+                                      }}
+                                    >
+                                      {/* Hàng 1: Tên KTV, Ngày, Ca phân công & Trạng thái ca */}
+                                      <View style={[styles.cardTopRow, { flexWrap: 'wrap', gap: 8, marginBottom: 8 }]}>
+                                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 220 }}>
+                                          <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: '#EFF6FF', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#BFDBFE' }}>
+                                            <Text style={{ fontSize: 14, fontWeight: '700', color: '#1D4ED8' }}>{log.techName ? log.techName.trim().charAt(0).toUpperCase() : 'K'}</Text>
+                                          </View>
+                                          <View style={{ flex: 1 }}>
+                                            <Text style={{ fontWeight: '800', fontSize: 15, color: '#0F172A' }}>
+                                              {log.techName}
+                                            </Text>
+                                            <Text style={{ fontSize: 12, color: '#475569', marginTop: 1 }}>
+                                              <Text style={{ fontWeight: '700' }}>{log.date}</Text> • Ca phân công: <Text style={{ fontWeight: '700' }}>{log.shiftScheduled || '07:00 - 15:00'}</Text>
+                                            </Text>
+                                          </View>
+                                        </View>
+
+                                        {/* Trạng thái ca trực & xác minh */}
+                                        <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+                                          <View style={[
+                                            styles.statusPill,
+                                            !log.checkOut ? { backgroundColor: '#DBEAFE' } : { backgroundColor: '#DCFCE7' }
+                                          ]}>
+                                            <Text style={[
+                                              styles.statusPillText,
+                                              !log.checkOut ? { color: '#1D4ED8' } : { color: '#15803D' }
+                                            ]}>
+                                              {!log.checkOut ? translate('Đang trực') : translate('Đã kết thúc ca')}
+                                            </Text>
+                                          </View>
+
+                                          <View style={[
+                                            styles.statusPill,
+                                            verification === 'VERIFIED' || verification === 'APPROVED' ? { backgroundColor: '#DCFCE7' } :
+                                              verification === 'REJECTED' ? { backgroundColor: '#FEE2E2' } : { backgroundColor: '#FEF3C7' }
+                                          ]}>
+                                            <Text style={[
+                                              styles.statusPillText,
+                                              verification === 'VERIFIED' || verification === 'APPROVED' ? { color: '#15803D' } :
+                                                verification === 'REJECTED' ? { color: '#B91C1C' } : { color: '#B45309' }
+                                            ]}>
+                                              {verification === 'VERIFIED' ? translate('Hợp lệ') :
+                                                verification === 'APPROVED' ? translate('BMB đã duyệt') :
+                                                  verification === 'NEEDS_EXPLANATION' ? translate('Cần giải trình') :
+                                                    verification === 'REJECTED' ? translate('Đã từ chối') : translate('Cần BMB xem xét')}
+                                            </Text>
+                                          </View>
+                                        </View>
+                                      </View>
+
+                                      {/* Hàng 2: Giờ Check-in / Check-out & 4 chỉ số tóm tắt rõ ràng */}
+                                      <View style={{
+                                        flexDirection: 'row',
+                                        flexWrap: 'wrap',
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between',
+                                        backgroundColor: '#F8FAFC',
+                                        borderRadius: 10,
+                                        paddingHorizontal: 12,
+                                        paddingVertical: 10,
+                                        borderWidth: 1,
+                                        borderColor: '#E2E8F0',
+                                        gap: 10,
+                                      }}>
+                                        {/* Giờ Check-in & Check-out */}
+                                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
+                                          <View>
+                                            <Text style={{ fontSize: 11, color: '#64748B', fontWeight: '600' }}>{translate("Giờ vào ca")}</Text>
+                                            <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#0F172A' }}>
+                                              {log.checkIn ? new Date(log.checkIn).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '--:--'}
+                                            </Text>
+                                          </View>
+                                          <View>
+                                            <Text style={{ fontSize: 11, color: '#64748B', fontWeight: '600' }}>{translate("Giờ tan ca")}</Text>
+                                            <Text style={{ fontSize: 13.5, fontWeight: '800', color: log.checkOut ? '#0F172A' : '#2563EB' }}>
+                                              {log.checkOut ? new Date(log.checkOut).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : translate('Chưa kết thúc ca')}
+                                            </Text>
+                                          </View>
+                                        </View>
+
+                                        {/* 4 Badge thông tin chính: Đi sớm/trễ, Về sớm/muộn, GPS, Giờ công hợp lệ */}
+                                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                                          {/* Badge Giờ vào */}
+                                          <View style={{
+                                            backgroundColor: isLate ? '#FEF3C7' : '#DCFCE7',
+                                            paddingHorizontal: 8,
+                                            paddingVertical: 4,
+                                            borderRadius: 6,
+                                          }}>
+                                            <Text style={{ fontSize: 11.5, fontWeight: '700', color: isLate ? '#B45309' : '#15803D' }}>
+                                              {isLate ? arrivalLabel : `Vào: ${arrivalLabel}`}
+                                            </Text>
+                                          </View>
+
+                                          {/* Badge Giờ ra */}
+                                          <View style={{
+                                            backgroundColor: !log.checkOut ? '#E2E8F0' : isEarlyLeave ? '#FEF3C7' : '#DCFCE7',
+                                            paddingHorizontal: 8,
+                                            paddingVertical: 4,
+                                            borderRadius: 6,
+                                          }}>
+                                            <Text style={{ fontSize: 11.5, fontWeight: '700', color: !log.checkOut ? '#475569' : isEarlyLeave ? '#B45309' : '#15803D' }}>
+                                              {!log.checkOut ? 'Đang trong ca' : isEarlyLeave ? departureLabel : `Ra: ${departureLabel}`}
+                                            </Text>
+                                          </View>
+
+                                          {/* Badge GPS */}
+                                          <View style={{
+                                            backgroundColor: gpsValid ? '#DCFCE7' : '#FEE2E2',
+                                            paddingHorizontal: 8,
+                                            paddingVertical: 4,
+                                            borderRadius: 6,
+                                          }}>
+                                            <Text style={{ fontSize: 11.5, fontWeight: '700', color: gpsValid ? '#15803D' : '#B91C1C' }}>
+                                              {gpsValid ? 'GPS hợp lệ' : gpsLabel}
+                                            </Text>
+                                          </View>
+
+                                          {/* Tổng giờ công hợp lệ */}
+                                          <View style={{
+                                            backgroundColor: '#EFF6FF',
+                                            borderWidth: 1,
+                                            borderColor: '#BFDBFE',
+                                            paddingHorizontal: 10,
+                                            paddingVertical: 4,
+                                            borderRadius: 6,
+                                          }}>
+                                            <Text style={{ fontSize: 12, fontWeight: '800', color: '#1D4ED8' }}>
+                                              ⏱️ {validHours}h hợp lệ
+                                            </Text>
+                                          </View>
+                                        </View>
+                                      </View>
+
+                                      {/* Hàng 3: Tóm tắt ngoại lệ (nếu có) & Nút mở chi tiết */}
+                                      <View style={[styles.cardTopRow, { marginTop: 8, marginBottom: 0, flexWrap: 'wrap', gap: 8 }]}>
+                                        <Text style={{ fontSize: 11.5, color: hasAnom ? '#B45309' : '#64748B', fontWeight: hasAnom ? '700' : '500', flex: 1 }} numberOfLines={1}>
+                                          {hasAnom
+                                            ? `Ngoại lệ: ${log.anomalyNotes}`
+                                            : log.explanationText
+                                              ? `KTV giải trình: "${log.explanationText}"`
+                                              : 'Đầy đủ dữ liệu đối soát'}
+                                        </Text>
+                                        <TouchableOpacity
+                                          style={{
+                                            backgroundColor: isPendingReview ? '#2563EB' : '#F1F5F9',
+                                            paddingHorizontal: 12,
+                                            paddingVertical: 5,
+                                            borderRadius: 6,
+                                          }}
+                                          onPress={() => setSelectedAttendanceDetailModal(log)}
+                                        >
+                                          <Text style={{ fontSize: 11.5, fontWeight: '700', color: isPendingReview ? '#FFFFFF' : '#2563EB' }}>
+                                            {isPendingReview ? translate("Xem chi tiết & Xét duyệt") : translate("Chi tiết chấm công")}
+                                          </Text>
+                                        </TouchableOpacity>
+                                      </View>
+                                    </TouchableOpacity>
+                                  );
+                                })
+                              )}
+                            </View>
+                          );
+                        })()}
+                      </ScrollView>
+
+                      {/* 4. MODAL CHI TIẾT KỸ THUẬT CHẤM CÔNG (TỌA ĐỘ GPS, KHOẢNG CÁNH, ẢNH, LỊCH SỬ AUDIT & XÉT DUYỆT) */}
+                      <Modal
+                        visible={selectedAttendanceDetailModal !== null}
+                        transparent
+                        animationType="fade"
+                        onRequestClose={() => setSelectedAttendanceDetailModal(null)}
+                      >
+                        <View style={styles.technicianModalOverlay}>
+                          <AnimatedModalContent
+                            visible={selectedAttendanceDetailModal !== null}
+                            style={[styles.technicianModalCard, { width: 640, maxWidth: '95%', maxHeight: '90%' }]}
+                          >
+                            {selectedAttendanceDetailModal && (
+                              <ScrollView showsVerticalScrollIndicator={false}>
+                                <View style={[styles.cardTopRow, { marginBottom: 8 }]}>
+                                  <View style={{ flex: 1 }}>
+                                    <Text style={styles.technicianModalTitle}>
+                                      {translate("Chi tiết Chấm công & Đối soát")}
+                                    </Text>
+                                    <Text style={styles.technicianModalDescription}>
+                                      <Text style={{ fontWeight: '700', color: '#0F172A' }}>{selectedAttendanceDetailModal.techName}</Text> • Ngày {selectedAttendanceDetailModal.date} • Ca phân công: {selectedAttendanceDetailModal.shiftScheduled || '07:00 - 15:00'}
+                                    </Text>
+                                  </View>
+                                  <TouchableOpacity
+                                    style={{ padding: 6, backgroundColor: '#F1F5F9', borderRadius: 16 }}
+                                    onPress={() => setSelectedAttendanceDetailModal(null)}
+                                  >
+                                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#475569' }}>✕</Text>
+                                  </TouchableOpacity>
+                                </View>
+
+                                {/* Tổng hợp giờ công & trạng thái */}
+                                <View style={{ backgroundColor: '#F0F9FF', borderRadius: 10, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: '#BAE6FD' }}>
+                                  <Text style={{ fontSize: 13, fontWeight: '800', color: '#0369A1' }}>
+                                    ⏱️ {translate('Tổng giờ thực tế')}: {selectedAttendanceDetailModal.workHours ?? 0}h • {translate('Giờ công hợp lệ')}: {selectedAttendanceDetailModal.validWorkHours ?? selectedAttendanceDetailModal.billableHours ?? selectedAttendanceDetailModal.workHours ?? 0}h
+                                  </Text>
+                                  <Text style={{ fontSize: 12, color: '#0284C7', marginTop: 4 }}>
+                                    • {translate('Giờ vào')}: {selectedAttendanceDetailModal.arrivalLabel || translate('Đúng giờ')} • {translate('Giờ ra')}: {selectedAttendanceDetailModal.departureLabel || translate('Đúng giờ')} • {translate('Trạng thái')}: {formatAttendanceVerificationStatus(selectedAttendanceDetailModal.verificationStatus, locale)}
+                                  </Text>
+                                </View>
+
+                                {/* Chi tiết GPS & Ảnh Check-in / Check-out */}
+                                <View style={{ flexDirection: windowWidth > 640 ? 'row' : 'column', gap: 10, marginBottom: 12 }}>
+                                  {/* Cột Check-in */}
+                                  <View style={{ flex: 1, backgroundColor: '#F8FAFC', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#E2E8F0' }}>
+                                    <Text style={{ fontWeight: '800', fontSize: 13, color: '#16A34A', marginBottom: 4 }}>
+                                      {translate('BẮT ĐẦU CA')}: {formatDateTime(selectedAttendanceDetailModal.checkIn)}
+                                    </Text>
+                                    {selectedAttendanceDetailModal.checkInGps ? (
+                                      <View style={{ gap: 2 }}>
+                                        <Text style={{ fontSize: 12, color: '#0F172A', fontWeight: '600' }}>
+                                          Trạng thái vị trí: Đã xác thực trong bán kính tòa nhà
+                                        </Text>
+                                        <Text style={{ fontSize: 12, color: '#334155' }}>
+                                          Khoảng cách đến tòa nhà: <Text style={{ fontWeight: '700' }}>~{selectedAttendanceDetailModal.checkInGps.distanceMeters ?? 0}m</Text> (Cho phép ≤ 300m)
+                                        </Text>
+                                        <Text style={{ fontSize: 12, color: '#334155' }}>
+                                          Độ chính xác vị trí: ±{selectedAttendanceDetailModal.checkInGps.accuracy ?? 10}m
+                                        </Text>
+                                        {selectedAttendanceDetailModal.checkInMapUrl && (
+                                          <TouchableOpacity
+                                            style={{ marginTop: 4 }}
+                                            onPress={() => Linking.openURL(selectedAttendanceDetailModal.checkInMapUrl)}
+                                          >
+                                            <Text style={{ fontSize: 12, color: '#2563EB', fontWeight: '700' }}>Mở vị trí trên Google Maps</Text>
+                                          </TouchableOpacity>
+                                        )}
+                                      </View>
+                                    ) : (
+                                      <Text style={{ fontSize: 12, color: '#94A3B8' }}>{translate("Không có dữ liệu vị trí bắt đầu ca")}</Text>
+                                    )}
+                                    {selectedAttendanceDetailModal.checkInPhotoUrl && (
+                                      <TouchableOpacity
+                                        style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}
+                                        onPress={() => setViewingPhotoModal({
+                                          url: selectedAttendanceDetailModal.checkInPhotoUrl,
+                                          title: `${translate('Ảnh bắt đầu ca')} - ${selectedAttendanceDetailModal.techName}`,
+                                          meta: { time: selectedAttendanceDetailModal.checkIn, gps: selectedAttendanceDetailModal.checkInGps, techName: selectedAttendanceDetailModal.techName, date: selectedAttendanceDetailModal.date }
+                                        })}
+                                      >
+                                        <Image
+                                          source={{ uri: selectedAttendanceDetailModal.checkInPhotoUrl }}
+                                          style={{ width: 64, height: 64, borderRadius: 8, borderWidth: 1, borderColor: '#CBD5E1' }}
+                                        />
+                                        <Text style={{ fontSize: 12, color: '#2563EB', fontWeight: '700' }}>{translate("Phóng to ảnh bắt đầu ca")}</Text>
+                                      </TouchableOpacity>
+                                    )}
+                                  </View>
+
+                                  {/* Cột Check-out */}
+                                  <View style={{ flex: 1, backgroundColor: '#F8FAFC', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#E2E8F0' }}>
+                                    <Text style={{ fontWeight: '800', fontSize: 13, color: selectedAttendanceDetailModal.checkOut ? '#DC2626' : '#64748B', marginBottom: 4 }}>
+                                      {translate('KẾT THÚC CA')}: {selectedAttendanceDetailModal.checkOut ? formatDateTime(selectedAttendanceDetailModal.checkOut) : translate('Chưa kết thúc ca')}
+                                    </Text>
+                                    {selectedAttendanceDetailModal.checkOutGps ? (
+                                      <View style={{ gap: 2 }}>
+                                        <Text style={{ fontSize: 12, color: '#0F172A', fontWeight: '600' }}>
+                                          Trạng thái vị trí: Đã xác thực trong bán kính tòa nhà
+                                        </Text>
+                                        <Text style={{ fontSize: 12, color: '#334155' }}>
+                                          Khoảng cách đến tòa nhà: <Text style={{ fontWeight: '700' }}>~{selectedAttendanceDetailModal.checkOutGps.distanceMeters ?? 0}m</Text>
+                                        </Text>
+                                        <Text style={{ fontSize: 12, color: '#334155' }}>
+                                          Độ chính xác vị trí: ±{selectedAttendanceDetailModal.checkOutGps.accuracy ?? 10}m
+                                        </Text>
+                                        {selectedAttendanceDetailModal.checkOutMapUrl && (
+                                          <TouchableOpacity
+                                            style={{ marginTop: 4 }}
+                                            onPress={() => Linking.openURL(selectedAttendanceDetailModal.checkOutMapUrl)}
+                                          >
+                                            <Text style={{ fontSize: 12, color: '#2563EB', fontWeight: '700' }}>Mở vị trí trên Google Maps</Text>
+                                          </TouchableOpacity>
+                                        )}
+                                      </View>
+                                    ) : (
+                                      <Text style={{ fontSize: 12, color: '#94A3B8' }}>
+                                        {selectedAttendanceDetailModal.checkOut ? translate('Không có dữ liệu vị trí kết thúc ca') : translate('Kỹ thuật viên đang trong ca trực')}
+                                      </Text>
+                                    )}
+                                    {selectedAttendanceDetailModal.checkOutPhotoUrl && (
+                                      <TouchableOpacity
+                                        style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}
+                                        onPress={() => setViewingPhotoModal({
+                                          url: selectedAttendanceDetailModal.checkOutPhotoUrl,
+                                          title: `${translate('Ảnh kết thúc ca')} - ${selectedAttendanceDetailModal.techName}`,
+                                          meta: { time: selectedAttendanceDetailModal.checkOut, gps: selectedAttendanceDetailModal.checkOutGps, techName: selectedAttendanceDetailModal.techName, date: selectedAttendanceDetailModal.date }
+                                        })}
+                                      >
+                                        <Image
+                                          source={{ uri: selectedAttendanceDetailModal.checkOutPhotoUrl }}
+                                          style={{ width: 64, height: 64, borderRadius: 8, borderWidth: 1, borderColor: '#CBD5E1' }}
+                                        />
+                                        <Text style={{ fontSize: 12, color: '#2563EB', fontWeight: '700' }}>{translate("Phóng to ảnh kết thúc ca")}</Text>
+                                      </TouchableOpacity>
+                                    )}
+                                  </View>
+                                </View>
+
+                                {/* Lý do ngoại lệ / Giải trình KTV / Quyết định BMB */}
+                                {selectedAttendanceDetailModal.anomalyNotes && (
+                                  <View style={{ backgroundColor: '#FFFBEB', borderRadius: 8, padding: 10, marginBottom: 8, borderWidth: 1, borderColor: '#FDE68A' }}>
+                                    <Text style={{ fontSize: 12.5, color: '#B45309', fontWeight: '700' }}>
+                                      Lý do ngoại lệ: {selectedAttendanceDetailModal.anomalyNotes}
+                                    </Text>
+                                  </View>
+                                )}
+
+                                {selectedAttendanceDetailModal.explanationText && (
+                                  <View style={{ backgroundColor: '#F5F3FF', borderRadius: 8, padding: 10, marginBottom: 8, borderWidth: 1, borderColor: '#DDD6FE' }}>
+                                    <Text style={{ fontSize: 12.5, color: '#6D28D9', fontWeight: '700' }}>
+                                      Giải trình từ KTV: <Text style={{ fontWeight: '400', fontStyle: 'italic' }}>&quot;{selectedAttendanceDetailModal.explanationText}&quot;</Text>
+                                    </Text>
+                                  </View>
+                                )}
+
+                                {selectedAttendanceDetailModal.reviewNote && (
+                                  <View style={{ backgroundColor: '#F8FAFC', borderRadius: 8, padding: 10, marginBottom: 8, borderWidth: 1, borderColor: '#E2E8F0' }}>
+                                    <Text style={{ fontSize: 12.5, color: '#334155' }}>
+                                      <Text style={{ fontWeight: '700' }}>Quyết định BMB ({selectedAttendanceDetailModal.reviewedBy || 'BMB'}):</Text> &quot;{selectedAttendanceDetailModal.reviewNote}&quot; ({formatDateTime(selectedAttendanceDetailModal.reviewedAt)})
+                                    </Text>
+                                  </View>
+                                )}
+
+                                {/* Lịch sử BMB đối soát (Audit Trail) */}
+                                {Array.isArray(selectedAttendanceDetailModal.auditLogs) && selectedAttendanceDetailModal.auditLogs.length > 0 && (
+                                  <View style={{ backgroundColor: '#F8FAFC', borderRadius: 8, padding: 10, marginBottom: 12, borderWidth: 1, borderColor: '#E2E8F0' }}>
+                                    <Text style={{ fontSize: 12, fontWeight: '700', color: '#475569', marginBottom: 4 }}>
+                                      Lịch sử xác minh & BMB đối soát:
+                                    </Text>
+                                    {selectedAttendanceDetailModal.auditLogs.map((al: any, aIdx: number) => (
+                                      <Text key={aIdx} style={{ fontSize: 11.5, color: '#64748B', marginTop: 2 }}>
+                                        • [{formatDateTime(al.performedAt || al.timestamp)}] <Text style={{ fontWeight: '700', color: '#334155' }}>{al.performedByName || al.actorName || 'Hệ thống'}</Text> ({al.action}): {al.note}
+                                      </Text>
+                                    ))}
+                                  </View>
+                                )}
+
+                                {/* Các nút thao tác đối soát của BMB */}
+                                <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap', marginTop: 6 }}>
+                                  <TouchableOpacity
+                                    style={[styles.primaryActionBtn, { paddingVertical: 9, paddingHorizontal: 14, backgroundColor: '#16A34A', borderRadius: 8 }]}
+                                    onPress={() => {
+                                      const targetLog = selectedAttendanceDetailModal;
+                                      setSelectedAttendanceDetailModal(null);
+                                      setSelectedAttendanceForReview(targetLog);
+                                      setBmbReviewAction('APPROVE');
+                                      setBmbAdjustedHours(String(targetLog.workHours || 8));
+                                      setBmbReviewNote('Đã kiểm tra minh chứng, hợp lệ tính công.');
+                                      setShowAttendanceReviewModal(true);
+                                    }}
+                                  >
+                                    <Text style={[styles.primaryActionBtnText, { fontSize: 12.5, fontWeight: '700' }]}>{translate("Phê duyệt tính lương")}</Text>
+                                  </TouchableOpacity>
+
+                                  <TouchableOpacity
+                                    style={[styles.primaryActionBtn, { paddingVertical: 9, paddingHorizontal: 14, backgroundColor: '#8B5CF6', borderRadius: 8 }]}
+                                    onPress={() => {
+                                      const targetLog = selectedAttendanceDetailModal;
+                                      setSelectedAttendanceDetailModal(null);
+                                      setSelectedAttendanceForReview(targetLog);
+                                      setBmbReviewAction('REQUEST_EXPLANATION');
+                                      setBmbAdjustedHours('');
+                                      setBmbReviewNote('Yêu cầu giải trình rõ lý do chênh lệch vị trí GPS / đi muộn.');
+                                      setShowAttendanceReviewModal(true);
+                                    }}
+                                  >
+                                    <Text style={[styles.primaryActionBtnText, { fontSize: 12.5, fontWeight: '700' }]}>{translate("Yêu cầu giải trình")}</Text>
+                                  </TouchableOpacity>
+
+                                  <TouchableOpacity
+                                    style={[styles.primaryActionBtn, { paddingVertical: 9, paddingHorizontal: 14, backgroundColor: '#DC2626', borderRadius: 8 }]}
+                                    onPress={() => {
+                                      const targetLog = selectedAttendanceDetailModal;
+                                      setSelectedAttendanceDetailModal(null);
+                                      setSelectedAttendanceForReview(targetLog);
+                                      setBmbReviewAction('REJECT');
+                                      setBmbAdjustedHours('0');
+                                      setBmbReviewNote('Không công nhận ca trực do vi phạm quy chế chấm công.');
+                                      setShowAttendanceReviewModal(true);
+                                    }}
+                                  >
+                                    <Text style={[styles.primaryActionBtnText, { fontSize: 12.5, fontWeight: '700' }]}>{translate("Từ chối ca trực")}</Text>
+                                  </TouchableOpacity>
+                                </View>
+                              </ScrollView>
+                            )}
+                          </AnimatedModalContent>
+                        </View>
+                      </Modal>
+                    </View>
+                  )}
+
+                  {/* ==================================================================== */}
+                  {/* MÀN HÌNH 05 BMB: CHẤM CÔNG & TÍNH LƯƠNG KỸ THUẬT VIÊN                 */}
+                  {/* ==================================================================== */}
+                  {bmbNavTab === 'PAYROLL' && (
+                    <View style={[styles.bmbContentTwoCols, isMobileLayout && { flexDirection: 'column', padding: 12, gap: 12 }]}>
+                      {isMobileLayout && renderBmbMobilePaneTabs(
+                        locale === 'vi' ? 'Bảng lương & vận hành' : 'Payroll & operations',
+                        locale === 'vi' ? 'Quy chế & khiếu nại' : 'Rules & disputes',
+                        bmbPayrollViewSubTab === 'PAYROLL',
+                        () => setBmbPayrollViewSubTab('PAYROLL'),
+                        () => setBmbPayrollViewSubTab('RULES'),
+                      )}
+                      {/* CỘT TRÁI: BẢNG LƯƠNG & DUYỆT TĂNG CA */}
+                      {(!isMobileLayout || bmbPayrollViewSubTab === 'PAYROLL') && (
+                        <ScrollView
+                          style={[styles.bmbCenterColumn, isMobileLayout && styles.bmbMobilePane]}
+                          contentContainerStyle={isMobileLayout ? styles.bmbMobilePaneContent : undefined}
+                          showsVerticalScrollIndicator={false}
+                          keyboardShouldPersistTaps={isMobileLayout ? 'handled' : undefined}
+                        >
+                          <View style={[styles.cardTopRow, isMobileLayout && styles.bmbMobileHeaderRow]}>
+                            <View style={isMobileLayout ? styles.bmbMobileHeaderText : undefined}>
+                              <Text style={styles.bmbPageTitle}>{translate("Chấm công & Tính lương Kỹ thuật viên")}</Text>
+                              <Text style={styles.bmbPageSubtitle}>
+                                {translate("Mô hình Lương cố định tháng + Tăng ca (OT) được duyệt")}
+                              </Text>
+                            </View>
                             <TouchableOpacity
-                              key={t.id}
                               style={[
-                                styles.shiftPresetChip,
-                                isSel && styles.shiftPresetChipActive,
+                                styles.primaryActionBtn,
+                                bmbPayrollSummary?.isLocked
+                                  ? { backgroundColor: '#10B981' }
+                                  : { backgroundColor: '#2563EB' }
                               ]}
-                              onPress={() => setHandoverTechId(t.id)}
+                              onPress={handleBmbLockMonth}
+                              disabled={loading || bmbPayrollSummary?.isLocked}
                             >
-                              <Text
-                                style={[
-                                  styles.shiftPresetChipText,
-                                  isSel && styles.shiftPresetChipTextActive,
-                                ]}
-                              >
-                                {t.fullName} ({t.specialtyLabel || 'KTV'})
+                              <Text style={styles.primaryActionBtnText}>
+                                {bmbPayrollSummary?.isLocked
+                                  ? translate('Đã khóa bảng lương')
+                                  : translate('Khóa bảng lương tháng')}
                               </Text>
                             </TouchableOpacity>
-                          );
-                        })}
+                          </View>
+
+                          {/* Sub-tabs BMB Payroll */}
+                          <View style={[styles.chipWrapRow, { marginVertical: 12 }]}>
+                            {[
+                              { key: 'SUMMARY', label: 'Bảng lương tổng hợp' },
+                              { key: 'OVERTIME', label: `Duyệt tăng ca (${bmbOvertimeRequests.filter((o) => o.status === 'PENDING').length})` },
+                              { key: 'ATTENDANCE', label: 'Nhật ký chấm công' },
+                              { key: 'SCHEDULE', label: `Đổi ca/Nghỉ (${scheduleRequests.filter((r) => r.status === 'PENDING').length})` },
+                              { key: 'COSTS', label: `Chi phí vật tư (${costReport?.pendingCount || 0})` },
+                              { key: 'SLA', label: `Thời hạn & Giám sát (${slaDashboard?.breachedCount || 0})` },
+                              { key: 'CONFIG', label: 'Cấu hình lương' },
+                            ].map((pt) => (
+                              <TouchableOpacity
+                                key={pt.key}
+                                style={[
+                                  styles.bmbFilterChip,
+                                  bmbPayrollTab === pt.key && styles.bmbFilterChipActive,
+                                ]}
+                                onPress={() => setBmbPayrollTab(pt.key as any)}
+                              >
+                                <Text
+                                  style={[
+                                    styles.bmbFilterChipText,
+                                    bmbPayrollTab === pt.key && styles.bmbFilterChipTextActive,
+                                  ]}
+                                >
+                                  {translate(pt.label)}
+                                </Text>
+                              </TouchableOpacity>
+                            ))}
+                          </View>
+
+                          {/* Sub-tab 1: Bảng lương tổng hợp & Thống kê hiệu suất 4 nhóm (Phần G) */}
+                          <ScreenTransition transitionKey={bmbPayrollTab} style={{ flex: 1 }}>
+                            {bmbPayrollTab === 'SUMMARY' && (
+                              <View style={styles.whiteSectionCard}>
+                                {/* Header chọn tháng & Công thức cố định */}
+                                <View style={[styles.cardTopRow, { flexWrap: 'wrap', gap: 10, marginBottom: 10 }, isMobileLayout && styles.bmbMobileHeaderRow]}>
+                                  <View style={isMobileLayout ? styles.bmbMobileHeaderText : undefined}>
+                                    <Text style={styles.cardBlockTitle}>
+                                      {translate("Bảng lương & Hiệu suất KTV tháng")} {bmbPayrollSummary?.month || bmbPayrollMonth}
+                                    </Text>
+                                    <Text style={{ fontSize: 12, color: '#64748B' }}>
+                                      Lương cơ bản cố định: <Text style={{ fontWeight: '700', color: '#0F172A' }}>5.000.000 VNĐ / 180 giờ</Text> (~27.778 VNĐ/giờ) + Tiền thưởng BMB
+                                    </Text>
+                                  </View>
+                                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                                    <TextInput
+                                      style={[styles.bmbWebInput, { width: 110, paddingVertical: 5, fontSize: 12.5, marginBottom: 0 }]}
+                                      value={bmbPayrollMonth}
+                                      onChangeText={(val) => {
+                                        setBmbPayrollMonth(val);
+                                        if (/^\d{4}-\d{2}$/.test(val.trim())) {
+                                          void fetchBmbPayrollSummary(val.trim());
+                                        }
+                                      }}
+                                      placeholder="YYYY-MM"
+                                      placeholderTextColor="#94A3B8"
+                                    />
+                                    <TouchableOpacity
+                                      style={[styles.bmbFilterChip, { marginBottom: 0, paddingVertical: 6 }]}
+                                      onPress={() => void fetchBmbPayrollSummary(bmbPayrollMonth)}
+                                    >
+                                      <Text style={styles.bmbFilterChipText}>{translate("Tải tháng")}</Text>
+                                    </TouchableOpacity>
+                                    <View style={{ backgroundColor: '#EFF6FF', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, borderWidth: 1, borderColor: '#BFDBFE' }}>
+                                      <Text style={{ fontWeight: '800', fontSize: 14.5, color: '#2563EB' }}>
+                                        Tổng quỹ lương: {Number(bmbPayrollSummary?.totalPayout || 0).toLocaleString('vi-VN')} đ
+                                      </Text>
+                                    </View>
+                                  </View>
+                                </View>
+
+                                {/* Thẻ quy tắc công thức */}
+                                <View style={{ backgroundColor: '#F8FAFC', borderRadius: 10, padding: 10, marginBottom: 14, borderWidth: 1, borderColor: '#E2E8F0' }}>
+                                  <Text style={{ fontSize: 12, color: '#334155', lineHeight: 18 }}>
+                                    <Text style={{ fontWeight: '800', color: '#0F172A' }}>{translate("Công thức tính lương:")}</Text> <Text style={{ fontWeight: '700', color: '#1D4ED8' }}>Lương theo giờ = (5.000.000 / 180) × Số giờ công hợp lệ</Text> • <Text style={{ fontWeight: '700', color: '#15803D' }}>Tổng lương = Lương theo giờ + Tiền thưởng BMB</Text> (Giờ công chỉ tính từ chấm công ca làm, không cộng trùng thời gian xử lý sự cố).
+                                  </Text>
+                                </View>
+
+                                {(bmbPayrollSummary?.payrolls || []).map((p: any) => {
+                                  const perf = p.performance || {};
+                                  const wg = perf.workHoursGroup || {};
+                                  const ig = perf.incidentsGroup || {};
+                                  const rg = perf.responseTimeGroup || {};
+                                  const rtg = perf.ratingsGroup || {};
+                                  const isExpanded = expandedPayrollTechId === p.techId;
+                                  const isSavingBonus = bmbSavingBonusTechId === p.techId;
+                                  const bonusInputVal = bmbBonusInputs[p.techId] !== undefined ? bmbBonusInputs[p.techId] : String(p.bmbBonus ?? 0);
+                                  const bonusNoteVal = bmbBonusNotes[p.techId] !== undefined ? bmbBonusNotes[p.techId] : (p.bmbBonusNote || '');
+
+                                  return (
+                                    <View
+                                      key={p.techId}
+                                      style={{
+                                        backgroundColor: '#FFFFFF',
+                                        borderRadius: 14,
+                                        borderWidth: 1.5,
+                                        borderColor: '#E2E8F0',
+                                        padding: 16,
+                                        marginBottom: 16,
+                                      }}
+                                    >
+                                      {/* 1. TỔNG QUAN KTV & CÔNG THỨC LƯƠNG */}
+                                      <View style={[styles.cardTopRow, { flexWrap: 'wrap', gap: 10, marginBottom: 12 }]}>
+                                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 220 }}>
+                                          <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#CBD5E1' }}>
+                                            <Text style={{ fontSize: 15, fontWeight: '700', color: '#334155' }}>
+                                              {p.fullName ? p.fullName.trim().charAt(0).toUpperCase() : 'K'}
+                                            </Text>
+                                          </View>
+                                          <View>
+                                            <Text style={{ fontWeight: '800', fontSize: 16, color: '#0F172A' }}>
+                                              {p.fullName}
+                                            </Text>
+                                            <Text style={{ fontSize: 12, color: '#64748B', marginTop: 1 }}>
+                                              {p.specialtyLabel || 'Điện - Nước'} • {p.buildingBlock || 'Tòa E'} • Ca: {p.shiftName || '07:00 - 15:00'}
+                                            </Text>
+                                          </View>
+                                        </View>
+
+                                        <View style={{ alignItems: 'flex-end' }}>
+                                          <Text style={{ fontSize: 11, color: '#64748B', fontWeight: '600' }}>TỔNG LƯƠNG THÁNG</Text>
+                                          <Text style={{ fontWeight: '900', fontSize: 20, color: '#16A34A' }}>
+                                            {Number(p.totalSalary || 0).toLocaleString('vi-VN')} VNĐ
+                                          </Text>
+                                        </View>
+                                      </View>
+
+                                      {/* Bảng tóm tắt 5 chỉ số lương tổng quan */}
+                                      <View style={{
+                                        flexDirection: 'row',
+                                        flexWrap: 'wrap',
+                                        gap: 8,
+                                        backgroundColor: '#F8FAFC',
+                                        borderRadius: 10,
+                                        padding: 12,
+                                        borderWidth: 1,
+                                        borderColor: '#E2E8F0',
+                                        marginBottom: 12,
+                                      }}>
+                                        <View style={{ flex: 1, minWidth: 120 }}>
+                                          <Text style={{ fontSize: 11, color: '#64748B' }}>Tổng giờ công hợp lệ</Text>
+                                          <Text style={{ fontSize: 14.5, fontWeight: '800', color: '#0F172A', marginTop: 2 }}>
+                                            {p.validWorkHours ?? p.regularHours ?? 0}h / 180h
+                                          </Text>
+                                        </View>
+                                        <View style={{ flex: 1, minWidth: 120 }}>
+                                          <Text style={{ fontSize: 11, color: '#64748B' }}>Đơn giá giờ (5tr / 180h)</Text>
+                                          <Text style={{ fontSize: 14.5, fontWeight: '700', color: '#334155', marginTop: 2 }}>
+                                            ~{Number(p.hourlyRate || 27778).toLocaleString('vi-VN')} đ/h
+                                          </Text>
+                                        </View>
+                                        <View style={{ flex: 1, minWidth: 120 }}>
+                                          <Text style={{ fontSize: 11, color: '#64748B' }}>Lương theo giờ</Text>
+                                          <Text style={{ fontSize: 14.5, fontWeight: '800', color: '#2563EB', marginTop: 2 }}>
+                                            {Number(p.hourlySalary ?? p.regularPay ?? 0).toLocaleString('vi-VN')} đ
+                                          </Text>
+                                        </View>
+                                        <View style={{ flex: 1, minWidth: 120 }}>
+                                          <Text style={{ fontSize: 11, color: '#64748B' }}>Tiền thưởng BMB</Text>
+                                          <Text style={{ fontSize: 14.5, fontWeight: '800', color: '#16A34A', marginTop: 2 }}>
+                                            +{Number(p.bmbBonus || 0).toLocaleString('vi-VN')} đ
+                                          </Text>
+                                        </View>
+                                        <View style={{ flex: 1, minWidth: 120 }}>
+                                          <Text style={{ fontSize: 11, color: '#64748B' }}>Tổng lương</Text>
+                                          <Text style={{ fontSize: 14.5, fontWeight: '900', color: '#15803D', marginTop: 2 }}>
+                                            {Number(p.totalSalary || 0).toLocaleString('vi-VN')} đ
+                                          </Text>
+                                        </View>
+                                      </View>
+
+                                      {/* 2. HIỂN THỊ HIỆU SUẤT 4 NHÓM RÕ RÀNG */}
+                                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 12 }}>
+                                        {/* Nhóm 1: Giờ công */}
+                                        <View style={{ flex: 1, minWidth: 190, backgroundColor: '#F8FAFC', borderRadius: 10, padding: 10, borderWidth: 1, borderColor: '#E2E8F0' }}>
+                                          <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#1E40AF', marginBottom: 6 }}>
+                                            {translate("Giờ công")}
+                                          </Text>
+                                          <Text style={{ fontSize: 12, color: '#334155', marginBottom: 2 }}>
+                                            • Giờ công hợp lệ: <Text style={{ fontWeight: '700' }}>{wg.validWorkHours ?? p.validWorkHours ?? 0} giờ</Text>
+                                          </Text>
+                                          <Text style={{ fontSize: 12, color: '#334155', marginBottom: 2 }}>
+                                            • Số ngày làm: <Text style={{ fontWeight: '700' }}>{wg.workDaysCount ?? 0} ngày</Text>
+                                          </Text>
+                                          <Text style={{ fontSize: 12, color: '#334155', marginBottom: 2 }}>
+                                            • Ngày nghỉ theo lịch: <Text style={{ fontWeight: '700' }}>{wg.scheduledLeaveDaysCount ?? 0} ngày</Text>
+                                          </Text>
+                                          <Text style={{ fontSize: 12, color: '#D97706' }}>
+                                            • Đi trễ: <Text style={{ fontWeight: '700' }}>{wg.lateCheckInCount ?? 0} lần</Text> • Về sớm: <Text style={{ fontWeight: '700' }}>{wg.earlyLeaveCount ?? 0} lần</Text>
+                                          </Text>
+                                        </View>
+
+                                        {/* Nhóm 2: Sự cố */}
+                                        <View style={{ flex: 1, minWidth: 190, backgroundColor: '#F8FAFC', borderRadius: 10, padding: 10, borderWidth: 1, borderColor: '#E2E8F0' }}>
+                                          <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#0F766E', marginBottom: 6 }}>
+                                            {translate("Công việc trong tháng")}
+                                          </Text>
+                                          <Text style={{ fontSize: 12, color: '#334155', marginBottom: 2 }}>
+                                            • {translate("Tổng được giao việc:")} <Text style={{ fontWeight: '700' }}>{ig.totalAssignedTickets ?? 0} {translate("sự cố")}</Text>
+                                          </Text>
+                                          <Text style={{ fontSize: 12, color: '#334155', marginBottom: 2 }}>
+                                            • Mức Cao: <Text style={{ fontWeight: '700', color: '#DC2626' }}>{ig.highPriorityCount ?? 0}</Text> • TB: <Text style={{ fontWeight: '700', color: '#D97706' }}>{ig.mediumPriorityCount ?? 0}</Text> • Thấp: <Text style={{ fontWeight: '700', color: '#2563EB' }}>{ig.lowPriorityCount ?? 0}</Text>
+                                          </Text>
+                                          <Text style={{ fontSize: 12, color: '#16A34A', fontWeight: '700' }}>
+                                            • {translate("Đã sửa xong:")} {ig.completedTicketsCount ?? 0} {translate("sự cố")}
+                                          </Text>
+                                        </View>
+
+                                        {/* Nhóm 3: Thời gian phản hồi hiện trường */}
+                                        <View style={{ flex: 1, minWidth: 190, backgroundColor: '#F8FAFC', borderRadius: 10, padding: 10, borderWidth: 1, borderColor: '#E2E8F0' }}>
+                                          <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#B45309', marginBottom: 6 }}>
+                                            {translate("Thời gian phản hồi")}
+                                          </Text>
+                                          <Text style={{ fontSize: 12, color: '#16A34A', marginBottom: 2 }}>
+                                            • Đến đúng giờ (≤15p): <Text style={{ fontWeight: '700' }}>{rg.onTimeArrivalCount ?? 0} lần</Text>
+                                          </Text>
+                                          <Text style={{ fontSize: 12, color: '#DC2626', marginBottom: 2 }}>
+                                            • Đến hiện trường trễ (&gt;15p): <Text style={{ fontWeight: '700' }}>{rg.lateArrivalCount ?? 0} lần</Text>
+                                          </Text>
+                                          <Text style={{ fontSize: 12, color: '#B91C1C', marginBottom: 2 }}>
+                                            • Tổng số phút trễ: <Text style={{ fontWeight: '700' }}>{rg.totalLateArrivalMinutes ?? 0} phút</Text>
+                                          </Text>
+                                          {(rg.pendingArrivalCount ?? 0) > 0 && (
+                                            <Text style={{ fontSize: 11, color: '#64748B' }}>
+                                              • {translate('Chưa đến nơi xử lý')}: {rg.pendingArrivalCount} {translate('sự cố')}
+                                            </Text>
+                                          )}
+                                        </View>
+
+                                        {/* Nhóm 4: Đánh giá */}
+                                        <View style={{ flex: 1, minWidth: 190, backgroundColor: '#F8FAFC', borderRadius: 10, padding: 10, borderWidth: 1, borderColor: '#E2E8F0' }}>
+                                          <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#7C3AED', marginBottom: 6 }}>
+                                            {translate("Đánh giá của cư dân")}
+                                          </Text>
+                                          <Text style={{ fontSize: 12, color: '#334155', marginBottom: 2 }}>
+                                            • Tổng lượt đánh giá: <Text style={{ fontWeight: '700' }}>{rtg.totalRatingsCount ?? 0} lượt</Text>
+                                          </Text>
+                                          <Text style={{ fontSize: 12, color: '#334155' }}>
+                                            • Điểm trung bình:{' '}
+                                            <Text style={{ fontWeight: '800', color: '#D97706' }}>
+                                              {rtg.averageRating != null ? `${rtg.averageRating} / 5.0` : translate('Chưa có đánh giá')}
+                                            </Text>
+                                          </Text>
+                                        </View>
+                                      </View>
+
+                                      {/* 3. BMB NHẬP TIỀN THƯỞNG THỦ CÔNG (Phần G4) */}
+                                      <View style={{
+                                        backgroundColor: '#F0FDF4',
+                                        borderRadius: 10,
+                                        padding: 12,
+                                        borderWidth: 1,
+                                        borderColor: '#BBF7D0',
+                                        marginBottom: 10,
+                                      }}>
+                                        <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#166534', marginBottom: 6 }}>
+                                          {translate("Xét thưởng theo hiệu suất tháng")} (VNĐ)
+                                        </Text>
+                                        <View style={{ flexDirection: Platform.OS === 'web' ? 'row' : 'column', gap: 8, alignItems: Platform.OS === 'web' ? 'center' : 'stretch' }}>
+                                          <View style={{ flex: 1 }}>
+                                            <TextInput
+                                              style={[styles.bmbWebInput, { backgroundColor: '#FFFFFF', marginBottom: 0, paddingVertical: 7, fontSize: 13 }]}
+                                              value={bonusInputVal}
+                                              editable={!bmbPayrollSummary?.isLocked}
+                                              keyboardType="numeric"
+                                              onChangeText={(val) =>
+                                                setBmbBonusInputs((prev) => ({ ...prev, [p.techId]: val.replace(/[^\d]/g, '') }))
+                                              }
+                                              placeholder="Nhập số tiền thưởng (VD: 500000)"
+                                              placeholderTextColor="#94A3B8"
+                                            />
+                                          </View>
+                                          <View style={{ flex: 1.5 }}>
+                                            <TextInput
+                                              style={[styles.bmbWebInput, { backgroundColor: '#FFFFFF', marginBottom: 0, paddingVertical: 7, fontSize: 12.5 }]}
+                                              value={bonusNoteVal}
+                                              editable={!bmbPayrollSummary?.isLocked}
+                                              onChangeText={(val) =>
+                                                setBmbBonusNotes((prev) => ({ ...prev, [p.techId]: val }))
+                                              }
+                                              placeholder="Ghi chú lý do thưởng (VD: Phản hồi nhanh, đánh giá 5 sao...)"
+                                              placeholderTextColor="#94A3B8"
+                                            />
+                                          </View>
+                                          <TouchableOpacity
+                                            style={[
+                                              styles.primaryActionBtn,
+                                              {
+                                                backgroundColor: bmbPayrollSummary?.isLocked ? '#94A3B8' : '#16A34A',
+                                                paddingVertical: 9,
+                                                paddingHorizontal: 14,
+                                              }
+                                            ]}
+                                            disabled={Boolean(bmbPayrollSummary?.isLocked) || isSavingBonus}
+                                            onPress={() => void handleSaveBmbBonus(p.techId, p.fullName)}
+                                          >
+                                            <Text style={[styles.primaryActionBtnText, { fontSize: 12.5 }]}>
+                                              {isSavingBonus ? translate("Đang lưu...") : translate("Lưu tiền thưởng")}
+                                            </Text>
+                                          </TouchableOpacity>
+                                        </View>
+                                        {p.bmbBonusUpdatedAt && (
+                                          <Text style={{ fontSize: 11, color: '#15803D', marginTop: 4 }}>
+                                            Cập nhật gần nhất bởi {p.bmbBonusUpdatedBy || 'BMB'} lúc {formatDateTime(p.bmbBonusUpdatedAt)} {p.bmbBonusNote ? `— "${p.bmbBonusNote}"` : ''}
+                                          </Text>
+                                        )}
+                                      </View>
+
+                                      {/* 4. NÚT MỞ RỘNG CHI TIẾT (Lịch sử chấm công, Danh sách sự cố & sự cố trễ, Lịch sử tiền thưởng) */}
+                                      <TouchableOpacity
+                                        style={{
+                                          alignSelf: 'flex-start',
+                                          backgroundColor: '#F1F5F9',
+                                          paddingHorizontal: 12,
+                                          paddingVertical: 6,
+                                          borderRadius: 8,
+                                        }}
+                                        onPress={() => setExpandedPayrollTechId(isExpanded ? null : p.techId)}
+                                      >
+                                        <Text style={{ fontSize: 12, fontWeight: '700', color: '#2563EB' }}>
+                                          {isExpanded ? '▲ Thu gọn chi tiết tháng' : '▼ Xem chi tiết sự cố đến trễ, lịch sử chấm công & lịch sử tiền thưởng'}
+                                        </Text>
+                                      </TouchableOpacity>
+
+                                      <CollapsibleDrawer expanded={Boolean(isExpanded)}>
+                                        <View style={{ marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#E2E8F0', gap: 12 }}>
+                                          {/* Chi tiết từng sự cố đến hiện trường trễ (>15 phút) */}
+                                          <View>
+                                            <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#B91C1C', marginBottom: 4 }}>
+                                              Chi tiết các sự cố đến hiện trường trễ (&gt; 15 phút):
+                                            </Text>
+                                            {Array.isArray(rg.lateTicketsDetail) && rg.lateTicketsDetail.length > 0 ? (
+                                              rg.lateTicketsDetail.map((lt: any, idx: number) => (
+                                                <View key={lt.ticketId || idx} style={{ backgroundColor: '#FEF2F2', borderRadius: 8, padding: 8, marginBottom: 4, borderWidth: 1, borderColor: '#FECACA' }}>
+                                                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#991B1B' }}>
+                                                    • [{lt.ticketCode}] {lt.title} — {translate('Thời gian phản hồi')}: {lt.responseMinutes} {translate('phút')} ({translate('Phản hồi chậm')} {formatResponseDelayText(lt.lateMinutes, locale)} {translate('so với thời hạn 15 phút')})
+                                                  </Text>
+                                                  <Text style={{ fontSize: 11, color: '#7F1D1D', marginTop: 2 }}>
+                                                    {translate('Giao việc')}: {formatDateTime(lt.assignedAt)} → {translate('Đã đến nơi xử lý')}: {formatDateTime(lt.acknowledgedAt)}
+                                                  </Text>
+                                                </View>
+                                              ))
+                                            ) : (
+                                              <Text style={{ fontSize: 12, color: '#16A34A', fontWeight: '600' }}>
+                                                Không có sự cố nào đến hiện trường trễ quá 15 phút trong tháng.
+                                              </Text>
+                                            )}
+                                          </View>
+
+                                          {/* Danh sách sự cố được phân công trong tháng */}
+                                          <View>
+                                            <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#0F172A', marginBottom: 4 }}>
+                                              Danh sách sự cố được phân công trong tháng ({Array.isArray(perf.monthTicketsDetail) ? perf.monthTicketsDetail.length : 0}):
+                                            </Text>
+                                            {Array.isArray(perf.monthTicketsDetail) && perf.monthTicketsDetail.length > 0 ? (
+                                              perf.monthTicketsDetail.map((mt: any, mIdx: number) => (
+                                                <View key={mt.ticketId || mIdx} style={{ backgroundColor: '#F8FAFC', borderRadius: 8, padding: 8, marginBottom: 4, borderWidth: 1, borderColor: '#E2E8F0' }}>
+                                                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#0F172A' }}>
+                                                    • [{mt.ticketCode}] {mt.title} ({formatPriority(mt.priority, locale)}) — {translate('Trạng thái')}: {formatIncidentStatus(mt.status, locale)}
+                                                  </Text>
+                                                  <Text style={{ fontSize: 11.5, color: '#475569', marginTop: 2 }}>
+                                                    {translate('Thời gian phản hồi hiện trường')}:{' '}
+                                                    {mt.arrivalStatus === 'ON_TIME'
+                                                      ? `${translate('Đúng giờ')} (${mt.responseMinutes} ${translate('phút')} ≤ 15 ${translate('phút')})`
+                                                      : mt.arrivalStatus === 'LATE'
+                                                        ? `${translate('Đến trễ')} (${mt.responseMinutes} ${translate('phút')} — ${translate('Chậm')} ${formatResponseDelayText(mt.lateMinutes, locale)})`
+                                                        : `${translate('Chưa đủ dữ liệu / Chưa đến nơi xử lý')}`}{' '}
+                                                    {mt.ratingStars ? `• ${translate('Đánh giá')}: ${mt.ratingStars}/5` : ''}
+                                                  </Text>
+                                                </View>
+                                              ))
+                                            ) : (
+                                              <Text style={{ fontSize: 12, color: '#64748B' }}>Chưa có sự cố nào được phân công trong tháng này.</Text>
+                                            )}
+                                          </View>
+
+                                          {/* Lịch sử chấm công trong tháng */}
+                                          <View>
+                                            <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#0F172A', marginBottom: 4 }}>
+                                              Lịch sử chấm công trong tháng ({Array.isArray(p.attendanceLogs) ? p.attendanceLogs.length : 0} ca):
+                                            </Text>
+                                            {Array.isArray(p.attendanceLogs) && p.attendanceLogs.length > 0 ? (
+                                              p.attendanceLogs.slice(0, 10).map((al: any) => (
+                                                <Text key={al.id} style={{ fontSize: 11.5, color: '#334155', marginBottom: 2 }}>
+                                                  • {translate('Ngày')} {al.date} ({translate('Ca')} {al.shiftScheduled || '07:00 - 15:00'}): {al.billableHours ?? al.workHours ?? 0} {translate('giờ hợp lệ')} — {formatAttendanceVerificationStatus(al.verificationStatus, locale)}
+                                                </Text>
+                                              ))
+                                            ) : (
+                                              <Text style={{ fontSize: 12, color: '#64748B' }}>Chưa có bản ghi chấm công trong tháng.</Text>
+                                            )}
+                                          </View>
+
+                                          {/* Lịch sử thay đổi tiền thưởng BMB */}
+                                          <View>
+                                            <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#166534', marginBottom: 4 }}>
+                                              Lịch sử cập nhật tiền thưởng BMB:
+                                            </Text>
+                                            {Array.isArray(p.bmbBonusHistory) && p.bmbBonusHistory.length > 0 ? (
+                                              p.bmbBonusHistory.map((bh: any, bIdx: number) => (
+                                                <Text key={bIdx} style={{ fontSize: 11.5, color: '#334155', marginBottom: 2 }}>
+                                                  • [{formatDateTime(bh.updatedAt)}] <Text style={{ fontWeight: '700' }}>{bh.updatedByName}</Text>: +{Number(bh.bonusAmount || 0).toLocaleString('vi-VN')} đ — &quot;{bh.note}&quot;
+                                                </Text>
+                                              ))
+                                            ) : (
+                                              <Text style={{ fontSize: 12, color: '#64748B' }}>Chưa có lịch sử điều chỉnh tiền thưởng trong tháng này.</Text>
+                                            )}
+                                          </View>
+                                        </View>
+                                      </CollapsibleDrawer>
+                                    </View>
+                                  );
+                                })}
+                              </View>
+                            )}
+
+                            {/* Sub-tab 2: Duyệt tăng ca */}
+                            {bmbPayrollTab === 'OVERTIME' && (
+                              <View style={styles.whiteSectionCard}>
+                                <Text style={styles.cardBlockTitle}>{translate("Danh sách yêu cầu tăng ca")}</Text>
+                                {bmbOvertimeRequests.length === 0 ? (
+                                  <Text style={styles.techInfoLine}>{translate("Chưa có yêu cầu tăng ca nào.")}</Text>
+                                ) : (
+                                  bmbOvertimeRequests.map((ot: any) => (
+                                    <View key={ot.id} style={[styles.notiBlueItem, { paddingVertical: 12, marginBottom: 8 }]}>
+                                      <View style={{ flex: 1 }}>
+                                        <View style={styles.cardTopRow}>
+                                          <Text style={{ fontWeight: '700', fontSize: 14, color: '#0F172A' }}>
+                                            {ot.techName} • {ot.hours} giờ ({ot.date})
+                                          </Text>
+                                          <View style={[
+                                            styles.statusPill,
+                                            ot.status === 'APPROVED' ? { backgroundColor: '#DCFCE7' } : ot.status === 'REJECTED' ? { backgroundColor: '#FEE2E2' } : { backgroundColor: '#FEF3C7' }
+                                          ]}>
+                                            <Text style={[
+                                              styles.statusPillText,
+                                              ot.status === 'APPROVED' ? { color: '#15803D' } : ot.status === 'REJECTED' ? { color: '#B91C1C' } : { color: '#B45309' }
+                                            ]}>
+                                              {formatOvertimeStatus(ot.status, locale)}
+                                            </Text>
+                                          </View>
+                                        </View>
+                                        <Text style={styles.cardLocationText}>
+                                          Lý do: {ot.reason} {ot.ticketId ? `• Sự cố: ${ot.ticketId}` : ''}
+                                        </Text>
+
+                                        {ot.status === 'PENDING' && (
+                                          <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
+                                            <TouchableOpacity
+                                              style={[styles.primaryActionBtn, { paddingVertical: 6, paddingHorizontal: 14, backgroundColor: '#16A34A' }]}
+                                              onPress={() => handleBmbReviewOvertime(ot.id, 'APPROVED', ot.hours)}
+                                            >
+                                              <Text style={styles.primaryActionBtnText}>{translate("Duyệt")}</Text>
+                                            </TouchableOpacity>
+                                            <TouchableOpacity
+                                              style={[styles.primaryActionBtn, { paddingVertical: 6, paddingHorizontal: 14, backgroundColor: '#DC2626' }]}
+                                              onPress={() => handleBmbReviewOvertime(ot.id, 'REJECTED')}
+                                            >
+                                              <Text style={styles.primaryActionBtnText}>{translate("Từ chối")}</Text>
+                                            </TouchableOpacity>
+                                          </View>
+                                        )}
+                                      </View>
+                                    </View>
+                                  ))
+                                )}
+                              </View>
+                            )}
+
+                            {/* Sub-tab 3: Nhật ký chấm công & Cảnh báo bất thường */}
+                            {bmbPayrollTab === 'ATTENDANCE' && (
+                              <View style={styles.whiteSectionCard}>
+                                <View style={[styles.cleanInfoCard, { borderColor: '#2563EB', backgroundColor: '#EFF6FF', marginBottom: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}>
+                                  <View style={{ flex: 1, marginRight: 8 }}>
+                                    <Text style={{ fontWeight: '700', color: '#1D4ED8', fontSize: 13 }}>
+                                      {translate("Chức năng Quản lý Chấm công đã được nâng cấp chuyên sâu:")}
+                                    </Text>
+                                    <Text style={{ fontSize: 12, color: '#1E40AF', marginTop: 2 }}>
+                                      {translate("Hỗ trợ lọc theo ngày/tháng/KTV/tòa, xem GPS bản đồ, ảnh camera có watermark và xét duyệt ngoại lệ.")}
+                                    </Text>
+                                  </View>
+                                  <TouchableOpacity
+                                    style={[styles.primaryActionBtn, { paddingVertical: 6, paddingHorizontal: 12, backgroundColor: '#2563EB' }]}
+                                    onPress={() => {
+                                      setBmbNavTab('ATTENDANCE');
+                                      void fetchBmbAttendance();
+                                    }}
+                                  >
+                                    <Text style={[styles.primaryActionBtnText, { fontSize: 12 }]}>{translate("Mở Quản lý chấm công")}</Text>
+                                  </TouchableOpacity>
+                                </View>
+                                <Text style={styles.cardBlockTitle}>{translate("Nhật ký chấm công toàn bộ KTV")}</Text>
+                                {bmbAnomalies.length > 0 && (
+                                  <View style={[styles.cleanInfoCard, { borderColor: '#F59E0B', backgroundColor: '#FFFBEB', marginBottom: 12 }]}>
+                                    <Text style={{ fontWeight: '700', color: '#B45309', fontSize: 13 }}>{translate("Cảnh báo bất thường:")}</Text>
+                                    {bmbAnomalies.map((anom, idx) => (
+                                      <Text key={idx} style={{ fontSize: 12, color: '#B45309', marginTop: 2 }}>• {anom}</Text>
+                                    ))}
+                                  </View>
+                                )}
+
+                                {bmbAttendanceLogs.map((log: any) => (
+                                  <View key={log.id} style={[styles.notiBlueItem, { paddingVertical: 10, marginBottom: 6 }]}>
+                                    <View style={{ flex: 1 }}>
+                                      <Text style={{ fontWeight: '700', fontSize: 13.5, color: '#0F172A' }}>
+                                        {log.techName} • {log.date}
+                                      </Text>
+                                      <Text style={styles.cardLocationText}>
+                                        Vào: {new Date(log.checkIn).toLocaleTimeString('vi-VN')} • Ra: {log.checkOut ? new Date(log.checkOut).toLocaleTimeString('vi-VN') : 'Chưa check-out'}
+                                      </Text>
+                                    </View>
+                                    <View style={[styles.unreadPillBadge, { backgroundColor: '#F1F5F9' }]}>
+                                      <Text style={{ fontSize: 12, fontWeight: '700', color: '#2563EB' }}>
+                                        {log.workHours ? `${log.workHours}h` : 'Đang trực'}
+                                      </Text>
+                                    </View>
+                                  </View>
+                                ))}
+                              </View>
+                            )}
+
+                            {/* Sub-tab 4: Cấu hình lương */}
+                            {bmbPayrollTab === 'CONFIG' && (
+                              <View style={styles.whiteSectionCard}>
+                                <Text style={styles.cardBlockTitle}>{translate("Cấu hình mức lương & hệ số tăng ca")}</Text>
+                                <Text style={styles.fieldLabel}>{translate("Lương cơ bản mặc định (VND/tháng):")}</Text>
+                                <TextInput
+                                  style={styles.bmbWebInput}
+                                  value={String(payrollConfig.baseSalaryDefault)}
+                                  onChangeText={(val) => setPayrollConfig((c) => ({ ...c, baseSalaryDefault: Number(val) || 0 }))}
+                                  keyboardType="numeric"
+                                />
+                                <Text style={styles.fieldLabel}>{translate("Giờ làm việc tiêu chuẩn trong tháng (giờ):")}</Text>
+                                <TextInput
+                                  style={styles.bmbWebInput}
+                                  value={String(payrollConfig.standardMonthlyHours)}
+                                  onChangeText={(val) => setPayrollConfig((c) => ({ ...c, standardMonthlyHours: Number(val) || 0 }))}
+                                  keyboardType="numeric"
+                                />
+                                <Text style={styles.fieldLabel}>{translate("Hệ số tăng ca ngày thường:")}</Text>
+                                <TextInput
+                                  style={styles.bmbWebInput}
+                                  value={String(payrollConfig.otMultiplierNormal)}
+                                  onChangeText={(val) => setPayrollConfig((c) => ({ ...c, otMultiplierNormal: Number(val) || 0 }))}
+                                  keyboardType="numeric"
+                                />
+                                <Text style={styles.fieldLabel}>{translate("Phụ cấp ăn trưa/đi lại (VND):")}</Text>
+                                <TextInput
+                                  style={styles.bmbWebInput}
+                                  value={String(payrollConfig.standardAllowance)}
+                                  onChangeText={(val) => setPayrollConfig((c) => ({ ...c, standardAllowance: Number(val) || 0 }))}
+                                  keyboardType="numeric"
+                                />
+                                <TouchableOpacity
+                                  style={[styles.primaryActionBtn, { marginTop: 14 }]}
+                                  onPress={async () => {
+                                    try {
+                                      const res = await fetch(`${API_BASE_URL}/payroll/admin/config`, {
+                                        method: 'PATCH',
+                                        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                                        body: JSON.stringify(payrollConfig),
+                                      });
+                                      const data = await res.json();
+                                      showToast(data.message || 'Đã lưu cấu hình lương thành công.');
+                                    } catch {
+                                      showToast('Lỗi khi lưu cấu hình.');
+                                    }
+                                  }}
+                                >
+                                  <Text style={styles.primaryActionBtnText}>{translate("Lưu cấu hình lương")}</Text>
+                                </TouchableOpacity>
+                              </View>
+                            )}
+
+                            {/* Sub-tab: Đổi ca & Nghỉ phép */}
+                            {bmbPayrollTab === 'SCHEDULE' && (
+                              <View style={styles.whiteSectionCard}>
+                                <View style={styles.cardTopRow}>
+                                  <Text style={styles.cardBlockTitle}>{translate("Duyệt Đổi ca & Nghỉ phép KTV")}</Text>
+                                  <View style={[styles.unreadPillBadge, { backgroundColor: '#EFF6FF' }]}>
+                                    <Text style={{ fontSize: 12, fontWeight: '700', color: '#2563EB' }}>
+                                      {scheduleRequests.filter((r) => r.status === 'PENDING').length} {translate("yêu cầu chờ duyệt")}
+                                    </Text>
+                                  </View>
+                                </View>
+                                {scheduleRequests.length === 0 ? (
+                                  <Text style={styles.techInfoLine}>{translate("Chưa có yêu cầu nào từ kỹ thuật viên.")}</Text>
+                                ) : (
+                                  scheduleRequests.map((r: any) => {
+                                    const isPending = r.status === 'PENDING';
+                                    return (
+                                      <View key={r.id} style={[styles.notiBlueItem, { paddingVertical: 12, marginBottom: 10 }]}>
+                                        <View style={{ flex: 1 }}>
+                                          <View style={styles.cardTopRow}>
+                                            <Text style={{ fontWeight: '700', fontSize: 14, color: '#0F172A' }}>
+                                              {r.type === 'LEAVE' ? `[Nghỉ phép] ${r.techName}` : `[Đổi ca] ${r.techName}`}
+                                            </Text>
+                                            <View style={[
+                                              styles.statusPill,
+                                              r.status === 'APPROVED' ? { backgroundColor: '#DCFCE7' } : r.status === 'REJECTED' ? { backgroundColor: '#FEE2E2' } : { backgroundColor: '#FEF3C7' }
+                                            ]}>
+                                              <Text style={[
+                                                styles.statusPillText,
+                                                r.status === 'APPROVED' ? { color: '#15803D' } : r.status === 'REJECTED' ? { color: '#B91C1C' } : { color: '#B45309' }
+                                              ]}>
+                                                {r.status === 'APPROVED' ? translate('Đã duyệt') : r.status === 'REJECTED' ? translate('Từ chối') : translate('Chờ duyệt')}
+                                              </Text>
+                                            </View>
+                                          </View>
+                                          <Text style={styles.cardLocationText}>
+                                            {r.type === 'LEAVE' ? `Loại: ${r.leaveType || 'Phép năm'} • Ngày: ${r.date}` : `Ca: ${r.shiftName || '08:00 - 17:00'} • Ngày: ${r.date}`}
+                                          </Text>
+                                          <Text style={[styles.techNotiBodyText, { marginTop: 4 }]}>
+                                            {translate("Lý do:")} {r.reason}
+                                          </Text>
+                                          {r.reviewNote && (
+                                            <Text style={{ fontSize: 11.5, color: '#64748B', fontStyle: 'italic', marginTop: 2 }}>
+                                              Ghi chú BMB: {r.reviewNote}
+                                            </Text>
+                                          )}
+
+                                          {isPending && r.type === 'LEAVE' && (
+                                            <View style={{ marginTop: 8 }}>
+                                              <Text style={[styles.fieldLabel, { fontSize: 11 }]}>{translate("Bàn giao công việc cho KTV (nếu còn việc đang làm):")}</Text>
+                                              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                                                {technicians.filter((t) => t.id !== r.techId).map((t) => (
+                                                  <TouchableOpacity
+                                                    key={t.id}
+                                                    style={[
+                                                      styles.filterPill,
+                                                      scheduleHandoverTechId[r.id] === t.id && styles.filterPillActive,
+                                                      { paddingVertical: 4, paddingHorizontal: 8 }
+                                                    ]}
+                                                    onPress={() => setScheduleHandoverTechId((prev) => ({ ...prev, [r.id]: t.id }))}
+                                                  >
+                                                    <Text style={[
+                                                      styles.filterPillText,
+                                                      scheduleHandoverTechId[r.id] === t.id && styles.filterPillTextActive,
+                                                      { fontSize: 11 }
+                                                    ]}>
+                                                      {t.fullName}
+                                                    </Text>
+                                                  </TouchableOpacity>
+                                                ))}
+                                              </View>
+                                            </View>
+                                          )}
+
+                                          {isPending && (
+                                            <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+                                              <TouchableOpacity
+                                                style={[styles.primaryActionBtn, { flex: 1, backgroundColor: '#16A34A', paddingVertical: 8 }]}
+                                                onPress={() => handleBmbReviewSchedule(r.id, 'APPROVED', scheduleHandoverTechId[r.id])}
+                                                disabled={loading}
+                                              >
+                                                <Text style={styles.primaryActionBtnText}>{translate("Duyệt")}</Text>
+                                              </TouchableOpacity>
+                                              <TouchableOpacity
+                                                style={[styles.primaryActionBtn, { flex: 1, backgroundColor: '#DC2626', paddingVertical: 8 }]}
+                                                onPress={() => handleBmbReviewSchedule(r.id, 'REJECTED')}
+                                                disabled={loading}
+                                              >
+                                                <Text style={styles.primaryActionBtnText}>{translate("Từ chối")}</Text>
+                                              </TouchableOpacity>
+                                            </View>
+                                          )}
+                                        </View>
+                                      </View>
+                                    );
+                                  })
+                                )}
+                              </View>
+                            )}
+
+                            {/* Sub-tab: Chi phí sửa chữa & Vật tư */}
+                            {bmbPayrollTab === 'COSTS' && (
+                              <View style={styles.whiteSectionCard}>
+                                <Text style={styles.cardBlockTitle}>{translate("Báo cáo Chi phí sửa chữa & Vật tư")}</Text>
+
+                                {/* Cards thống kê */}
+                                <View style={{ flexDirection: 'row', gap: 8, marginVertical: 10 }}>
+                                  <View style={[styles.notiBlueItem, { flex: 1, paddingVertical: 8 }]}>
+                                    <Text style={[styles.fieldLabel, { fontSize: 11 }]}>{translate("Đã phê duyệt")}</Text>
+                                    <Text style={{ fontSize: 16, fontWeight: '800', color: '#16A34A' }}>
+                                      {Number(costReport?.totalApprovedCost || 0).toLocaleString('vi-VN')} đ
+                                    </Text>
+                                  </View>
+                                  <View style={[styles.notiBlueItem, { flex: 1, paddingVertical: 8 }]}>
+                                    <Text style={[styles.fieldLabel, { fontSize: 11 }]}>{translate("Chờ xét duyệt")}</Text>
+                                    <Text style={{ fontSize: 16, fontWeight: '800', color: '#D97706' }}>
+                                      {Number(costReport?.totalPendingCost || 0).toLocaleString('vi-VN')} đ
+                                    </Text>
+                                  </View>
+                                </View>
+
+                                {/* Cảnh báo bất thường nếu có chi phí > 5 triệu */}
+                                {(costReport?.anomalies || []).length > 0 && (
+                                  <View style={{ backgroundColor: '#FEF2F2', padding: 10, borderRadius: 8, borderWidth: 1, borderColor: '#FCA5A5', marginBottom: 12 }}>
+                                    <Text style={{ fontWeight: '700', color: '#B91C1C', fontSize: 12.5 }}>
+                                      {translate("Cảnh báo bất thường:")} Phát hiện {(costReport?.anomalies || []).length} phiếu chi phí vượt hạn mức thẩm định (trên 5.000.000 VND).
+                                    </Text>
+                                  </View>
+                                )}
+
+                                <Text style={[styles.cardBlockTitle, { fontSize: 13.5, marginTop: 4 }]}>
+                                  {translate("Danh sách đề xuất chi phí")} ({costReport?.tickets?.length || 0})
+                                </Text>
+
+                                {(costReport?.tickets || []).length === 0 ? (
+                                  <Text style={styles.techInfoLine}>{translate("Chưa có đề xuất chi phí nào.")}</Text>
+                                ) : (
+                                  costReport.tickets.map((c: any) => {
+                                    const isPending = c.status === 'PENDING_APPROVAL';
+                                    return (
+                                      <View key={c.ticketId} style={[styles.notiBlueItem, { paddingVertical: 12, marginBottom: 10 }]}>
+                                        <View style={{ flex: 1 }}>
+                                          <View style={styles.cardTopRow}>
+                                            <Text style={{ fontWeight: '700', fontSize: 14, color: '#0F172A' }}>
+                                              {c.ticketCode} • {Number(c.totalCost || 0).toLocaleString('vi-VN')} đ
+                                            </Text>
+                                            <View style={[
+                                              styles.statusPill,
+                                              c.status === 'APPROVED' ? { backgroundColor: '#DCFCE7' } : c.status === 'REJECTED' ? { backgroundColor: '#FEE2E2' } : { backgroundColor: '#FEF3C7' }
+                                            ]}>
+                                              <Text style={[
+                                                styles.statusPillText,
+                                                c.status === 'APPROVED' ? { color: '#15803D' } : c.status === 'REJECTED' ? { color: '#B91C1C' } : { color: '#B45309' }
+                                              ]}>
+                                                {c.status === 'APPROVED' ? translate('Đã duyệt') : c.status === 'REJECTED' ? translate('Từ chối') : translate('Chờ duyệt')}
+                                              </Text>
+                                            </View>
+                                          </View>
+                                          <Text style={styles.cardLocationText}>{c.ticketTitle}</Text>
+                                          {(c.items || []).map((it: any, i: number) => (
+                                            <Text key={i} style={[styles.techNotiBodyText, { fontSize: 12 }]}>
+                                              • {it.materialName} ({it.quantity} {it.unit} x {Number(it.unitPrice).toLocaleString('vi-VN')} đ = {Number(it.totalPrice).toLocaleString('vi-VN')} đ)
+                                            </Text>
+                                          ))}
+                                          {Number(c.otherCost || 0) > 0 && (
+                                            <Text style={[styles.techNotiBodyText, { fontSize: 12, fontStyle: 'italic' }]}>
+                                              • Phụ phí khác: {Number(c.otherCost).toLocaleString('vi-VN')} đ
+                                            </Text>
+                                          )}
+
+                                          {isPending && (
+                                            <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+                                              <TouchableOpacity
+                                                style={[styles.primaryActionBtn, { flex: 1, backgroundColor: '#16A34A', paddingVertical: 8 }]}
+                                                onPress={() => handleBmbReviewCost(c.ticketId, 'APPROVED')}
+                                                disabled={loading}
+                                              >
+                                                <Text style={styles.primaryActionBtnText}>{translate("Duyệt chi phí")}</Text>
+                                              </TouchableOpacity>
+                                              <TouchableOpacity
+                                                style={[styles.primaryActionBtn, { flex: 1, backgroundColor: '#DC2626', paddingVertical: 8 }]}
+                                                onPress={() => handleBmbReviewCost(c.ticketId, 'REJECTED')}
+                                                disabled={loading}
+                                              >
+                                                <Text style={styles.primaryActionBtnText}>{translate("Từ chối chi phí")}</Text>
+                                              </TouchableOpacity>
+                                            </View>
+                                          )}
+                                        </View>
+                                      </View>
+                                    );
+                                  })
+                                )}
+                              </View>
+                            )}
+
+                            {/* Sub-tab: SLA & Giám sát Leo thang */}
+                            {bmbPayrollTab === 'SLA' && (
+                              <View style={styles.whiteSectionCard}>
+                                <Text style={styles.cardBlockTitle}>{translate("Giám sát thời hạn xử lý & Cảnh báo")}</Text>
+
+                                {/* Nút phát tín hiệu khẩn cấp BMB */}
+                                <View style={{ backgroundColor: '#FEF2F2', padding: 12, borderRadius: 8, borderWidth: 1, borderColor: '#FCA5A5', marginVertical: 10 }}>
+                                  <Text style={{ fontWeight: '700', color: '#991B1B', fontSize: 13, marginBottom: 4 }}>
+                                    {translate("Cảnh báo khẩn cấp hệ thống")}
+                                  </Text>
+                                  <Text style={{ fontSize: 12, color: '#7F1D1D', marginBottom: 8 }}>
+                                    {translate("Phát tín hiệu trực tiếp bỏ qua hàng đợi AI, gửi thông báo khẩn tới toàn bộ KTV và Quản lý tòa nhà.")}
+                                  </Text>
+                                  <TouchableOpacity
+                                    style={[styles.primaryActionBtn, { backgroundColor: '#DC2626', paddingVertical: 8 }]}
+                                    onPress={handleEmergencyBroadcast}
+                                    disabled={loading}
+                                  >
+                                    <Text style={styles.primaryActionBtnText}>{translate("Phát tín hiệu khẩn cấp")}</Text>
+                                  </TouchableOpacity>
+                                </View>
+
+                                {/* Thống kê SLA */}
+                                <View style={{ flexDirection: 'row', gap: 8, marginVertical: 10 }}>
+                                  <View style={[styles.notiBlueItem, { flex: 1, paddingVertical: 8 }]}>
+                                    <Text style={[styles.fieldLabel, { fontSize: 11 }]}>{translate("Đúng hạn")}</Text>
+                                    <Text style={{ fontSize: 18, fontWeight: '800', color: '#16A34A' }}>
+                                      {slaDashboard?.onTrackCount || 0}
+                                    </Text>
+                                  </View>
+                                  <View style={[styles.notiBlueItem, { flex: 1, paddingVertical: 8 }]}>
+                                    <Text style={[styles.fieldLabel, { fontSize: 11 }]}>{translate("Sắp quá hạn")}</Text>
+                                    <Text style={{ fontSize: 18, fontWeight: '800', color: '#D97706' }}>
+                                      {slaDashboard?.atRiskCount || 0}
+                                    </Text>
+                                  </View>
+                                  <View style={[styles.notiBlueItem, { flex: 1, paddingVertical: 8 }]}>
+                                    <Text style={[styles.fieldLabel, { fontSize: 11 }]}>{translate("Đã quá hạn xử lý")}</Text>
+                                    <Text style={{ fontSize: 18, fontWeight: '800', color: '#DC2626' }}>
+                                      {slaDashboard?.breachedCount || 0}
+                                    </Text>
+                                  </View>
+                                </View>
+
+                                <Text style={[styles.cardBlockTitle, { fontSize: 13.5, marginTop: 4 }]}>
+                                  {translate("Sự cố đang giám sát thời hạn")} ({slaDashboard?.activeTrackings?.length || 0})
+                                </Text>
+
+                                {(slaDashboard?.activeTrackings || []).length === 0 ? (
+                                  <Text style={styles.techInfoLine}>{translate("Không có sự cố nào đang theo dõi thời hạn.")}</Text>
+                                ) : (
+                                  slaDashboard.activeTrackings.map((t: any) => {
+                                    const status = t.status || 'ON_TRACK';
+                                    const bg = status === 'BREACHED' ? '#FEE2E2' : status === 'AT_RISK' ? '#FEF3C7' : status === 'PAUSED' ? '#F1F5F9' : '#DCFCE7';
+                                    const fg = status === 'BREACHED' ? '#B91C1C' : status === 'AT_RISK' ? '#B45309' : status === 'PAUSED' ? '#64748B' : '#15803D';
+                                    const label = status === 'BREACHED' ? 'Đã quá hạn xử lý' : status === 'AT_RISK' ? 'Sắp quá hạn' : status === 'PAUSED' ? 'Tạm dừng thời hạn' : 'Đang xử lý đúng thời gian';
+                                    return (
+                                      <View key={t.ticketId} style={[styles.notiBlueItem, { paddingVertical: 12, marginBottom: 10 }]}>
+                                        <View style={{ flex: 1 }}>
+                                          <View style={styles.cardTopRow}>
+                                            <Text style={{ fontWeight: '700', fontSize: 14, color: '#0F172A' }}>
+                                              {t.ticketCode} • {t.ticketTitle}
+                                            </Text>
+                                            <View style={[styles.statusPill, { backgroundColor: bg }]}>
+                                              <Text style={[styles.statusPillText, { color: fg }]}>{translate(label)}</Text>
+                                            </View>
+                                          </View>
+                                          <Text style={styles.cardLocationText}>
+                                            Ưu tiên: {translate(PRIORITY_VN[t.priority] || t.priority)} • Danh mục: {translate(CATEGORY_SHORT_VN[t.category] || t.category)}
+                                          </Text>
+                                          <Text style={[styles.techNotiBodyText, { fontSize: 11.5, marginTop: 2 }]}>
+                                            Hạn xử lý: {t.resolutionDeadline ? new Date(t.resolutionDeadline).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : 'N/A'}
+                                          </Text>
+                                          {t.escalationLevel > 0 && (
+                                            <Text style={{ fontSize: 11.5, color: '#DC2626', fontWeight: '700', marginTop: 3 }}>
+                                              {translate('Mức ưu tiên cao')}: {translate('Đã kích hoạt báo động cấp quản lý')}
+                                            </Text>
+                                          )}
+
+                                          <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+                                            <TouchableOpacity
+                                              style={[
+                                                styles.primaryActionBtn,
+                                                { paddingVertical: 6, paddingHorizontal: 12, backgroundColor: status === 'PAUSED' ? '#16A34A' : '#64748B' }
+                                              ]}
+                                              onPress={() => handleBmbTogglePauseSla(t.ticketId, status === 'PAUSED')}
+                                              disabled={loading}
+                                            >
+                                              <Text style={[styles.primaryActionBtnText, { fontSize: 11.5 }]}>
+                                                {status === 'PAUSED' ? `▶ ${translate('Tiếp tục tính thời gian')}` : `⏸ ${translate('Tạm dừng tính thời gian')}`}
+                                              </Text>
+                                            </TouchableOpacity>
+                                          </View>
+                                        </View>
+                                      </View>
+                                    );
+                                  })
+                                )}
+                              </View>
+                            )}
+                          </ScreenTransition>
+                        </ScrollView>
+                      )}
+
+                      {/* CỘT PHẢI: QUY CHẾ VÀ HỖ TRỢ ĐỐI SOÁT */}
+                      {(!isMobileLayout || bmbPayrollViewSubTab === 'RULES') && (
+                        <ScrollView
+                          style={[styles.bmbRightInspector, isMobileLayout && styles.bmbMobilePane]}
+                          contentContainerStyle={isMobileLayout ? styles.bmbMobilePaneContent : undefined}
+                          showsVerticalScrollIndicator={false}
+                          keyboardShouldPersistTaps={isMobileLayout ? 'handled' : undefined}
+                        >
+                          <Text style={styles.bmbPanelBlueTitle}>{translate("Quy chế & Khiếu nại lương")}</Text>
+                          <View style={[styles.cleanInfoCard, { marginTop: 10 }]}>
+                            <Text style={styles.cleanInfoCardTitle}>{translate("Nguyên tắc tính lương:")}</Text>
+                            <Text style={styles.cleanInfoCardDesc}>
+                              • Lương tháng cố định chi trả vào ngày 05 hàng tháng.{'\n'}
+                              • Giờ tăng ca (OT) chỉ được tính khi có phê duyệt từ Ban Quản Lý (BMB).{'\n'}
+                              • Tăng ca khẩn cấp trong ca đêm được hỗ trợ duyệt bù sau khi có xác nhận nghiệm thu sự cố.
+                            </Text>
+                          </View>
+
+                          <Text style={[styles.cardBlockTitle, { marginTop: 14 }]}>{translate("Yêu cầu đối soát từ KTV")}</Text>
+                          {(bmbPayrollSummary?.reconcileRequests || []).length === 0 ? (
+                            <Text style={styles.techInfoLine}>{translate("Không có khiếu nại nào.")}</Text>
+                          ) : (
+                            (bmbPayrollSummary?.reconcileRequests || []).map((rc: any) => (
+                              <View key={rc.id} style={[styles.notiBlueItem, { marginBottom: 6 }]}>
+                                <Text style={{ fontWeight: '700', fontSize: 13, color: '#0F172A' }}>
+                                  {rc.techName} • Tháng {rc.month}
+                                </Text>
+                                <Text style={styles.cardLocationText}>{rc.note}</Text>
+                              </View>
+                            ))
+                          )}
+                        </ScrollView>
+                      )}
                     </View>
-                  </View>
-                )}
-                {technicianFormError && (
-                  <Text style={styles.technicianFormError}>{technicianFormError}</Text>
-                )}
-                <View style={styles.technicianModalActions}>
-                  <TouchableOpacity
-                    style={styles.technicianCancelButton}
-                    onPress={closeTechnicianDialog}
-                    disabled={technicianFormBusy}
+                  )}
+                </ScreenTransition>
+              </View>
+
+              {/* Modal Điều chỉnh sau khóa sổ */}
+              <Modal
+                visible={bmbAdjustmentModalVisible}
+                transparent
+                animationType="fade"
+                onRequestClose={() => setBmbAdjustmentModalVisible(false)}
+              >
+                <View style={styles.technicianModalOverlay}>
+                  <AnimatedModalContent
+                    visible={bmbAdjustmentModalVisible}
+                    style={[styles.technicianModalCard, { width: 540, maxWidth: '94%' }]}
                   >
-                    <Text style={styles.technicianCancelButtonText}>{translate('Hủy')}</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[styles.technicianConfirmDeleteButton, technicianFormBusy && styles.technicianDisabledButton]}
-                    onPress={deleteTechnician}
-                    disabled={technicianFormBusy}
-                  >
-                    <Text style={styles.technicianConfirmDeleteText}>
-                      {technicianFormBusy ? translate('Đang xử lý...') : translate('Vô hiệu hóa')}
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              </>
-            ) : (
-              <>
-                <Text style={styles.technicianModalTitle}>
-                  {translate(technicianDialogMode === 'edit' ? 'Sửa kỹ thuật viên' : 'Thêm tài khoản mới')}
-                </Text>
-                {technicianDialogMode === 'create' && (
-                  <View style={{ flexDirection: 'row', backgroundColor: '#F1F5F9', borderRadius: 8, padding: 3, marginBottom: 12 }}>
-                    <TouchableOpacity
-                      style={{ flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: 6 }}
-                      onPress={() => {
-                        setTechnicianDialogMode(null);
-                        setResidentForm({
-                          fullName: '',
-                          phone: '',
-                          email: '',
-                          apartmentCode: 'G101',
-                          buildingBlock: 'Tòa G',
-                          floorNumber: 1,
-                          residencyRole: 'OWNER',
-                          moveInDate: new Date().toISOString().slice(0, 10),
-                          moveOutDate: '',
-                          isRepresentative: true,
-                        });
-                        setResidentModalMode('create');
-                      }}
-                    >
-                      <Text style={{ fontSize: 13, fontWeight: '600', color: '#64748B' }}>{translate('Cư dân')}</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={{ flex: 1, paddingVertical: 8, alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 6, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 2, elevation: 1 }}
-                    >
-                      <Text style={{ fontSize: 13, fontWeight: '700', color: '#2563EB' }}>{translate('Kỹ thuật viên')}</Text>
-                    </TouchableOpacity>
-                  </View>
-                )}
-                <ScrollView
-                  style={styles.technicianFormScroll}
-                  keyboardShouldPersistTaps="handled"
-                  showsVerticalScrollIndicator={false}
-                >
-                  <Text style={styles.technicianFieldLabel}>{translate('Họ và tên *')}</Text>
-                  <TextInput
-                    style={[styles.technicianFormInput, technicianFieldErrors.fullName && styles.inputErrorBorder]}
-                    value={technicianForm.fullName}
-                    onChangeText={(fullName) => {
-                      setTechnicianForm((current) => ({ ...current, fullName }));
-                      if (technicianFieldErrors.fullName) {
-                        setTechnicianFieldErrors((errs) => ({ ...errs, fullName: undefined }));
-                      }
-                    }}
-                    placeholder={translate('Nhập họ và tên')}
-                    placeholderTextColor="#94A3B8"
-                    autoCapitalize="words"
-                    maxLength={100}
-                  />
-                  {technicianFieldErrors.fullName ? (
-                    <Text style={styles.inlineFieldError}>{technicianFieldErrors.fullName}</Text>
-                  ) : null}
-
-                  <Text style={styles.technicianFieldLabel}>{translate('Số điện thoại *')}</Text>
-                  <TextInput
-                    style={[styles.technicianFormInput, technicianFieldErrors.phone && styles.inputErrorBorder]}
-                    value={technicianForm.phone}
-                    onChangeText={(phone) => {
-                      const digitsOnly = phone.replace(/\D/g, '').slice(0, 10);
-                      setTechnicianForm((current) => ({ ...current, phone: digitsOnly }));
-                      if (technicianFieldErrors.phone) {
-                        setTechnicianFieldErrors((errs) => ({ ...errs, phone: undefined }));
-                      }
-                    }}
-                    placeholder="0905 xxx xxx"
-                    placeholderTextColor="#94A3B8"
-                    keyboardType="phone-pad"
-                    maxLength={10}
-                  />
-                  {technicianFieldErrors.phone ? (
-                    <Text style={styles.inlineFieldError}>{technicianFieldErrors.phone}</Text>
-                  ) : null}
-
-                  <Text style={styles.technicianFieldLabel}>{translate('Email (tùy chọn)')}</Text>
-                  <TextInput
-                    style={[styles.technicianFormInput, technicianFieldErrors.email && styles.inputErrorBorder]}
-                    value={technicianForm.email}
-                    onChangeText={(email) => {
-                      setTechnicianForm((current) => ({ ...current, email }));
-                      if (technicianFieldErrors.email) {
-                        setTechnicianFieldErrors((errs) => ({ ...errs, email: undefined }));
-                      }
-                    }}
-                    placeholder="email@example.com"
-                    placeholderTextColor="#94A3B8"
-                    keyboardType="email-address"
-                    autoCapitalize="none"
-                    maxLength={100}
-                  />
-                  {technicianFieldErrors.email ? (
-                    <Text style={styles.inlineFieldError}>{technicianFieldErrors.email}</Text>
-                  ) : null}
-
-                  <Text style={styles.technicianFieldLabel}>
-                    {translate(technicianDialogMode === 'edit' ? 'Mật khẩu mới (để trống nếu không đổi)' : 'Mật khẩu ban đầu *')}
-                  </Text>
-                  <TextInput
-                    style={[styles.technicianFormInput, technicianFieldErrors.password && styles.inputErrorBorder]}
-                    value={technicianForm.password}
-                    onChangeText={(password) => {
-                      setTechnicianForm((current) => ({ ...current, password }));
-                      if (technicianFieldErrors.password) {
-                        setTechnicianFieldErrors((errs) => ({ ...errs, password: undefined }));
-                      }
-                    }}
-                    placeholder={translate(technicianDialogMode === 'edit' ? 'Để trống nếu giữ nguyên mật khẩu' : 'Ít nhất 6 ký tự')}
-                    placeholderTextColor="#94A3B8"
-                    secureTextEntry
-                    autoCapitalize="none"
-                    maxLength={128}
-                  />
-                  {technicianFieldErrors.password ? (
-                    <Text style={styles.inlineFieldError}>{technicianFieldErrors.password}</Text>
-                  ) : null}
-
-                  <Text style={styles.technicianFieldLabel}>{translate('Chuyên môn *')}</Text>
-                  <View style={styles.technicianSpecialtyChoices}>
-                    {CATEGORIES_LIST.map((specialty) => (
-                      <TouchableOpacity
-                        key={specialty}
-                        style={[
-                          styles.technicianSpecialtyChoice,
-                          technicianForm.specialty === specialty && styles.technicianSpecialtyChoiceActive,
-                        ]}
-                        onPress={() => {
-                          setTechnicianForm((current) => ({ ...current, specialty }));
-                          if (technicianFieldErrors.specialty) {
-                            setTechnicianFieldErrors((errs) => ({ ...errs, specialty: undefined }));
-                          }
-                        }}
-                      >
-                        <Text
-                          style={[
-                            styles.technicianSpecialtyChoiceText,
-                            technicianForm.specialty === specialty && styles.technicianSpecialtyChoiceTextActive,
-                          ]}
-                        >
-                          {translate(CATEGORY_VN[specialty] || 'Hạng mục khác')}
+                    <View style={[styles.cardTopRow, { marginBottom: 12 }]}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.technicianModalTitle}>
+                          {translate("Điều chỉnh sau khóa sổ")}
                         </Text>
+                        <Text style={styles.technicianModalDescription}>
+                          {selectedPayrollForAdjustment?.fullName} • {translate("Tháng")} {bmbPayrollSummary?.month || bmbPayrollMonth}
+                        </Text>
+                      </View>
+                      <TouchableOpacity
+                        style={{ padding: 6, backgroundColor: '#F1F5F9', borderRadius: 16 }}
+                        onPress={() => setBmbAdjustmentModalVisible(false)}
+                      >
+                        <Text style={{ fontSize: 14, fontWeight: '800', color: '#475569' }}>✕</Text>
                       </TouchableOpacity>
-                    ))}
-                  </View>
-                  {technicianFieldErrors.specialty ? (
-                    <Text style={styles.inlineFieldError}>{technicianFieldErrors.specialty}</Text>
-                  ) : null}
+                    </View>
 
-                  <Text style={styles.technicianFieldLabel}>{translate('Khung giờ hoạt động/Ca trực (24 giờ) *')}</Text>
+                    {/* Tóm tắt lương hiện tại */}
+                    {selectedPayrollForAdjustment && (
+                      <View style={{ backgroundColor: '#F8FAFC', borderRadius: 8, padding: 10, marginBottom: 12, borderWidth: 1, borderColor: '#E2E8F0' }}>
+                        <Text style={{ fontSize: 12, color: '#334155' }}>
+                          • {translate("Lương chuẩn:")} {formatCurrency(selectedPayrollForAdjustment.regularSalary ?? selectedPayrollForAdjustment.hourlySalary ?? 0, locale)} ({selectedPayrollForAdjustment.validRegularHours ?? selectedPayrollForAdjustment.validWorkHours ?? 0}h)
+                        </Text>
+                        <Text style={{ fontSize: 12, color: '#334155', marginTop: 2 }}>
+                          • {translate("Lương tăng ca (150%):")} {formatCurrency(selectedPayrollForAdjustment.otSalary ?? 0, locale)} ({selectedPayrollForAdjustment.validOtHours ?? 0}h)
+                        </Text>
+                        <Text style={{ fontSize: 12, color: '#334155', marginTop: 2 }}>
+                          • {translate("Tiền thưởng BMB:")} +{formatCurrency(selectedPayrollForAdjustment.bmbBonus || 0, locale)}
+                        </Text>
+                        <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#16A34A', marginTop: 4 }}>
+                          • {translate("Tổng lương hiện tại:")} {formatCurrency(selectedPayrollForAdjustment.totalSalary, locale)}
+                        </Text>
+                      </View>
+                    )}
 
-                  {/* Preset ca trực mẫu */}
-                  <View style={styles.shiftPresetRow}>
-                    {SHIFT_PRESETS.map((preset) => {
-                      const isSelected =
-                        technicianForm.shiftStartTime === preset.start &&
-                        technicianForm.shiftEndTime === preset.end;
-                      return (
+                    {/* Chọn loại điều chỉnh */}
+                    <Text style={[styles.fieldLabel, { marginBottom: 4 }]}>{translate("Loại điều chỉnh:")}</Text>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
+                      {[
+                        { key: 'REGULAR_HOURS', label: 'Bù giờ công chuẩn (~27.778 đ/h)' },
+                        { key: 'OVERTIME_HOURS', label: 'Bù giờ tăng ca 150% (~41.667 đ/h)' },
+                        { key: 'BONUS', label: 'Thưởng điều chỉnh (VNĐ)' },
+                        { key: 'CORRECTION', label: 'Hiệu chỉnh khác (VNĐ)' },
+                      ].map((typeItem) => (
                         <TouchableOpacity
-                          key={preset.label}
+                          key={typeItem.key}
                           style={[
-                            styles.shiftPresetChip,
-                            isSelected && styles.shiftPresetChipActive,
+                            styles.bmbFilterChip,
+                            bmbAdjustmentType === typeItem.key && styles.bmbFilterChipActive,
+                            { marginBottom: 0, paddingHorizontal: 10, paddingVertical: 5 }
                           ]}
-                          onPress={() => {
-                            setTechnicianForm((cur) => ({
-                              ...cur,
-                              shiftStartTime: preset.start,
-                              shiftEndTime: preset.end,
-                            }));
-                            if (technicianFieldErrors.shift) {
-                              setTechnicianFieldErrors((errs) => ({ ...errs, shift: undefined }));
-                            }
-                          }}
+                          onPress={() => setBmbAdjustmentType(typeItem.key as any)}
                         >
-                          <Text
-                            style={[
-                              styles.shiftPresetChipText,
-                              isSelected && styles.shiftPresetChipTextActive,
-                            ]}
-                          >
-                            {translate(preset.label)} ({preset.start}-{preset.end})
+                          <Text style={[
+                            styles.bmbFilterChipText,
+                            bmbAdjustmentType === typeItem.key && styles.bmbFilterChipTextActive,
+                            { fontSize: 12 }
+                          ]}>
+                            {translate(typeItem.label)}
                           </Text>
                         </TouchableOpacity>
+                      ))}
+                    </View>
+
+                    <Text style={styles.fieldLabel}>
+                      {bmbAdjustmentType === 'REGULAR_HOURS' || bmbAdjustmentType === 'OVERTIME_HOURS'
+                        ? translate("Số giờ điều chỉnh (+ hoặc -):")
+                        : translate("Số tiền điều chỉnh (+ hoặc - VNĐ):")}
+                    </Text>
+                    <TextInput
+                      style={styles.textInputField}
+                      value={bmbAdjustmentValue}
+                      onChangeText={setBmbAdjustmentValue}
+                      keyboardType="numbers-and-punctuation"
+                      placeholder={bmbAdjustmentType === 'REGULAR_HOURS' || bmbAdjustmentType === 'OVERTIME_HOURS' ? "2 hoặc -1.5" : "200000 hoặc -100000"}
+                      placeholderTextColor="#94A3B8"
+                    />
+
+                    {/* Live Preview delta calculation */}
+                    {(() => {
+                      const numVal = Number(bmbAdjustmentValue);
+                      if (isNaN(numVal) || numVal === 0) return null;
+                      let delta = 0;
+                      if (bmbAdjustmentType === 'REGULAR_HOURS') {
+                        delta = Math.round(numVal * (5000000 / 180));
+                      } else if (bmbAdjustmentType === 'OVERTIME_HOURS') {
+                        delta = Math.round(numVal * (7500000 / 180));
+                      } else {
+                        delta = Math.round(numVal);
+                      }
+                      const curTotal = Number(selectedPayrollForAdjustment?.totalSalary || 0);
+                      const newTotal = curTotal + delta;
+
+                      return (
+                        <View style={{ backgroundColor: '#EFF6FF', borderRadius: 8, padding: 10, marginTop: 4, marginBottom: 8, borderWidth: 1, borderColor: '#BFDBFE' }}>
+                          <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#1D4ED8' }}>
+                            {translate("Số tiền điều chỉnh dự kiến:")} {delta > 0 ? '+' : ''}{formatCurrency(delta, locale)}
+                          </Text>
+                          <Text style={{ fontSize: 12, color: '#1E40AF', marginTop: 2 }}>
+                            {translate("Tổng lương sau điều chỉnh:")} <Text style={{ fontWeight: '800' }}>{formatCurrency(newTotal, locale)}</Text>
+                          </Text>
+                        </View>
                       );
-                    })}
-                  </View>
+                    })()}
 
-                  {/* Bộ chọn Giờ bắt đầu - Giờ kết thúc (24h) */}
-                  <View style={styles.shiftSelectorContainer}>
-                    <View style={styles.shiftTimeCol}>
-                      <Text style={styles.shiftSubLabel}>{translate('Giờ bắt đầu')}</Text>
+                    {/* Lý do điều chỉnh (Bắt buộc) */}
+                    <Text style={styles.fieldLabel}>{translate("Lý do điều chỉnh (Bắt buộc) *")}</Text>
+                    <TextInput
+                      style={[styles.textInputField, { height: 60, textAlignVertical: 'top' }]}
+                      value={bmbAdjustmentReason}
+                      onChangeText={setBmbAdjustmentReason}
+                      multiline
+                      placeholder={translate("Nêu rõ nguyên nhân điều chỉnh (sai sót thiết bị chấm công, xác nhận bổ sung...).")}
+                      placeholderTextColor="#94A3B8"
+                    />
+
+                    {/* Ghi chú thêm (Tùy chọn) */}
+                    <Text style={[styles.fieldLabel, { marginTop: 6 }]}>{translate("Ghi chú thêm (Tùy chọn)")}</Text>
+                    <TextInput
+                      style={styles.textInputField}
+                      value={bmbAdjustmentNote}
+                      onChangeText={setBmbAdjustmentNote}
+                      placeholder={translate("Mã biên bản đối soát, số ticket liên quan...")}
+                      placeholderTextColor="#94A3B8"
+                    />
+
+                    {bmbAdjustmentError && (
+                      <Text style={{ fontSize: 12, color: '#DC2626', fontWeight: '600', marginTop: 6 }}>
+                        {bmbAdjustmentError}
+                      </Text>
+                    )}
+
+                    <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'flex-end', marginTop: 14 }}>
                       <TouchableOpacity
-                        style={[styles.timePickerBox, technicianFieldErrors.shift && styles.inputErrorBorder]}
-                        onPress={() => setTimePickerTarget('start')}
+                        style={[styles.primaryActionBtn, { backgroundColor: '#94A3B8', paddingVertical: 8, paddingHorizontal: 14 }]}
+                        onPress={() => setBmbAdjustmentModalVisible(false)}
                       >
-                        <Text style={styles.timePickerValue}>{technicianForm.shiftStartTime}</Text>
-                        <Text style={styles.timePickerDropdownArrow}>⌄</Text>
+                        <Text style={[styles.primaryActionBtnText, { fontSize: 12 }]}>{translate("Hủy")}</Text>
                       </TouchableOpacity>
-                    </View>
-
-                    <Text style={styles.shiftDividerHyphen}>—</Text>
-
-                    <View style={styles.shiftTimeCol}>
-                      <Text style={styles.shiftSubLabel}>{translate('Giờ kết thúc')}</Text>
                       <TouchableOpacity
-                        style={[styles.timePickerBox, technicianFieldErrors.shift && styles.inputErrorBorder]}
-                        onPress={() => setTimePickerTarget('end')}
+                        style={[styles.primaryActionBtn, { backgroundColor: '#7C3AED', paddingVertical: 8, paddingHorizontal: 16 }]}
+                        onPress={handleBmbSubmitAdjustment}
+                        disabled={bmbAdjustmentSubmitting}
                       >
-                        <Text style={styles.timePickerValue}>{technicianForm.shiftEndTime}</Text>
-                        <Text style={styles.timePickerDropdownArrow}>⌄</Text>
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                  {technicianFieldErrors.shift ? (
-                    <Text style={styles.inlineFieldError}>{technicianFieldErrors.shift}</Text>
-                  ) : null}
-
-                  <TouchableOpacity
-                    style={styles.technicianDutyToggle}
-                    onPress={() => setTechnicianForm((current) => ({ ...current, isOnDuty: !current.isOnDuty }))}
-                  >
-                    <View style={[
-                      styles.technicianDutyIndicator,
-                      technicianForm.isOnDuty && styles.technicianDutyIndicatorActive,
-                    ]} />
-                    <Text style={styles.technicianDutyText}>
-                      {translate(technicianForm.isOnDuty ? 'Đang trực' : 'Ngoài ca trực')}
-                    </Text>
-                  </TouchableOpacity>
-                </ScrollView>
-
-                {technicianFormError && (
-                  <Text style={styles.technicianFormError}>{technicianFormError}</Text>
-                )}
-                <View style={styles.technicianModalActions}>
-                  <TouchableOpacity
-                    style={styles.technicianCancelButton}
-                    onPress={closeTechnicianDialog}
-                    disabled={technicianFormBusy}
-                  >
-                    <Text style={styles.technicianCancelButtonText}>{translate('Hủy')}</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[styles.technicianSaveButton, technicianFormBusy && styles.technicianDisabledButton]}
-                    onPress={saveTechnician}
-                    disabled={technicianFormBusy}
-                  >
-                    <Text style={styles.technicianSaveButtonText}>
-                      {technicianFormBusy
-                        ? translate('Đang xử lý...')
-                        : translate(technicianDialogMode === 'edit' ? 'Cập nhật' : 'Tạo tài khoản')}
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-
-                {/* Overlay bộ chọn giờ (24h) */}
-                {timePickerTarget !== null && (
-                  <View style={styles.timePickerOverlay}>
-                    <View style={styles.timePickerCard}>
-                      <View style={styles.cardTopRow}>
-                        <Text style={styles.timePickerTitle}>
-                          {translate(timePickerTarget === 'start' ? 'Chọn giờ bắt đầu (24 giờ)' : 'Chọn giờ kết thúc (24 giờ)')}
+                        <Text style={[styles.primaryActionBtnText, { fontSize: 12.5, fontWeight: '700' }]}>
+                          {bmbAdjustmentSubmitting ? translate("Đang lưu điều chỉnh...") : translate("Lưu điều chỉnh")}
                         </Text>
-                        <TouchableOpacity onPress={() => setTimePickerTarget(null)}>
-                          <Text style={{ fontSize: 16, color: '#64748B', fontWeight: '700' }}>✕</Text>
-                        </TouchableOpacity>
-                      </View>
+                      </TouchableOpacity>
+                    </View>
+                  </AnimatedModalContent>
+                </View>
+              </Modal>
 
-                      <Text style={styles.timePickerSectionTitle}>{translate('Chọn giờ (00 - 23)')}</Text>
-                      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
-                        <View style={styles.timePickerHoursRow}>
-                          {HOURS_24.map((hour) => {
-                            const currentSelectedHour = (timePickerTarget === 'start'
-                              ? technicianForm.shiftStartTime
-                              : technicianForm.shiftEndTime
-                            ).slice(0, 2);
-                            const isHActive = currentSelectedHour === hour;
-                            return (
+              <Modal
+                visible={technicianDialogMode !== null}
+                transparent
+                animationType="fade"
+                onRequestClose={closeTechnicianDialog}
+              >
+                <View style={styles.technicianModalOverlay}>
+                  <AnimatedModalContent visible={technicianDialogMode !== null} style={styles.technicianModalCard}>
+                    {technicianDialogMode === 'delete' ? (
+                      <>
+                        <Text style={styles.technicianModalTitle}>{translate('Xóa kỹ thuật viên')}</Text>
+                        <Text style={styles.technicianModalDescription}>
+                          {translate('Bạn có chắc muốn vô hiệu hóa')} {selectedTechnician?.fullName}?
+                        </Text>
+                        <Text style={styles.technicianModalHint}>
+                          {translate('Tài khoản sẽ bị vô hiệu hóa; lịch sử công việc vẫn được giữ lại.')}
+                        </Text>
+                        {technicianActiveTicketsCount > 0 && (
+                          <View style={{ marginVertical: 10 }}>
+                            <Text style={[styles.fieldLabel, { color: '#B45309', fontWeight: '700' }]}>
+                              {translate('KTV đang có')} {technicianActiveTicketsCount} {translate('sự cố chưa xong. Chọn KTV nhận bàn giao:')}
+                            </Text>
+                            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+                              {technicians
+                                .filter((t) => t.id !== selectedTechnician?.id)
+                                .map((t) => {
+                                  const isSel = handoverTechId === t.id;
+                                  return (
+                                    <TouchableOpacity
+                                      key={t.id}
+                                      style={[
+                                        styles.shiftPresetChip,
+                                        isSel && styles.shiftPresetChipActive,
+                                      ]}
+                                      onPress={() => setHandoverTechId(t.id)}
+                                    >
+                                      <Text
+                                        style={[
+                                          styles.shiftPresetChipText,
+                                          isSel && styles.shiftPresetChipTextActive,
+                                        ]}
+                                      >
+                                        {t.fullName} ({t.specialtyLabel || 'KTV'})
+                                      </Text>
+                                    </TouchableOpacity>
+                                  );
+                                })}
+                            </View>
+                          </View>
+                        )}
+                        {technicianFormError && (
+                          <Text style={styles.technicianFormError}>{technicianFormError}</Text>
+                        )}
+                        <View style={styles.technicianModalActions}>
+                          <TouchableOpacity
+                            style={styles.technicianCancelButton}
+                            onPress={closeTechnicianDialog}
+                            disabled={technicianFormBusy}
+                          >
+                            <Text style={styles.technicianCancelButtonText}>{translate('Hủy')}</Text>
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            style={[styles.technicianConfirmDeleteButton, technicianFormBusy && styles.technicianDisabledButton]}
+                            onPress={deleteTechnician}
+                            disabled={technicianFormBusy}
+                          >
+                            <Text style={styles.technicianConfirmDeleteText}>
+                              {technicianFormBusy ? translate('Đang xử lý...') : translate('Vô hiệu hóa')}
+                            </Text>
+                          </TouchableOpacity>
+                        </View>
+                      </>
+                    ) : (
+                      <>
+                        <Text style={styles.technicianModalTitle}>
+                          {translate(technicianDialogMode === 'edit' ? 'Sửa kỹ thuật viên' : 'Thêm tài khoản mới')}
+                        </Text>
+                        {technicianDialogMode === 'create' && (
+                          <View style={{ flexDirection: 'row', backgroundColor: '#F1F5F9', borderRadius: 8, padding: 3, marginBottom: 12 }}>
+                            <TouchableOpacity
+                              style={{ flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: 6 }}
+                              onPress={() => {
+                                setTechnicianDialogMode(null);
+                                setResidentForm({
+                                  fullName: '',
+                                  phone: '',
+                                  email: '',
+                                  apartmentCode: 'G101',
+                                  buildingBlock: 'Tòa G',
+                                  floorNumber: 1,
+                                  residencyRole: 'OWNER',
+                                  moveInDate: new Date().toISOString().slice(0, 10),
+                                  moveOutDate: '',
+                                  isRepresentative: true,
+                                });
+                                setResidentModalMode('create');
+                              }}
+                            >
+                              <Text style={{ fontSize: 13, fontWeight: '600', color: '#64748B' }}>{translate('Cư dân')}</Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                              style={{ flex: 1, paddingVertical: 8, alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 6, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 2, elevation: 1 }}
+                            >
+                              <Text style={{ fontSize: 13, fontWeight: '700', color: '#2563EB' }}>{translate('Kỹ thuật viên')}</Text>
+                            </TouchableOpacity>
+                          </View>
+                        )}
+                        <ScrollView
+                          style={styles.technicianFormScroll}
+                          keyboardShouldPersistTaps="handled"
+                          showsVerticalScrollIndicator={false}
+                        >
+                          <Text style={styles.technicianFieldLabel}>{translate('Họ và tên *')}</Text>
+                          <TextInput
+                            style={[styles.technicianFormInput, technicianFieldErrors.fullName && styles.inputErrorBorder]}
+                            value={technicianForm.fullName}
+                            onChangeText={(fullName) => {
+                              setTechnicianForm((current) => ({ ...current, fullName }));
+                              if (technicianFieldErrors.fullName) {
+                                setTechnicianFieldErrors((errs) => ({ ...errs, fullName: undefined }));
+                              }
+                            }}
+                            placeholder={translate('Nhập họ và tên')}
+                            placeholderTextColor="#94A3B8"
+                            autoCapitalize="words"
+                            maxLength={100}
+                          />
+                          {technicianFieldErrors.fullName ? (
+                            <Text style={styles.inlineFieldError}>{technicianFieldErrors.fullName}</Text>
+                          ) : null}
+
+                          <Text style={styles.technicianFieldLabel}>{translate('Số điện thoại *')}</Text>
+                          <TextInput
+                            style={[styles.technicianFormInput, technicianFieldErrors.phone && styles.inputErrorBorder]}
+                            value={technicianForm.phone}
+                            onChangeText={(phone) => {
+                              const digitsOnly = phone.replace(/\D/g, '').slice(0, 10);
+                              setTechnicianForm((current) => ({ ...current, phone: digitsOnly }));
+                              if (technicianFieldErrors.phone) {
+                                setTechnicianFieldErrors((errs) => ({ ...errs, phone: undefined }));
+                              }
+                            }}
+                            placeholder="0905 xxx xxx"
+                            placeholderTextColor="#94A3B8"
+                            keyboardType="phone-pad"
+                            maxLength={10}
+                          />
+                          {technicianFieldErrors.phone ? (
+                            <Text style={styles.inlineFieldError}>{technicianFieldErrors.phone}</Text>
+                          ) : null}
+
+                          <Text style={styles.technicianFieldLabel}>{translate('Email (tùy chọn)')}</Text>
+                          <TextInput
+                            style={[styles.technicianFormInput, technicianFieldErrors.email && styles.inputErrorBorder]}
+                            value={technicianForm.email}
+                            onChangeText={(email) => {
+                              setTechnicianForm((current) => ({ ...current, email }));
+                              if (technicianFieldErrors.email) {
+                                setTechnicianFieldErrors((errs) => ({ ...errs, email: undefined }));
+                              }
+                            }}
+                            placeholder="email@example.com"
+                            placeholderTextColor="#94A3B8"
+                            keyboardType="email-address"
+                            autoCapitalize="none"
+                            maxLength={100}
+                          />
+                          {technicianFieldErrors.email ? (
+                            <Text style={styles.inlineFieldError}>{technicianFieldErrors.email}</Text>
+                          ) : null}
+
+                          <Text style={styles.technicianFieldLabel}>
+                            {translate(technicianDialogMode === 'edit' ? 'Mật khẩu mới (để trống nếu không đổi)' : 'Mật khẩu ban đầu *')}
+                          </Text>
+                          <TextInput
+                            style={[styles.technicianFormInput, technicianFieldErrors.password && styles.inputErrorBorder]}
+                            value={technicianForm.password}
+                            onChangeText={(password) => {
+                              setTechnicianForm((current) => ({ ...current, password }));
+                              if (technicianFieldErrors.password) {
+                                setTechnicianFieldErrors((errs) => ({ ...errs, password: undefined }));
+                              }
+                            }}
+                            placeholder={translate(technicianDialogMode === 'edit' ? 'Để trống nếu giữ nguyên mật khẩu' : 'Ít nhất 6 ký tự')}
+                            placeholderTextColor="#94A3B8"
+                            secureTextEntry
+                            autoCapitalize="none"
+                            maxLength={128}
+                          />
+                          {technicianFieldErrors.password ? (
+                            <Text style={styles.inlineFieldError}>{technicianFieldErrors.password}</Text>
+                          ) : null}
+
+                          <Text style={styles.technicianFieldLabel}>{translate('Chuyên môn *')}</Text>
+                          <View style={styles.technicianSpecialtyChoices}>
+                            {CATEGORIES_LIST.map((specialty) => (
                               <TouchableOpacity
-                                key={hour}
-                                style={[styles.hourChip, isHActive && styles.hourChipActive]}
+                                key={specialty}
+                                style={[
+                                  styles.technicianSpecialtyChoice,
+                                  technicianForm.specialty === specialty && styles.technicianSpecialtyChoiceActive,
+                                ]}
                                 onPress={() => {
-                                  const currentMinute = (timePickerTarget === 'start'
-                                    ? technicianForm.shiftStartTime
-                                    : technicianForm.shiftEndTime
-                                  ).slice(3, 5) || '00';
-                                  const newTime = `${hour}:${currentMinute}`;
-                                  setTechnicianForm((cur) => ({
-                                    ...cur,
-                                    [timePickerTarget === 'start' ? 'shiftStartTime' : 'shiftEndTime']: newTime,
-                                  }));
-                                  if (technicianFieldErrors.shift) {
-                                    setTechnicianFieldErrors((errs) => ({ ...errs, shift: undefined }));
+                                  setTechnicianForm((current) => ({ ...current, specialty }));
+                                  if (technicianFieldErrors.specialty) {
+                                    setTechnicianFieldErrors((errs) => ({ ...errs, specialty: undefined }));
                                   }
                                 }}
                               >
-                                <Text style={[styles.hourChipText, isHActive && styles.hourChipTextActive]}>
-                                  {hour}
+                                <Text
+                                  style={[
+                                    styles.technicianSpecialtyChoiceText,
+                                    technicianForm.specialty === specialty && styles.technicianSpecialtyChoiceTextActive,
+                                  ]}
+                                >
+                                  {translate(CATEGORY_VN[specialty] || 'Hạng mục khác')}
                                 </Text>
                               </TouchableOpacity>
-                            );
-                          })}
-                        </View>
-                      </ScrollView>
+                            ))}
+                          </View>
+                          {technicianFieldErrors.specialty ? (
+                            <Text style={styles.inlineFieldError}>{technicianFieldErrors.specialty}</Text>
+                          ) : null}
 
-                      <Text style={styles.timePickerSectionTitle}>{translate('Chọn phút')}</Text>
-                      <View style={styles.timePickerMinutesRow}>
-                        {MINUTES_STEPS.map((minute) => {
-                          const currentSelectedMin = (timePickerTarget === 'start'
-                            ? technicianForm.shiftStartTime
-                            : technicianForm.shiftEndTime
-                          ).slice(3, 5);
-                          const isMActive = currentSelectedMin === minute;
-                          return (
+                          <Text style={styles.technicianFieldLabel}>{translate('Khung giờ hoạt động/Ca trực (24 giờ) *')}</Text>
+
+                          {/* Preset ca trực mẫu */}
+                          <View style={styles.shiftPresetRow}>
+                            {SHIFT_PRESETS.map((preset) => {
+                              const isSelected =
+                                technicianForm.shiftStartTime === preset.start &&
+                                technicianForm.shiftEndTime === preset.end;
+                              return (
+                                <TouchableOpacity
+                                  key={preset.label}
+                                  style={[
+                                    styles.shiftPresetChip,
+                                    isSelected && styles.shiftPresetChipActive,
+                                  ]}
+                                  onPress={() => {
+                                    setTechnicianForm((cur) => ({
+                                      ...cur,
+                                      shiftStartTime: preset.start,
+                                      shiftEndTime: preset.end,
+                                    }));
+                                    if (technicianFieldErrors.shift) {
+                                      setTechnicianFieldErrors((errs) => ({ ...errs, shift: undefined }));
+                                    }
+                                  }}
+                                >
+                                  <Text
+                                    style={[
+                                      styles.shiftPresetChipText,
+                                      isSelected && styles.shiftPresetChipTextActive,
+                                    ]}
+                                  >
+                                    {translate(preset.label)} ({preset.start}-{preset.end})
+                                  </Text>
+                                </TouchableOpacity>
+                              );
+                            })}
+                          </View>
+
+                          {/* Bộ chọn Giờ bắt đầu - Giờ kết thúc (24h) */}
+                          <View style={styles.shiftSelectorContainer}>
+                            <View style={styles.shiftTimeCol}>
+                              <Text style={styles.shiftSubLabel}>{translate('Giờ bắt đầu')}</Text>
+                              <TouchableOpacity
+                                style={[styles.timePickerBox, technicianFieldErrors.shift && styles.inputErrorBorder]}
+                                onPress={() => setTimePickerTarget('start')}
+                              >
+                                <Text style={styles.timePickerValue}>{technicianForm.shiftStartTime}</Text>
+                                <Text style={styles.timePickerDropdownArrow}>⌄</Text>
+                              </TouchableOpacity>
+                            </View>
+
+                            <Text style={styles.shiftDividerHyphen}>—</Text>
+
+                            <View style={styles.shiftTimeCol}>
+                              <Text style={styles.shiftSubLabel}>{translate('Giờ kết thúc')}</Text>
+                              <TouchableOpacity
+                                style={[styles.timePickerBox, technicianFieldErrors.shift && styles.inputErrorBorder]}
+                                onPress={() => setTimePickerTarget('end')}
+                              >
+                                <Text style={styles.timePickerValue}>{technicianForm.shiftEndTime}</Text>
+                                <Text style={styles.timePickerDropdownArrow}>⌄</Text>
+                              </TouchableOpacity>
+                            </View>
+                          </View>
+                          {technicianFieldErrors.shift ? (
+                            <Text style={styles.inlineFieldError}>{technicianFieldErrors.shift}</Text>
+                          ) : null}
+
+                          <TouchableOpacity
+                            style={styles.technicianDutyToggle}
+                            onPress={() => setTechnicianForm((current) => ({ ...current, isOnDuty: !current.isOnDuty }))}
+                          >
+                            <View style={[
+                              styles.technicianDutyIndicator,
+                              technicianForm.isOnDuty && styles.technicianDutyIndicatorActive,
+                            ]} />
+                            <Text style={styles.technicianDutyText}>
+                              {translate(technicianForm.isOnDuty ? 'Đang trực' : 'Ngoài ca trực')}
+                            </Text>
+                          </TouchableOpacity>
+                        </ScrollView>
+
+                        {technicianFormError && (
+                          <Text style={styles.technicianFormError}>{technicianFormError}</Text>
+                        )}
+                        <View style={styles.technicianModalActions}>
+                          <TouchableOpacity
+                            style={styles.technicianCancelButton}
+                            onPress={closeTechnicianDialog}
+                            disabled={technicianFormBusy}
+                          >
+                            <Text style={styles.technicianCancelButtonText}>{translate('Hủy')}</Text>
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            style={[styles.technicianSaveButton, technicianFormBusy && styles.technicianDisabledButton]}
+                            onPress={saveTechnician}
+                            disabled={technicianFormBusy}
+                          >
+                            <Text style={styles.technicianSaveButtonText}>
+                              {technicianFormBusy
+                                ? translate('Đang xử lý...')
+                                : translate(technicianDialogMode === 'edit' ? 'Cập nhật' : 'Tạo tài khoản')}
+                            </Text>
+                          </TouchableOpacity>
+                        </View>
+
+                        {/* Overlay bộ chọn giờ (24h) */}
+                        {timePickerTarget !== null && (
+                          <View style={styles.timePickerOverlay}>
+                            <View style={styles.timePickerCard}>
+                              <View style={styles.cardTopRow}>
+                                <Text style={styles.timePickerTitle}>
+                                  {translate(timePickerTarget === 'start' ? 'Chọn giờ bắt đầu (24 giờ)' : 'Chọn giờ kết thúc (24 giờ)')}
+                                </Text>
+                                <TouchableOpacity onPress={() => setTimePickerTarget(null)}>
+                                  <Text style={{ fontSize: 16, color: '#64748B', fontWeight: '700' }}>✕</Text>
+                                </TouchableOpacity>
+                              </View>
+
+                              <Text style={styles.timePickerSectionTitle}>{translate('Chọn giờ (00 - 23)')}</Text>
+                              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
+                                <View style={styles.timePickerHoursRow}>
+                                  {HOURS_24.map((hour) => {
+                                    const currentSelectedHour = (timePickerTarget === 'start'
+                                      ? technicianForm.shiftStartTime
+                                      : technicianForm.shiftEndTime
+                                    ).slice(0, 2);
+                                    const isHActive = currentSelectedHour === hour;
+                                    return (
+                                      <TouchableOpacity
+                                        key={hour}
+                                        style={[styles.hourChip, isHActive && styles.hourChipActive]}
+                                        onPress={() => {
+                                          const currentMinute = (timePickerTarget === 'start'
+                                            ? technicianForm.shiftStartTime
+                                            : technicianForm.shiftEndTime
+                                          ).slice(3, 5) || '00';
+                                          const newTime = `${hour}:${currentMinute}`;
+                                          setTechnicianForm((cur) => ({
+                                            ...cur,
+                                            [timePickerTarget === 'start' ? 'shiftStartTime' : 'shiftEndTime']: newTime,
+                                          }));
+                                          if (technicianFieldErrors.shift) {
+                                            setTechnicianFieldErrors((errs) => ({ ...errs, shift: undefined }));
+                                          }
+                                        }}
+                                      >
+                                        <Text style={[styles.hourChipText, isHActive && styles.hourChipTextActive]}>
+                                          {hour}
+                                        </Text>
+                                      </TouchableOpacity>
+                                    );
+                                  })}
+                                </View>
+                              </ScrollView>
+
+                              <Text style={styles.timePickerSectionTitle}>{translate('Chọn phút')}</Text>
+                              <View style={styles.timePickerMinutesRow}>
+                                {MINUTES_STEPS.map((minute) => {
+                                  const currentSelectedMin = (timePickerTarget === 'start'
+                                    ? technicianForm.shiftStartTime
+                                    : technicianForm.shiftEndTime
+                                  ).slice(3, 5);
+                                  const isMActive = currentSelectedMin === minute;
+                                  return (
+                                    <TouchableOpacity
+                                      key={minute}
+                                      style={[styles.minuteChip, isMActive && styles.minuteChipActive]}
+                                      onPress={() => {
+                                        const currentHour = (timePickerTarget === 'start'
+                                          ? technicianForm.shiftStartTime
+                                          : technicianForm.shiftEndTime
+                                        ).slice(0, 2) || '08';
+                                        const newTime = `${currentHour}:${minute}`;
+                                        setTechnicianForm((cur) => ({
+                                          ...cur,
+                                          [timePickerTarget === 'start' ? 'shiftStartTime' : 'shiftEndTime']: newTime,
+                                        }));
+                                        if (technicianFieldErrors.shift) {
+                                          setTechnicianFieldErrors((errs) => ({ ...errs, shift: undefined }));
+                                        }
+                                      }}
+                                    >
+                                      <Text style={[styles.minuteChipText, isMActive && styles.minuteChipTextActive]}>
+                                        :{minute}
+                                      </Text>
+                                    </TouchableOpacity>
+                                  );
+                                })}
+                              </View>
+
+                              <TouchableOpacity
+                                style={styles.timePickerDoneBtn}
+                                onPress={() => setTimePickerTarget(null)}
+                              >
+                                <Text style={styles.timePickerDoneText}>{translate('Xác nhận giờ')}</Text>
+                              </TouchableOpacity>
+                            </View>
+                          </View>
+                        )}
+                      </>
+                    )}
+                  </AnimatedModalContent>
+                </View></Modal>
+
+              {/* Modal Quản lý Cư dân (Thêm / Sửa / Đặt lại mật khẩu) */}
+              <Modal
+                visible={residentModalMode !== null}
+                transparent
+                animationType="fade"
+                onRequestClose={() => setResidentModalMode(null)}
+              >
+                <View style={styles.technicianModalOverlay}>
+                  <View style={styles.technicianModalCard}>
+                    {residentModalMode === 'reset_password' ? (
+                      <>
+                        <Text style={styles.technicianModalTitle}>{translate('Đặt lại mật khẩu cư dân')}</Text>
+                        <Text style={styles.technicianModalDescription}>
+                          {translate('Cư dân:')} {selectedResident?.fullName} ({selectedResident?.phone})
+                        </Text>
+                        <Text style={styles.fieldLabel}>{translate('Mật khẩu mới (tùy chọn, để trống để tự sinh mật khẩu tạm)')}</Text>
+                        <TextInput
+                          style={styles.technicianFormInput}
+                          value={newPasswordInput}
+                          onChangeText={setNewPasswordInput}
+                          secureTextEntry
+                          placeholder="Để trống để tự tạo mật khẩu tạm thời 10 ký tự"
+                          placeholderTextColor="#94A3B8"
+                        />
+                        <View style={styles.technicianModalActions}>
+                          <TouchableOpacity
+                            style={styles.technicianCancelButton}
+                            onPress={() => setResidentModalMode(null)}
+                          >
+                            <Text style={styles.technicianCancelButtonText}>{translate('Hủy')}</Text>
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            style={[styles.primaryActionBtn, { flex: 1, paddingVertical: 10, opacity: residentModalBusy ? 0.7 : 1 }]}
+                            disabled={residentModalBusy}
+                            onPress={handleResetResidentPassword}
+                          >
+                            {residentModalBusy ? (
+                              <ActivityIndicator color="#FFFFFF" size="small" />
+                            ) : (
+                              <Text style={styles.primaryActionBtnText}>{translate('Xác nhận đặt lại')}</Text>
+                            )}
+                          </TouchableOpacity>
+                        </View>
+                      </>
+                    ) : (
+                      <>
+                        <Text style={styles.technicianModalTitle}>
+                          {translate(residentModalMode === 'edit' ? 'Sửa thông tin cư dân' : 'Thêm tài khoản mới')}
+                        </Text>
+                        {residentModalMode === 'create' && (
+                          <View style={{ flexDirection: 'row', backgroundColor: '#F1F5F9', borderRadius: 8, padding: 3, marginBottom: 12 }}>
                             <TouchableOpacity
-                              key={minute}
-                              style={[styles.minuteChip, isMActive && styles.minuteChipActive]}
+                              style={{ flex: 1, paddingVertical: 8, alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 6, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 2, elevation: 1 }}
+                            >
+                              <Text style={{ fontSize: 13, fontWeight: '700', color: '#2563EB' }}>{translate('Cư dân')}</Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                              style={{ flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: 6 }}
                               onPress={() => {
-                                const currentHour = (timePickerTarget === 'start'
-                                  ? technicianForm.shiftStartTime
-                                  : technicianForm.shiftEndTime
-                                ).slice(0, 2) || '08';
-                                const newTime = `${currentHour}:${minute}`;
-                                setTechnicianForm((cur) => ({
-                                  ...cur,
-                                  [timePickerTarget === 'start' ? 'shiftStartTime' : 'shiftEndTime']: newTime,
-                                }));
-                                if (technicianFieldErrors.shift) {
-                                  setTechnicianFieldErrors((errs) => ({ ...errs, shift: undefined }));
-                                }
+                                setResidentModalMode(null);
+                                openCreateTechnician();
                               }}
                             >
-                              <Text style={[styles.minuteChipText, isMActive && styles.minuteChipTextActive]}>
-                                :{minute}
-                              </Text>
+                              <Text style={{ fontSize: 13, fontWeight: '600', color: '#64748B' }}>{translate('Kỹ thuật viên')}</Text>
                             </TouchableOpacity>
-                          );
-                        })}
-                      </View>
+                          </View>
+                        )}
+                        <ScrollView style={styles.technicianFormScroll} showsVerticalScrollIndicator={false}>
+                          {residentModalMode === 'create' && (
+                            <View style={{ backgroundColor: '#EFF6FF', borderRadius: 8, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: '#BFDBFE' }}>
+                              <Text style={{ fontSize: 13, color: '#1E40AF', lineHeight: 18 }}>
+                                {translate('ℹ️ Hệ thống sẽ tự động tạo mật khẩu tạm thời an toàn. Sau khi bấm "Lưu thông tin", mật khẩu sẽ được hiển thị để bạn bàn giao cho cư dân.')}
+                              </Text>
+                            </View>
+                          )}
+
+                          {residentModalError && (
+                            <View style={{ backgroundColor: '#FEE2E2', borderWidth: 1, borderColor: '#F87171', borderRadius: 8, padding: 12, marginBottom: 12 }}>
+                              <Text style={{ color: '#B91C1C', fontSize: 13, fontWeight: '700', lineHeight: 18 }}>
+                                {residentModalError}
+                              </Text>
+                            </View>
+                          )}
+
+                          <Text style={styles.technicianFieldLabel}>{translate('Họ và tên *')}</Text>
+                          <TextInput
+                            style={styles.technicianFormInput}
+                            value={residentForm.fullName}
+                            onChangeText={(val) => {
+                              setResidentModalError(null);
+                              setResidentForm((f) => ({ ...f, fullName: val }));
+                            }}
+                            placeholder="Nguyễn Văn A"
+                            placeholderTextColor="#94A3B8"
+                          />
+
+                          <Text style={styles.technicianFieldLabel}>{translate('Số điện thoại *')}</Text>
+                          <TextInput
+                            style={styles.technicianFormInput}
+                            value={residentForm.phone}
+                            onChangeText={(val) => {
+                              setResidentModalError(null);
+                              setResidentForm((f) => ({ ...f, phone: val.replace(/[^\d]/g, '').slice(0, 10) }));
+                            }}
+                            keyboardType="phone-pad"
+                            maxLength={10}
+                            placeholder="0905123456"
+                            placeholderTextColor="#94A3B8"
+                          />
+
+                          <Text style={styles.technicianFieldLabel}>{translate('Email cư dân (dùng để khôi phục mật khẩu khi quên)')}</Text>
+                          <TextInput
+                            style={styles.technicianFormInput}
+                            value={residentForm.email}
+                            onChangeText={(val) => {
+                              setResidentModalError(null);
+                              setResidentForm((f) => ({ ...f, email: val }));
+                            }}
+                            keyboardType="email-address"
+                            autoCapitalize="none"
+                            placeholder="email@example.com"
+                            placeholderTextColor="#94A3B8"
+                          />
+
+                          {/* LỰA CHỌN CĂN HỘ PHÂN CẤP (TÒA -> TẦNG -> PHÒNG) */}
+                          <Text style={[styles.technicianFieldLabel, { marginTop: 14 }]}>
+                            {translate('Căn hộ cư trú (Hệ thống 75 phòng Tòa G, F, E) *')}
+                          </Text>
+
+                          {/* 1. Chọn Tòa: G, F, E */}
+                          <Text style={{ fontSize: 12, fontWeight: '600', color: '#64748B', marginTop: 4, marginBottom: 4 }}>
+                            {translate('1. Tòa nhà:')}
+                          </Text>
+                          <View style={{ flexDirection: 'row', gap: 8 }}>
+                            {(['G', 'F', 'E'] as const).map((blockCode) => {
+                              const isSel = residentForm.buildingBlock.includes(blockCode) || residentForm.apartmentCode.startsWith(blockCode);
+                              return (
+                                <TouchableOpacity
+                                  key={blockCode}
+                                  style={{
+                                    flex: 1,
+                                    paddingVertical: 8,
+                                    borderRadius: 6,
+                                    alignItems: 'center',
+                                    backgroundColor: isSel ? '#2563EB' : '#F1F5F9',
+                                    borderWidth: 1,
+                                    borderColor: isSel ? '#1D4ED8' : '#CBD5E1',
+                                  }}
+                                  onPress={() => {
+                                    setResidentModalError(null);
+                                    const newBlock = `Tòa ${blockCode}`;
+                                    const fl = residentForm.floorNumber || 1;
+                                    const currRoomNum = residentForm.apartmentCode.slice(2) || '01';
+                                    const newCode = `${blockCode}${fl}${currRoomNum}`;
+                                    setResidentForm((f) => ({
+                                      ...f,
+                                      buildingBlock: newBlock,
+                                      apartmentCode: newCode,
+                                    }));
+                                  }}
+                                >
+                                  <Text style={{ fontSize: 13, fontWeight: '700', color: isSel ? '#FFFFFF' : '#334155' }}>
+                                    Tòa {blockCode}
+                                  </Text>
+                                </TouchableOpacity>
+                              );
+                            })}
+                          </View>
+
+                          {/* 2. Chọn Tầng: 1..5 */}
+                          <Text style={{ fontSize: 12, fontWeight: '600', color: '#64748B', marginTop: 8, marginBottom: 4 }}>
+                            {translate('2. Tầng số:')}
+                          </Text>
+                          <View style={{ flexDirection: 'row', gap: 6 }}>
+                            {[1, 2, 3, 4, 5].map((fl) => {
+                              const isSel = residentForm.floorNumber === fl;
+                              return (
+                                <TouchableOpacity
+                                  key={fl}
+                                  style={{
+                                    flex: 1,
+                                    paddingVertical: 8,
+                                    borderRadius: 6,
+                                    alignItems: 'center',
+                                    backgroundColor: isSel ? '#2563EB' : '#F1F5F9',
+                                    borderWidth: 1,
+                                    borderColor: isSel ? '#1D4ED8' : '#CBD5E1',
+                                  }}
+                                  onPress={() => {
+                                    setResidentModalError(null);
+                                    const bCode = residentForm.apartmentCode[0] || 'G';
+                                    const currRoomNum = residentForm.apartmentCode.slice(2) || '01';
+                                    const newCode = `${bCode}${fl}${currRoomNum}`;
+                                    setResidentForm((f) => ({
+                                      ...f,
+                                      floorNumber: fl,
+                                      apartmentCode: newCode,
+                                    }));
+                                  }}
+                                >
+                                  <Text style={{ fontSize: 13, fontWeight: '700', color: isSel ? '#FFFFFF' : '#334155' }}>
+                                    Tầng {fl}
+                                  </Text>
+                                </TouchableOpacity>
+                              );
+                            })}
+                          </View>
+
+                          {/* 3. Chọn Phòng: 01..05 */}
+                          <Text style={{ fontSize: 12, fontWeight: '600', color: '#64748B', marginTop: 8, marginBottom: 4 }}>
+                            {translate('3. Số phòng:')}
+                          </Text>
+                          <View style={{ flexDirection: 'row', gap: 6 }}>
+                            {[1, 2, 3, 4, 5].map((rm) => {
+                              const rmStr = String(rm).padStart(2, '0');
+                              const bCode = residentForm.apartmentCode[0] || 'G';
+                              const fl = residentForm.floorNumber || 1;
+                              const targetCode = `${bCode}${fl}${rmStr}`;
+                              const isSel = residentForm.apartmentCode === targetCode;
+                              return (
+                                <TouchableOpacity
+                                  key={rm}
+                                  style={{
+                                    flex: 1,
+                                    paddingVertical: 8,
+                                    borderRadius: 6,
+                                    alignItems: 'center',
+                                    backgroundColor: isSel ? '#2563EB' : '#F1F5F9',
+                                    borderWidth: 1,
+                                    borderColor: isSel ? '#1D4ED8' : '#CBD5E1',
+                                  }}
+                                  onPress={() => {
+                                    setResidentModalError(null);
+                                    setResidentForm((f) => ({
+                                      ...f,
+                                      apartmentCode: targetCode,
+                                    }));
+                                  }}
+                                >
+                                  <Text style={{ fontSize: 13, fontWeight: '700', color: isSel ? '#FFFFFF' : '#334155' }}>
+                                    Phòng {rmStr}
+                                  </Text>
+                                </TouchableOpacity>
+                              );
+                            })}
+                          </View>
+
+                          {/* Thẻ hiển thị xác nhận phòng đã chọn */}
+                          <View style={{ backgroundColor: '#F0FDF4', borderColor: '#86EFAC', borderWidth: 1, borderRadius: 8, padding: 12, marginTop: 10, marginBottom: 6 }}>
+                            <Text style={{ fontWeight: '800', color: '#166534', fontSize: 14 }}>
+                              Căn hộ đã chọn: Căn {residentForm.apartmentCode} ({residentForm.buildingBlock}, Tầng {residentForm.floorNumber})
+                            </Text>
+                            <Text style={{ color: '#15803D', fontSize: 12, marginTop: 4 }}>
+                              Địa chỉ: Đại học Duy Tân, Hòa Khánh Nam, Đà Nẵng
+                            </Text>
+                            <Text style={{ color: '#7C3AED', fontSize: 12, fontWeight: '700', marginTop: 2 }}>
+                              Vị trí mã QR: Căn hộ {residentForm.apartmentCode}
+                            </Text>
+                          </View>
+
+                          {/* Vai trò cư trú */}
+                          <Text style={[styles.technicianFieldLabel, { marginTop: 12 }]}>{translate('Vai trò cư trú *')}</Text>
+                          <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
+                            {(['OWNER', 'TENANT', 'MEMBER'] as const).map((r) => {
+                              const label = r === 'OWNER' ? 'Chủ sở hữu' : r === 'TENANT' ? 'Khách thuê' : 'Thành viên';
+                              const isSel = (residentForm.residencyRole || 'TENANT') === r;
+                              return (
+                                <TouchableOpacity
+                                  key={r}
+                                  style={{
+                                    flex: 1,
+                                    paddingVertical: 10,
+                                    borderRadius: 6,
+                                    alignItems: 'center',
+                                    backgroundColor: isSel ? '#2563EB' : '#F1F5F9',
+                                    borderWidth: 1,
+                                    borderColor: isSel ? '#1D4ED8' : '#CBD5E1',
+                                  }}
+                                  onPress={() => setResidentForm((f) => ({ ...f, residencyRole: r, isRepresentative: r === 'OWNER' }))}
+                                >
+                                  <Text style={{ fontSize: 12, fontWeight: '600', color: isSel ? '#FFFFFF' : '#334155' }}>
+                                    {translate(label)}
+                                  </Text>
+                                </TouchableOpacity>
+                              );
+                            })}
+                          </View>
+
+                          <Text style={[styles.technicianFieldLabel, { marginTop: 12 }]}>{translate('Ngày chuyển vào *')}</Text>
+                          <TextInput
+                            style={styles.technicianFormInput}
+                            value={residentForm.moveInDate}
+                            onChangeText={(val) => setResidentForm((f) => ({ ...f, moveInDate: val }))}
+                            placeholder="YYYY-MM-DD"
+                            placeholderTextColor="#94A3B8"
+                          />
+
+                          <Text style={styles.technicianFieldLabel}>{translate('Ngày chuyển đi dự kiến (tùy chọn)')}</Text>
+                          <TextInput
+                            style={styles.technicianFormInput}
+                            value={residentForm.moveOutDate}
+                            onChangeText={(val) => setResidentForm((f) => ({ ...f, moveOutDate: val }))}
+                            placeholder="YYYY-MM-DD (để trống nếu chưa xác định)"
+                            placeholderTextColor="#94A3B8"
+                          />
+                        </ScrollView>
+
+                        <View style={styles.technicianModalActions}>
+                          <TouchableOpacity
+                            style={styles.technicianCancelButton}
+                            onPress={() => {
+                              setResidentModalError(null);
+                              setResidentModalMode(null);
+                            }}
+                          >
+                            <Text style={styles.technicianCancelButtonText}>{translate('Hủy')}</Text>
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            style={[styles.primaryActionBtn, { flex: 1, paddingVertical: 10, opacity: residentModalBusy ? 0.7 : 1 }]}
+                            disabled={residentModalBusy}
+                            onPress={handleSaveResident}
+                          >
+                            {residentModalBusy ? (
+                              <ActivityIndicator color="#FFFFFF" size="small" />
+                            ) : (
+                              <Text style={styles.primaryActionBtnText}>{translate('Lưu thông tin')}</Text>
+                            )}
+                          </TouchableOpacity>
+                        </View>
+                      </>
+                    )}
+                  </View>
+                </View>
+              </Modal>
+
+              {/* Modal Thông báo Mật khẩu tạm thời cho BMB */}
+              <Modal
+                visible={createdTempPasswordData !== null}
+                transparent
+                animationType="fade"
+                onRequestClose={() => setCreatedTempPasswordData(null)}
+              >
+                <View style={styles.technicianModalOverlay}>
+                  <View style={styles.technicianModalCard}>
+                    <Text style={styles.technicianModalTitle}>{translate('Mật khẩu tạm thời của Cư dân')}</Text>
+                    <Text style={styles.technicianModalDescription}>
+                      {translate('Tài khoản đã được cập nhật trên hệ thống. Hãy sao chép mật khẩu bên dưới và bàn giao trực tiếp cho cư dân:')}
+                    </Text>
+                    <View style={{ backgroundColor: '#F8FAFC', borderRadius: 8, padding: 12, marginVertical: 10, borderWidth: 1, borderColor: '#E2E8F0' }}>
+                      <Text style={{ fontSize: 13, color: '#334155' }}>
+                        <Text style={{ fontWeight: '700' }}>Cư dân:</Text> {createdTempPasswordData?.residentName} ({createdTempPasswordData?.phone})
+                      </Text>
+                      <Text style={{ fontSize: 13, color: '#334155', marginTop: 4 }}>
+                        <Text style={{ fontWeight: '700' }}>Căn hộ:</Text> {createdTempPasswordData?.apartmentCode}
+                      </Text>
+                    </View>
+
+                    <View style={{ backgroundColor: '#EFF6FF', borderRadius: 8, padding: 16, alignItems: 'center', borderWidth: 1, borderColor: '#BFDBFE', marginVertical: 8 }}>
+                      <Text style={{ fontSize: 12, color: '#1E40AF', fontWeight: '600', marginBottom: 4 }}>
+                        {translate('MẬT KHẨU TẠM THỜI (HIỂN THỊ 1 LẦN DUY NHẤT)')}
+                      </Text>
+                      <Text style={{ fontSize: 24, fontWeight: '800', letterSpacing: 2, color: '#1D4ED8', fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace' }}>
+                        {createdTempPasswordData?.temporaryPassword}
+                      </Text>
+                      <TouchableOpacity
+                        style={{ marginTop: 10, backgroundColor: '#2563EB', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 6 }}
+                        onPress={() => {
+                          if (createdTempPasswordData?.temporaryPassword) {
+                            if (typeof navigator !== 'undefined' && (navigator as any).clipboard) {
+                              (navigator as any).clipboard.writeText(createdTempPasswordData.temporaryPassword);
+                            }
+                            showToast(translate('Đã sao chép mật khẩu vào bộ nhớ tạm!'));
+                          }
+                        }}
+                      >
+                        <Text style={{ color: '#FFFFFF', fontWeight: '600', fontSize: 13 }}>{translate('Sao chép mật khẩu')}</Text>
+                      </TouchableOpacity>
+                    </View>
+
+                    <Text style={{ fontSize: 12, color: '#B45309', backgroundColor: '#FEF3C7', padding: 10, borderRadius: 6, marginVertical: 6 }}>
+                      {translate('Vì lý do an toàn, mật khẩu tạm thời này chỉ hiển thị một lần. Cư dân sẽ bắt buộc đổi mật khẩu mới ở lần đăng nhập đầu tiên.')}
+                    </Text>
+
+                    <TouchableOpacity
+                      style={[styles.primaryActionBtn, { marginTop: 12, paddingVertical: 12 }]}
+                      onPress={() => setCreatedTempPasswordData(null)}
+                    >
+                      <Text style={styles.primaryActionBtnText}>{translate('Đã ghi nhận & Đóng')}</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              </Modal>
+
+              {/* Modal Đổi mật khẩu lần đầu bắt buộc cho Cư dân */}
+              <Modal
+                visible={showFirstLoginPasswordModal}
+                transparent
+                animationType="fade"
+                onRequestClose={() => { }}
+              >
+                <View style={styles.technicianModalOverlay}>
+                  <View style={styles.technicianModalCard}>
+                    <Text style={styles.technicianModalTitle}>{translate('Đổi mật khẩu lần đầu')}</Text>
+                    <Text style={styles.technicianModalDescription}>
+                      {translate('Để bảo vệ an toàn cho tài khoản, quý cư dân vui lòng thiết lập mật khẩu mới trước khi bắt đầu sử dụng ứng dụng.')}
+                    </Text>
+
+                    <View style={{ marginTop: 12 }}>
+                      <Text style={styles.fieldLabel}>{translate('Mật khẩu tạm thời hiện tại *')}</Text>
+                      <TextInput
+                        style={styles.technicianFormInput}
+                        value={firstLoginCurrentPassword}
+                        onChangeText={setFirstLoginCurrentPassword}
+                        secureTextEntry
+                        placeholder={translate('Nhập mật khẩu tạm đã nhận')}
+                        placeholderTextColor="#94A3B8"
+                      />
+
+                      <Text style={[styles.fieldLabel, { marginTop: 10 }]}>{translate('Mật khẩu mới (tối thiểu 6 ký tự) *')}</Text>
+                      <TextInput
+                        style={styles.technicianFormInput}
+                        value={firstLoginNewPassword}
+                        onChangeText={setFirstLoginNewPassword}
+                        secureTextEntry
+                        placeholder={translate('Nhập mật khẩu mới')}
+                        placeholderTextColor="#94A3B8"
+                      />
+
+                      <Text style={[styles.fieldLabel, { marginTop: 10 }]}>{translate('Xác nhận mật khẩu mới *')}</Text>
+                      <TextInput
+                        style={styles.technicianFormInput}
+                        value={firstLoginConfirmPassword}
+                        onChangeText={setFirstLoginConfirmPassword}
+                        secureTextEntry
+                        placeholder={translate('Nhập lại mật khẩu mới')}
+                        placeholderTextColor="#94A3B8"
+                      />
 
                       <TouchableOpacity
-                        style={styles.timePickerDoneBtn}
-                        onPress={() => setTimePickerTarget(null)}
+                        style={[styles.primaryActionBtn, { marginTop: 20, paddingVertical: 12 }, firstLoginBusy && { opacity: 0.6 }]}
+                        onPress={handleChangePasswordFirstLogin}
+                        disabled={firstLoginBusy}
                       >
-                        <Text style={styles.timePickerDoneText}>{translate('Xác nhận giờ')}</Text>
+                        {firstLoginBusy ? (
+                          <ActivityIndicator color="#FFFFFF" />
+                        ) : (
+                          <Text style={styles.primaryActionBtnText}>{translate('Xác nhận & Bắt đầu sử dụng')}</Text>
+                        )}
                       </TouchableOpacity>
                     </View>
                   </View>
-                )}
-              </>
-            )}
-          </AnimatedModalContent>
-        </View></Modal>
-
-      {/* Modal Quản lý Cư dân (Thêm / Sửa / Đặt lại mật khẩu) */}
-      <Modal
-        visible={residentModalMode !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setResidentModalMode(null)}
-      >
-        <View style={styles.technicianModalOverlay}>
-          <View style={styles.technicianModalCard}>
-            {residentModalMode === 'reset_password' ? (
-              <>
-                <Text style={styles.technicianModalTitle}>{translate('Đặt lại mật khẩu cư dân')}</Text>
-                <Text style={styles.technicianModalDescription}>
-                  {translate('Cư dân:')} {selectedResident?.fullName} ({selectedResident?.phone})
-                </Text>
-                <Text style={styles.fieldLabel}>{translate('Mật khẩu mới (tùy chọn, để trống để tự sinh mật khẩu tạm)')}</Text>
-                <TextInput
-                  style={styles.technicianFormInput}
-                  value={newPasswordInput}
-                  onChangeText={setNewPasswordInput}
-                  secureTextEntry
-                  placeholder="Để trống để tự tạo mật khẩu tạm thời 10 ký tự"
-                  placeholderTextColor="#94A3B8"
-                />
-                <View style={styles.technicianModalActions}>
-                  <TouchableOpacity
-                    style={styles.technicianCancelButton}
-                    onPress={() => setResidentModalMode(null)}
-                  >
-                    <Text style={styles.technicianCancelButtonText}>{translate('Hủy')}</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[styles.primaryActionBtn, { flex: 1, paddingVertical: 10, opacity: residentModalBusy ? 0.7 : 1 }]}
-                    disabled={residentModalBusy}
-                    onPress={handleResetResidentPassword}
-                  >
-                    {residentModalBusy ? (
-                      <ActivityIndicator color="#FFFFFF" size="small" />
-                    ) : (
-                      <Text style={styles.primaryActionBtnText}>{translate('Xác nhận đặt lại')}</Text>
-                    )}
-                  </TouchableOpacity>
                 </View>
-              </>
-            ) : (
-              <>
-                <Text style={styles.technicianModalTitle}>
-                  {translate(residentModalMode === 'edit' ? 'Sửa thông tin cư dân' : 'Thêm tài khoản mới')}
-                </Text>
-                {residentModalMode === 'create' && (
-                  <View style={{ flexDirection: 'row', backgroundColor: '#F1F5F9', borderRadius: 8, padding: 3, marginBottom: 12 }}>
-                    <TouchableOpacity
-                      style={{ flex: 1, paddingVertical: 8, alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 6, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 2, elevation: 1 }}
-                    >
-                      <Text style={{ fontSize: 13, fontWeight: '700', color: '#2563EB' }}>{translate('Cư dân')}</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={{ flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: 6 }}
-                      onPress={() => {
-                        setResidentModalMode(null);
-                        openCreateTechnician();
-                      }}
-                    >
-                      <Text style={{ fontSize: 13, fontWeight: '600', color: '#64748B' }}>{translate('Kỹ thuật viên')}</Text>
-                    </TouchableOpacity>
-                  </View>
-                )}
-                <ScrollView style={styles.technicianFormScroll} showsVerticalScrollIndicator={false}>
-                  {residentModalMode === 'create' && (
-                    <View style={{ backgroundColor: '#EFF6FF', borderRadius: 8, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: '#BFDBFE' }}>
-                      <Text style={{ fontSize: 13, color: '#1E40AF', lineHeight: 18 }}>
-                        {translate('ℹ️ Hệ thống sẽ tự động tạo mật khẩu tạm thời an toàn. Sau khi bấm "Lưu thông tin", mật khẩu sẽ được hiển thị để bạn bàn giao cho cư dân.')}
-                      </Text>
-                    </View>
-                  )}
-
-                  {residentModalError && (
-                    <View style={{ backgroundColor: '#FEE2E2', borderWidth: 1, borderColor: '#F87171', borderRadius: 8, padding: 12, marginBottom: 12 }}>
-                      <Text style={{ color: '#B91C1C', fontSize: 13, fontWeight: '700', lineHeight: 18 }}>
-                        {residentModalError}
-                      </Text>
-                    </View>
-                  )}
-
-                  <Text style={styles.technicianFieldLabel}>{translate('Họ và tên *')}</Text>
-                  <TextInput
-                    style={styles.technicianFormInput}
-                    value={residentForm.fullName}
-                    onChangeText={(val) => {
-                      setResidentModalError(null);
-                      setResidentForm((f) => ({ ...f, fullName: val }));
-                    }}
-                    placeholder="Nguyễn Văn A"
-                    placeholderTextColor="#94A3B8"
-                  />
-
-                  <Text style={styles.technicianFieldLabel}>{translate('Số điện thoại *')}</Text>
-                  <TextInput
-                    style={styles.technicianFormInput}
-                    value={residentForm.phone}
-                    onChangeText={(val) => {
-                      setResidentModalError(null);
-                      setResidentForm((f) => ({ ...f, phone: val.replace(/[^\d]/g, '').slice(0, 10) }));
-                    }}
-                    keyboardType="phone-pad"
-                    maxLength={10}
-                    placeholder="0905123456"
-                    placeholderTextColor="#94A3B8"
-                  />
-
-                  <Text style={styles.technicianFieldLabel}>{translate('Email cư dân (dùng để khôi phục mật khẩu khi quên)')}</Text>
-                  <TextInput
-                    style={styles.technicianFormInput}
-                    value={residentForm.email}
-                    onChangeText={(val) => {
-                      setResidentModalError(null);
-                      setResidentForm((f) => ({ ...f, email: val }));
-                    }}
-                    keyboardType="email-address"
-                    autoCapitalize="none"
-                    placeholder="email@example.com"
-                    placeholderTextColor="#94A3B8"
-                  />
-
-                  {/* LỰA CHỌN CĂN HỘ PHÂN CẤP (TÒA -> TẦNG -> PHÒNG) */}
-                  <Text style={[styles.technicianFieldLabel, { marginTop: 14 }]}>
-                    {translate('Căn hộ cư trú (Hệ thống 75 phòng Tòa G, F, E) *')}
-                  </Text>
-
-                  {/* 1. Chọn Tòa: G, F, E */}
-                  <Text style={{ fontSize: 12, fontWeight: '600', color: '#64748B', marginTop: 4, marginBottom: 4 }}>
-                    {translate('1. Tòa nhà:')}
-                  </Text>
-                  <View style={{ flexDirection: 'row', gap: 8 }}>
-                    {(['G', 'F', 'E'] as const).map((blockCode) => {
-                      const isSel = residentForm.buildingBlock.includes(blockCode) || residentForm.apartmentCode.startsWith(blockCode);
-                      return (
-                        <TouchableOpacity
-                          key={blockCode}
-                          style={{
-                            flex: 1,
-                            paddingVertical: 8,
-                            borderRadius: 6,
-                            alignItems: 'center',
-                            backgroundColor: isSel ? '#2563EB' : '#F1F5F9',
-                            borderWidth: 1,
-                            borderColor: isSel ? '#1D4ED8' : '#CBD5E1',
-                          }}
-                          onPress={() => {
-                            setResidentModalError(null);
-                            const newBlock = `Tòa ${blockCode}`;
-                            const fl = residentForm.floorNumber || 1;
-                            const currRoomNum = residentForm.apartmentCode.slice(2) || '01';
-                            const newCode = `${blockCode}${fl}${currRoomNum}`;
-                            setResidentForm((f) => ({
-                              ...f,
-                              buildingBlock: newBlock,
-                              apartmentCode: newCode,
-                            }));
-                          }}
-                        >
-                          <Text style={{ fontSize: 13, fontWeight: '700', color: isSel ? '#FFFFFF' : '#334155' }}>
-                            Tòa {blockCode}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </View>
-
-                  {/* 2. Chọn Tầng: 1..5 */}
-                  <Text style={{ fontSize: 12, fontWeight: '600', color: '#64748B', marginTop: 8, marginBottom: 4 }}>
-                    {translate('2. Tầng số:')}
-                  </Text>
-                  <View style={{ flexDirection: 'row', gap: 6 }}>
-                    {[1, 2, 3, 4, 5].map((fl) => {
-                      const isSel = residentForm.floorNumber === fl;
-                      return (
-                        <TouchableOpacity
-                          key={fl}
-                          style={{
-                            flex: 1,
-                            paddingVertical: 8,
-                            borderRadius: 6,
-                            alignItems: 'center',
-                            backgroundColor: isSel ? '#2563EB' : '#F1F5F9',
-                            borderWidth: 1,
-                            borderColor: isSel ? '#1D4ED8' : '#CBD5E1',
-                          }}
-                          onPress={() => {
-                            setResidentModalError(null);
-                            const bCode = residentForm.apartmentCode[0] || 'G';
-                            const currRoomNum = residentForm.apartmentCode.slice(2) || '01';
-                            const newCode = `${bCode}${fl}${currRoomNum}`;
-                            setResidentForm((f) => ({
-                              ...f,
-                              floorNumber: fl,
-                              apartmentCode: newCode,
-                            }));
-                          }}
-                        >
-                          <Text style={{ fontSize: 13, fontWeight: '700', color: isSel ? '#FFFFFF' : '#334155' }}>
-                            Tầng {fl}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </View>
-
-                  {/* 3. Chọn Phòng: 01..05 */}
-                  <Text style={{ fontSize: 12, fontWeight: '600', color: '#64748B', marginTop: 8, marginBottom: 4 }}>
-                    {translate('3. Số phòng:')}
-                  </Text>
-                  <View style={{ flexDirection: 'row', gap: 6 }}>
-                    {[1, 2, 3, 4, 5].map((rm) => {
-                      const rmStr = String(rm).padStart(2, '0');
-                      const bCode = residentForm.apartmentCode[0] || 'G';
-                      const fl = residentForm.floorNumber || 1;
-                      const targetCode = `${bCode}${fl}${rmStr}`;
-                      const isSel = residentForm.apartmentCode === targetCode;
-                      return (
-                        <TouchableOpacity
-                          key={rm}
-                          style={{
-                            flex: 1,
-                            paddingVertical: 8,
-                            borderRadius: 6,
-                            alignItems: 'center',
-                            backgroundColor: isSel ? '#2563EB' : '#F1F5F9',
-                            borderWidth: 1,
-                            borderColor: isSel ? '#1D4ED8' : '#CBD5E1',
-                          }}
-                          onPress={() => {
-                            setResidentModalError(null);
-                            setResidentForm((f) => ({
-                              ...f,
-                              apartmentCode: targetCode,
-                            }));
-                          }}
-                        >
-                          <Text style={{ fontSize: 13, fontWeight: '700', color: isSel ? '#FFFFFF' : '#334155' }}>
-                            Phòng {rmStr}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </View>
-
-                  {/* Thẻ hiển thị xác nhận phòng đã chọn */}
-                  <View style={{ backgroundColor: '#F0FDF4', borderColor: '#86EFAC', borderWidth: 1, borderRadius: 8, padding: 12, marginTop: 10, marginBottom: 6 }}>
-                    <Text style={{ fontWeight: '800', color: '#166534', fontSize: 14 }}>
-                      Căn hộ đã chọn: Căn {residentForm.apartmentCode} ({residentForm.buildingBlock}, Tầng {residentForm.floorNumber})
-                    </Text>
-                    <Text style={{ color: '#15803D', fontSize: 12, marginTop: 4 }}>
-                      Địa chỉ: Đại học Duy Tân, Hòa Khánh Nam, Đà Nẵng
-                    </Text>
-                    <Text style={{ color: '#7C3AED', fontSize: 12, fontWeight: '700', marginTop: 2 }}>
-                      Vị trí mã QR: Căn hộ {residentForm.apartmentCode}
-                    </Text>
-                  </View>
-
-                  {/* Vai trò cư trú */}
-                  <Text style={[styles.technicianFieldLabel, { marginTop: 12 }]}>{translate('Vai trò cư trú *')}</Text>
-                  <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
-                    {(['OWNER', 'TENANT', 'MEMBER'] as const).map((r) => {
-                      const label = r === 'OWNER' ? 'Chủ sở hữu' : r === 'TENANT' ? 'Khách thuê' : 'Thành viên';
-                      const isSel = (residentForm.residencyRole || 'TENANT') === r;
-                      return (
-                        <TouchableOpacity
-                          key={r}
-                          style={{
-                            flex: 1,
-                            paddingVertical: 10,
-                            borderRadius: 6,
-                            alignItems: 'center',
-                            backgroundColor: isSel ? '#2563EB' : '#F1F5F9',
-                            borderWidth: 1,
-                            borderColor: isSel ? '#1D4ED8' : '#CBD5E1',
-                          }}
-                          onPress={() => setResidentForm((f) => ({ ...f, residencyRole: r, isRepresentative: r === 'OWNER' }))}
-                        >
-                          <Text style={{ fontSize: 12, fontWeight: '600', color: isSel ? '#FFFFFF' : '#334155' }}>
-                            {translate(label)}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </View>
-
-                  <Text style={[styles.technicianFieldLabel, { marginTop: 12 }]}>{translate('Ngày chuyển vào *')}</Text>
-                  <TextInput
-                    style={styles.technicianFormInput}
-                    value={residentForm.moveInDate}
-                    onChangeText={(val) => setResidentForm((f) => ({ ...f, moveInDate: val }))}
-                    placeholder="YYYY-MM-DD"
-                    placeholderTextColor="#94A3B8"
-                  />
-
-                  <Text style={styles.technicianFieldLabel}>{translate('Ngày chuyển đi dự kiến (tùy chọn)')}</Text>
-                  <TextInput
-                    style={styles.technicianFormInput}
-                    value={residentForm.moveOutDate}
-                    onChangeText={(val) => setResidentForm((f) => ({ ...f, moveOutDate: val }))}
-                    placeholder="YYYY-MM-DD (để trống nếu chưa xác định)"
-                    placeholderTextColor="#94A3B8"
-                  />
-                </ScrollView>
-
-                <View style={styles.technicianModalActions}>
-                  <TouchableOpacity
-                    style={styles.technicianCancelButton}
-                    onPress={() => {
-                      setResidentModalError(null);
-                      setResidentModalMode(null);
-                    }}
-                  >
-                    <Text style={styles.technicianCancelButtonText}>{translate('Hủy')}</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[styles.primaryActionBtn, { flex: 1, paddingVertical: 10, opacity: residentModalBusy ? 0.7 : 1 }]}
-                    disabled={residentModalBusy}
-                    onPress={handleSaveResident}
-                  >
-                    {residentModalBusy ? (
-                      <ActivityIndicator color="#FFFFFF" size="small" />
-                    ) : (
-                      <Text style={styles.primaryActionBtnText}>{translate('Lưu thông tin')}</Text>
-                    )}
-                  </TouchableOpacity>
-                </View>
-              </>
-            )}
-          </View>
-        </View>
-      </Modal>
-
-      {/* Modal Thông báo Mật khẩu tạm thời cho BMB */}
-      <Modal
-        visible={createdTempPasswordData !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setCreatedTempPasswordData(null)}
-      >
-        <View style={styles.technicianModalOverlay}>
-          <View style={styles.technicianModalCard}>
-            <Text style={styles.technicianModalTitle}>{translate('Mật khẩu tạm thời của Cư dân')}</Text>
-            <Text style={styles.technicianModalDescription}>
-              {translate('Tài khoản đã được cập nhật trên hệ thống. Hãy sao chép mật khẩu bên dưới và bàn giao trực tiếp cho cư dân:')}
-            </Text>
-            <View style={{ backgroundColor: '#F8FAFC', borderRadius: 8, padding: 12, marginVertical: 10, borderWidth: 1, borderColor: '#E2E8F0' }}>
-              <Text style={{ fontSize: 13, color: '#334155' }}>
-                <Text style={{ fontWeight: '700' }}>Cư dân:</Text> {createdTempPasswordData?.residentName} ({createdTempPasswordData?.phone})
-              </Text>
-              <Text style={{ fontSize: 13, color: '#334155', marginTop: 4 }}>
-                <Text style={{ fontWeight: '700' }}>Căn hộ:</Text> {createdTempPasswordData?.apartmentCode}
-              </Text>
-            </View>
-
-            <View style={{ backgroundColor: '#EFF6FF', borderRadius: 8, padding: 16, alignItems: 'center', borderWidth: 1, borderColor: '#BFDBFE', marginVertical: 8 }}>
-              <Text style={{ fontSize: 12, color: '#1E40AF', fontWeight: '600', marginBottom: 4 }}>
-                {translate('MẬT KHẨU TẠM THỜI (HIỂN THỊ 1 LẦN DUY NHẤT)')}
-              </Text>
-              <Text style={{ fontSize: 24, fontWeight: '800', letterSpacing: 2, color: '#1D4ED8', fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace' }}>
-                {createdTempPasswordData?.temporaryPassword}
-              </Text>
-              <TouchableOpacity
-                style={{ marginTop: 10, backgroundColor: '#2563EB', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 6 }}
-                onPress={() => {
-                  if (createdTempPasswordData?.temporaryPassword) {
-                    if (typeof navigator !== 'undefined' && (navigator as any).clipboard) {
-                      (navigator as any).clipboard.writeText(createdTempPasswordData.temporaryPassword);
-                    }
-                    showToast(translate('Đã sao chép mật khẩu vào bộ nhớ tạm!'));
-                  }
-                }}
-              >
-                <Text style={{ color: '#FFFFFF', fontWeight: '600', fontSize: 13 }}>{translate('Sao chép mật khẩu')}</Text>
-              </TouchableOpacity>
-            </View>
-
-            <Text style={{ fontSize: 12, color: '#B45309', backgroundColor: '#FEF3C7', padding: 10, borderRadius: 6, marginVertical: 6 }}>
-              {translate('Vì lý do an toàn, mật khẩu tạm thời này chỉ hiển thị một lần. Cư dân sẽ bắt buộc đổi mật khẩu mới ở lần đăng nhập đầu tiên.')}
-            </Text>
-
-            <TouchableOpacity
-              style={[styles.primaryActionBtn, { marginTop: 12, paddingVertical: 12 }]}
-              onPress={() => setCreatedTempPasswordData(null)}
-            >
-              <Text style={styles.primaryActionBtnText}>{translate('Đã ghi nhận & Đóng')}</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Modal Đổi mật khẩu lần đầu bắt buộc cho Cư dân */}
-      <Modal
-        visible={showFirstLoginPasswordModal}
-        transparent
-        animationType="fade"
-        onRequestClose={() => { }}
-      >
-        <View style={styles.technicianModalOverlay}>
-          <View style={styles.technicianModalCard}>
-            <Text style={styles.technicianModalTitle}>{translate('Đổi mật khẩu lần đầu')}</Text>
-            <Text style={styles.technicianModalDescription}>
-              {translate('Để bảo vệ an toàn cho tài khoản, quý cư dân vui lòng thiết lập mật khẩu mới trước khi bắt đầu sử dụng ứng dụng.')}
-            </Text>
-
-            <View style={{ marginTop: 12 }}>
-              <Text style={styles.fieldLabel}>{translate('Mật khẩu tạm thời hiện tại *')}</Text>
-              <TextInput
-                style={styles.technicianFormInput}
-                value={firstLoginCurrentPassword}
-                onChangeText={setFirstLoginCurrentPassword}
-                secureTextEntry
-                placeholder={translate('Nhập mật khẩu tạm đã nhận')}
-                placeholderTextColor="#94A3B8"
-              />
-
-              <Text style={[styles.fieldLabel, { marginTop: 10 }]}>{translate('Mật khẩu mới (tối thiểu 6 ký tự) *')}</Text>
-              <TextInput
-                style={styles.technicianFormInput}
-                value={firstLoginNewPassword}
-                onChangeText={setFirstLoginNewPassword}
-                secureTextEntry
-                placeholder={translate('Nhập mật khẩu mới')}
-                placeholderTextColor="#94A3B8"
-              />
-
-              <Text style={[styles.fieldLabel, { marginTop: 10 }]}>{translate('Xác nhận mật khẩu mới *')}</Text>
-              <TextInput
-                style={styles.technicianFormInput}
-                value={firstLoginConfirmPassword}
-                onChangeText={setFirstLoginConfirmPassword}
-                secureTextEntry
-                placeholder={translate('Nhập lại mật khẩu mới')}
-                placeholderTextColor="#94A3B8"
-              />
-
-              <TouchableOpacity
-                style={[styles.primaryActionBtn, { marginTop: 20, paddingVertical: 12 }, firstLoginBusy && { opacity: 0.6 }]}
-                onPress={handleChangePasswordFirstLogin}
-                disabled={firstLoginBusy}
-              >
-                {firstLoginBusy ? (
-                  <ActivityIndicator color="#FFFFFF" />
-                ) : (
-                  <Text style={styles.primaryActionBtnText}>{translate('Xác nhận & Bắt đầu sử dụng')}</Text>
-                )}
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
-      {renderAttendanceReviewModal()}
-      {renderPhotoViewerModal()}
-      {renderBmbIncidentPhotoModal()}
-      {renderBuildingLocationModal()}
-      {renderAdminSettingsModal()}
-      {renderAiChatModal()}
-    </SafeAreaView>
-  );
+              </Modal>
+              {renderAttendanceReviewModal()}
+              {renderPhotoViewerModal()}
+              {renderBmbIncidentPhotoModal()}
+              {renderBuildingLocationModal()}
+              {renderAdminSettingsModal()}
+              {renderAiChatModal()}
+            </SafeAreaView>
+            );
 }
 
-// ============================================================================
-// STYLESHEET ĐỒNG BỘ CHO 15 MÀN HÌNH FIGMA (MOBILE + BMB WEB)
-// ============================================================================
-// ============================================================================
-// STYLESHEET RESIFIX DESIGN SYSTEM -- ENTERPRISE SAAS (MOBILE + BMB WEB)
-// ============================================================================
-const styles = StyleSheet.create({
-  // --- Canvas & Containers ---
-  screenBg: {
-    flex: 1,
-    backgroundColor: '#F8FAFC',
-    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 28) + 10 : 0,
+            // ============================================================================
+            // STYLESHEET ĐỒNG BỘ CHO 15 MÀN HÌNH FIGMA (MOBILE + BMB WEB)
+            // ============================================================================
+            // ============================================================================
+            // STYLESHEET RESIFIX DESIGN SYSTEM -- ENTERPRISE SAAS (MOBILE + BMB WEB)
+            // ============================================================================
+            const styles = StyleSheet.create({
+              // --- Canvas & Containers ---
+              screenBg: {
+              flex: 1,
+            backgroundColor: '#FFFFFF',
+            paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 28) + 10 : 0,
   },
-  loginScroll: {
-    flexGrow: 1,
-    justifyContent: 'flex-start',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingTop: 36,
-    paddingBottom: 24,
+            loginScroll: {
+              flexGrow: 1,
+            justifyContent: 'flex-start',
+            alignItems: 'stretch',
+            paddingHorizontal: 16,
+            paddingTop: 28,
+            paddingBottom: 40,
+            width: '100%',
   },
-  mobileFrame: {
-    width: '100%',
-    maxWidth: 412,
+            mobileFrame: {
+              width: '100%',
+            maxWidth: 420,
+            minWidth: 0,
+            alignSelf: 'center',
   },
-  mobileShell: {
-    flex: 1,
-    width: '100%',
-    maxWidth: 412,
-    alignSelf: 'center',
-    backgroundColor: '#F8FAFC',
-    ...(Platform.OS === 'web'
-      ? {
-        borderLeftWidth: 1,
-        borderRightWidth: 1,
-        borderColor: '#E2E8F0',
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.03,
-        shadowRadius: 10,
+            mobileShell: {
+              flex: 1,
+            width: '100%',
+            maxWidth: 420,
+            alignSelf: 'center',
+            backgroundColor: '#FFFFFF',
+            ...(Platform.OS === 'web'
+            ? {
+              borderLeftWidth: 1,
+            borderRightWidth: 1,
+            borderColor: '#DDDDDD',
       }
-      : {}),
+            : { }),
   },
-  scrollArea: {
-    flex: 1,
-    paddingHorizontal: 16,
-    paddingTop: 10,
-  },
-
-  // --- Màn hình 00: BMB Web Login (Split-Card 2 cột Enterprise) ---
-  bmbLoginOuterBg: {
-    flex: 1,
-    backgroundColor: '#F8FAFC',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
-  },
-  bmbLoginSplitCard: {
-    width: '100%',
-    maxWidth: 920,
-    minHeight: 480,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    overflow: 'hidden',
-    flexDirection: Platform.OS === 'web' ? 'row' : 'column',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.04,
-    shadowRadius: 20,
-    elevation: 3,
-  },
-  bmbLoginLeftBlue: {
-    flex: 1,
-    backgroundColor: '#1E40AF',
-    padding: 40,
-    justifyContent: 'space-between',
-  },
-  bmbLoginBrandText: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: '#FFFFFF',
-    letterSpacing: -0.4,
-  },
-  bmbLoginHeroTitle: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: '#FFFFFF',
-    marginTop: 24,
-    lineHeight: 32,
-    letterSpacing: -0.3,
-  },
-  bmbLoginRightWhite: {
-    flex: 1.15,
-    backgroundColor: '#FFFFFF',
-    padding: 40,
-    justifyContent: 'center',
-  },
-  bmbLoginFormHeading: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: '#0F172A',
-    marginBottom: 8,
-    letterSpacing: -0.3,
-  },
-  bmbWebInput: {
-    height: 44,
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    fontSize: 14,
-    color: '#0F172A',
-    backgroundColor: '#FFFFFF',
-  },
-  bmbWebLoginBtn: {
-    backgroundColor: '#2563EB',
-    height: 44,
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#2563EB',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  bmbWebLoginBtnText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '700',
+            scrollArea: {
+              flex: 1,
+            paddingHorizontal: 16,
+            paddingTop: 12,
   },
 
-  // --- BMB Desktop 3-Column Layout & Sidebar ---
-  bmbWebRoot: {
-    flex: 1,
-    backgroundColor: '#F8FAFC',
+            // --- Màn hình 00: BMB Web Login (Split-Card 2 cột chuẩn DESIGN.md) ---
+            bmbLoginOuterBg: {
+              flex: 1,
+            backgroundColor: '#F8FAFC',
+            justifyContent: 'center',
+            alignItems: 'center',
+            padding: 24,
   },
-  bmbDesktopLayout: {
-    flex: 1,
-    flexDirection: Platform.OS === 'web' ? 'row' : 'column',
+            bmbLoginSplitCard: {
+              width: '100%',
+            maxWidth: 940,
+            minHeight: 500,
+            backgroundColor: '#FFFFFF',
+            borderRadius: 12,
+            overflow: 'hidden',
+            flexDirection: Platform.OS === 'web' ? 'row' : 'column',
+            borderWidth: 1,
+            borderColor: '#DDDDDD',
+            shadowColor: '#181D26',
+            shadowOffset: {width: 0, height: 2 },
+            shadowOpacity: 0.04,
+            shadowRadius: 12,
+            elevation: 2,
   },
-  bmbSidebar: {
-    width: Platform.OS === 'web' ? 240 : '100%',
-    minHeight: 0,
-    backgroundColor: '#FFFFFF',
-    borderRightWidth: 1,
-    borderRightColor: '#E2E8F0',
-    padding: 16,
-    justifyContent: 'space-between',
+            bmbLoginLeftBlue: {
+              flex: 1,
+            backgroundColor: '#181D26',
+            padding: 40,
+            justifyContent: 'space-between',
   },
-  bmbSidebarNavigation: {
-    flex: 1,
-    minHeight: 0,
+            bmbLoginBrandText: {
+              fontSize: 22,
+            fontWeight: '600',
+            color: '#FFFFFF',
+            letterSpacing: -0.4,
   },
-  bmbSidebarFooter: {
-    flexShrink: 0,
+            bmbLoginHeroTitle: {
+              fontSize: 24,
+            fontWeight: '600',
+            color: '#FFFFFF',
+            marginTop: 28,
+            lineHeight: 33,
+            letterSpacing: -0.3,
   },
-  bmbSidebarBrandRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+            bmbLoginRightWhite: {
+              flex: 1.12,
+            backgroundColor: '#FFFFFF',
+            padding: 40,
+            justifyContent: 'center',
   },
-  bmbSidebarLogoText: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: '#2563EB',
-    letterSpacing: -0.3,
+            bmbLoginFormHeading: {
+              fontSize: 26,
+            fontWeight: '600',
+            color: '#181D26',
+            marginBottom: 8,
+            letterSpacing: -0.4,
   },
-  bmbSidebarSubText: {
-    fontSize: 11.5,
-    color: '#64748B',
-    marginTop: 2,
-    marginBottom: 18,
-    fontWeight: '500',
+            bmbWebInput: {
+              minHeight: 44,
+            height: 44,
+            borderWidth: 1,
+            borderColor: '#DDDDDD',
+            borderRadius: 6,
+            paddingHorizontal: 14,
+            fontSize: 14,
+            color: '#181D26',
+            backgroundColor: '#FFFFFF',
   },
-  bmbWorkspaceHeading: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#94A3B8',
-    marginBottom: 8,
-    letterSpacing: 0.6,
+            bmbWebLoginBtn: {
+              backgroundColor: '#181D26',
+            minHeight: 48,
+            height: 48,
+            borderRadius: 12,
+            justifyContent: 'center',
+            alignItems: 'center',
+            paddingHorizontal: 20,
   },
-  bmbMenuBtn: {
-    paddingVertical: 9,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    marginBottom: 3,
-  },
-  bmbMenuBtnInner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  bmbMenuIcon: {
-    fontSize: 16,
-    opacity: 0.85,
-  },
-  bmbMenuIconActive: {
-    opacity: 1,
-  },
-  bmbMenuBtnActive: {
-    backgroundColor: '#EFF6FF',
-  },
-  bmbMenuBtnText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#475569',
-  },
-  bmbMenuBtnTextActive: {
-    color: '#2563EB',
-    fontWeight: '700',
-  },
-  bmbSidebarNewRedTag: {
-    backgroundColor: '#FEE2E2',
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 6,
-    alignSelf: 'flex-start',
-    marginTop: 3,
-    marginLeft: 16,
-  },
-  bmbSidebarNewRedText: {
-    fontSize: 10.5,
-    fontWeight: '700',
-    color: '#DC2626',
-  },
-  bmbBuildingStatusBox: {
-    backgroundColor: '#F8FAFC',
-    borderRadius: 10,
-    padding: 12,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  bmbBuildingSmallLabel: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#94A3B8',
-    letterSpacing: 0.4,
-  },
-  bmbBuildingName: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#0F172A',
-    marginTop: 2,
-  },
-  bmbBuildingOnline: {
-    fontSize: 11,
-    color: '#10B981',
-    marginTop: 3,
-    fontWeight: '600',
-  },
-  bmbAdminFooter: {
-    borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
-    paddingTop: 12,
-  },
-  bmbAdminNameText: {
-    fontSize: 12.5,
-    fontWeight: '700',
-    color: '#0F172A',
-    marginBottom: 6,
-  },
-  bmbSidebarLogoutText: {
-    fontSize: 12.5,
-    fontWeight: '700',
-    color: '#EF4444',
+            bmbWebLoginBtnText: {
+              color: '#FFFFFF',
+            fontSize: 15,
+            fontWeight: '500',
   },
 
-  // --- BMB Technicians Management ---
-  technicianAddButton: {
-    alignSelf: 'flex-end',
-    marginTop: 10,
-    marginBottom: 8,
-    backgroundColor: '#2563EB',
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: 8,
-    shadowColor: '#2563EB',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.15,
-    shadowRadius: 3,
-    elevation: 2,
+            // --- BMB Desktop 3-Column Layout & Sidebar ---
+            bmbWebRoot: {
+              flex: 1,
+            backgroundColor: '#FFFFFF',
   },
-  technicianAddButtonText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '700',
+            bmbDesktopLayout: {
+              flex: 1,
+            flexDirection: Platform.OS === 'web' ? 'row' : 'column',
   },
-  technicianActions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: 8,
-    marginTop: 12,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
+            bmbSidebar: {
+              width: Platform.OS === 'web' ? 244 : '100%',
+            minHeight: 0,
+            backgroundColor: '#F8FAFC',
+            borderRightWidth: 1,
+            borderRightColor: '#DDDDDD',
+            padding: 16,
+            justifyContent: 'space-between',
   },
-  technicianEditButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 8,
-    backgroundColor: '#EFF6FF',
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
+            bmbSidebarNavigation: {
+              flex: 1,
+            minHeight: 0,
   },
-  technicianEditButtonText: {
-    color: '#2563EB',
-    fontSize: 12,
-    fontWeight: '700',
+            bmbSidebarFooter: {
+              flexShrink: 0,
   },
-  technicianDeleteButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 8,
-    backgroundColor: '#FEF2F2',
-    borderWidth: 1,
-    borderColor: '#FECACA',
+            bmbSidebarBrandRow: {
+              flexDirection: 'row',
+            alignItems: 'center',
   },
-  technicianDeleteButtonText: {
-    color: '#EF4444',
-    fontSize: 12,
-    fontWeight: '700',
+            bmbSidebarLogoText: {
+              fontSize: 18,
+            fontWeight: '600',
+            color: '#181D26',
+            letterSpacing: -0.3,
+            flexShrink: 1,
   },
-  technicianEmptyState: {
-    marginTop: 18,
-    padding: 24,
-    alignItems: 'center',
-    borderRadius: 12,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
+            bmbSidebarSubText: {
+              fontSize: 12,
+            color: '#41454D',
+            marginTop: 4,
+            marginBottom: 20,
+            fontWeight: '400',
   },
-  technicianEmptyText: {
-    color: '#64748B',
-    fontSize: 13.5,
+            bmbWorkspaceHeading: {
+              fontSize: 11,
+            fontWeight: '600',
+            color: '#41454D',
+            marginBottom: 8,
+            letterSpacing: 0.6,
   },
-  technicianModalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.48)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 16,
+            bmbMenuBtn: {
+              paddingVertical: 10,
+            paddingHorizontal: 12,
+            borderRadius: 8,
+            marginBottom: 4,
+            borderWidth: 1,
+            borderColor: 'transparent',
   },
-  technicianModalCard: {
-    width: 500,
-    maxWidth: '100%',
-    maxHeight: '92%',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 22,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.1,
-    shadowRadius: 24,
-    elevation: 8,
+            bmbMenuBtnInner: {
+              flexDirection: 'row',
+            alignItems: 'center',
+            gap: 10,
   },
-  technicianModalTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#0F172A',
-    marginBottom: 4,
+            bmbMenuIcon: {
+              fontSize: 16,
+            opacity: 0.85,
   },
-  technicianModalDescription: {
-    color: '#334155',
-    fontSize: 13.5,
-    lineHeight: 20,
-    marginTop: 6,
+            bmbMenuIconActive: {
+              opacity: 1,
   },
-  technicianModalHint: {
-    color: '#64748B',
-    fontSize: 12.5,
-    lineHeight: 18,
-    marginTop: 6,
+            bmbMenuBtnActive: {
+              backgroundColor: '#FFFFFF',
+            borderColor: '#DDDDDD',
   },
-  technicianFormScroll: {
-    flexShrink: 1,
-    minHeight: 0,
-    maxHeight: 520,
-    marginTop: 4,
+            bmbMenuBtnText: {
+              fontSize: 13.5,
+            fontWeight: '400',
+            color: '#41454D',
   },
-  technicianFieldLabel: {
-    color: '#334155',
-    fontSize: 12,
-    fontWeight: '700',
-    marginTop: 12,
-    marginBottom: 5,
+            bmbMenuBtnTextActive: {
+              color: '#181D26',
+            fontWeight: '600',
   },
-  technicianFormInput: {
-    minHeight: 42,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    backgroundColor: '#FFFFFF',
-    color: '#0F172A',
-    fontSize: 13.5,
+            bmbSidebarNewRedTag: {
+              backgroundColor: '#FEE2E2',
+            paddingHorizontal: 7,
+            paddingVertical: 2,
+            borderRadius: 6,
+            alignSelf: 'flex-start',
+            marginTop: 3,
+            marginLeft: 16,
   },
-  technicianSpecialtyChoices: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
+            bmbSidebarNewRedText: {
+              fontSize: 10.5,
+            fontWeight: '600',
+            color: '#B91C1C',
   },
-  technicianSpecialtyChoice: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
+            bmbBuildingStatusBox: {
+              backgroundColor: '#FFFFFF',
+            borderRadius: 10,
+            padding: 12,
+            marginBottom: 12,
+            borderWidth: 1,
+            borderColor: '#DDDDDD',
   },
-  technicianSpecialtyChoiceActive: {
-    backgroundColor: '#EFF6FF',
-    borderColor: '#2563EB',
+            bmbBuildingSmallLabel: {
+              fontSize: 10,
+            fontWeight: '600',
+            color: '#41454D',
+            letterSpacing: 0.4,
   },
-  technicianSpecialtyChoiceText: {
-    color: '#475569',
-    fontSize: 11.5,
-    fontWeight: '600',
+            bmbBuildingName: {
+              fontSize: 13,
+            fontWeight: '600',
+            color: '#181D26',
+            marginTop: 2,
   },
-  technicianSpecialtyChoiceTextActive: {
-    color: '#2563EB',
-    fontWeight: '700',
+            bmbBuildingOnline: {
+              fontSize: 11,
+            color: '#006400',
+            marginTop: 3,
+            fontWeight: '500',
   },
-  technicianDutyToggle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 14,
-    marginBottom: 6,
+            bmbAdminFooter: {
+              borderTopWidth: 1,
+            borderTopColor: '#DDDDDD',
+            paddingTop: 12,
   },
-  technicianDutyIndicator: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    marginRight: 8,
-    backgroundColor: '#94A3B8',
+            bmbAdminNameText: {
+              fontSize: 12.5,
+            fontWeight: '600',
+            color: '#181D26',
+            marginBottom: 6,
   },
-  technicianDutyIndicatorActive: {
-    backgroundColor: '#10B981',
-  },
-  technicianDutyText: {
-    color: '#334155',
-    fontSize: 12.5,
-    fontWeight: '600',
-  },
-  technicianFormError: {
-    color: '#DC2626',
-    fontSize: 12,
-    lineHeight: 17,
-    marginTop: 10,
-  },
-  technicianModalActions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: 8,
-    marginTop: 16,
-  },
-  technicianCancelButton: {
-    minWidth: 84,
-    alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: 8,
-    backgroundColor: '#F1F5F9',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  technicianCancelButtonText: {
-    color: '#475569',
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  technicianSaveButton: {
-    minWidth: 104,
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 9,
-    borderRadius: 8,
-    backgroundColor: '#2563EB',
-  },
-  technicianSaveButtonText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  technicianConfirmDeleteButton: {
-    minWidth: 104,
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 9,
-    borderRadius: 8,
-    backgroundColor: '#EF4444',
-  },
-  technicianConfirmDeleteText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  technicianDisabledButton: {
-    opacity: 0.5,
+            bmbSidebarLogoutText: {
+              fontSize: 13,
+            fontWeight: '500',
+            color: '#B91C1C',
   },
 
-  // --- Real-time Clock & Form Controls ---
-  realTimeClockBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 6,
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
+            // --- BMB Technicians Management ---
+            technicianAddButton: {
+              alignSelf: 'flex-end',
+            marginTop: 10,
+            marginBottom: 8,
+            backgroundColor: '#181D26',
+            paddingHorizontal: 16,
+            paddingVertical: 10,
+            minHeight: 42,
+            borderRadius: 12,
+            justifyContent: 'center',
+            alignItems: 'center',
   },
-  realTimeClockText: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: '#334155',
-    letterSpacing: 0.4,
+            technicianAddButtonText: {
+              color: '#FFFFFF',
+            fontSize: 13,
+            fontWeight: '500',
   },
-  inlineFieldError: {
-    color: '#DC2626',
-    fontSize: 11.5,
-    marginTop: 4,
-    marginBottom: 2,
-    fontWeight: '600',
+            technicianActions: {
+              flexDirection: 'row',
+            justifyContent: 'flex-end',
+            gap: 8,
+            marginTop: 12,
+            paddingTop: 10,
+            borderTopWidth: 1,
+            borderTopColor: '#DDDDDD',
   },
-  inputErrorBorder: {
-    borderColor: '#EF4444',
+            technicianEditButton: {
+              paddingHorizontal: 12,
+            paddingVertical: 7,
+            borderRadius: 8,
+            backgroundColor: '#FFFFFF',
+            borderWidth: 1,
+            borderColor: '#DDDDDD',
   },
-  shiftPresetRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    marginBottom: 8,
+            technicianEditButtonText: {
+              color: '#181D26',
+            fontSize: 12,
+            fontWeight: '600',
   },
-  shiftPresetChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
+            technicianDeleteButton: {
+              paddingHorizontal: 12,
+            paddingVertical: 7,
+            borderRadius: 8,
+            backgroundColor: '#FFFFFF',
+            borderWidth: 1,
+            borderColor: '#FCA5A5',
   },
-  shiftPresetChipActive: {
-    backgroundColor: '#EFF6FF',
-    borderColor: '#2563EB',
+            technicianDeleteButtonText: {
+              color: '#B91C1C',
+            fontSize: 12,
+            fontWeight: '600',
   },
-  shiftPresetChipText: {
-    fontSize: 11.5,
-    color: '#475569',
-    fontWeight: '600',
+            technicianEmptyState: {
+              marginTop: 18,
+            padding: 24,
+            alignItems: 'center',
+            borderRadius: 10,
+            backgroundColor: '#FFFFFF',
+            borderWidth: 1,
+            borderColor: '#DDDDDD',
   },
-  shiftPresetChipTextActive: {
-    color: '#2563EB',
-    fontWeight: '700',
+            technicianEmptyText: {
+              color: '#41454D',
+            fontSize: 13.5,
   },
-  shiftSelectorContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginTop: 4,
+            technicianModalOverlay: {
+              flex: 1,
+            backgroundColor: 'rgba(24, 29, 38, 0.48)',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 16,
   },
-  shiftTimeCol: {
-    flex: 1,
+            technicianModalCard: {
+              width: 500,
+            maxWidth: '100%',
+            maxHeight: '92%',
+            backgroundColor: '#FFFFFF',
+            borderRadius: 12,
+            padding: 24,
+            borderWidth: 1,
+            borderColor: '#DDDDDD',
+            shadowColor: '#181D26',
+            shadowOffset: {width: 0, height: 6 },
+            shadowOpacity: 0.08,
+            shadowRadius: 18,
+            elevation: 6,
   },
-  shiftSubLabel: {
-    fontSize: 11,
-    color: '#64748B',
-    marginBottom: 4,
-    fontWeight: '600',
+            technicianModalTitle: {
+              fontSize: 18,
+            fontWeight: '600',
+            color: '#181D26',
+            marginBottom: 4,
   },
-  timePickerBox: {
-    height: 40,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+            technicianModalDescription: {
+              color: '#333840',
+            fontSize: 13.5,
+            lineHeight: 20,
+            marginTop: 6,
   },
-  timePickerValue: {
-    fontSize: 13.5,
-    fontWeight: '700',
-    color: '#0F172A',
+            technicianModalHint: {
+              color: '#41454D',
+            fontSize: 12.5,
+            lineHeight: 18,
+            marginTop: 6,
   },
-  timePickerDropdownArrow: {
-    fontSize: 12,
-    color: '#64748B',
+            technicianFormScroll: {
+              flexShrink: 1,
+            minHeight: 0,
+            maxHeight: 520,
+            marginTop: 4,
   },
-  shiftDividerHyphen: {
-    fontSize: 16,
-    color: '#94A3B8',
-    fontWeight: '700',
-    marginTop: 14,
+            technicianFieldLabel: {
+              color: '#333840',
+            fontSize: 12.5,
+            fontWeight: '600',
+            marginTop: 12,
+            marginBottom: 5,
   },
-  timePickerOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    zIndex: 99,
-    padding: 16,
+            technicianFormInput: {
+              minHeight: 44,
+            paddingHorizontal: 14,
+            paddingVertical: 10,
+            borderRadius: 6,
+            borderWidth: 1,
+            borderColor: '#DDDDDD',
+            backgroundColor: '#FFFFFF',
+            color: '#181D26',
+            fontSize: 14,
   },
-  timePickerCard: {
-    width: '100%',
-    maxWidth: 360,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.08,
-    shadowRadius: 18,
-    elevation: 6,
+            technicianSpecialtyChoices: {
+              flexDirection: 'row',
+            flexWrap: 'wrap',
+            gap: 6,
   },
-  timePickerTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#0F172A',
+            technicianSpecialtyChoice: {
+              paddingHorizontal: 10,
+            paddingVertical: 6,
+            borderRadius: 6,
+            backgroundColor: '#F8FAFC',
+            borderWidth: 1,
+            borderColor: '#DDDDDD',
   },
-  timePickerSectionTitle: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: '#64748B',
-    marginTop: 10,
-    marginBottom: 6,
+            technicianSpecialtyChoiceActive: {
+              backgroundColor: '#181D26',
+            borderColor: '#181D26',
   },
-  timePickerHoursRow: {
-    flexDirection: 'row',
-    gap: 6,
-    paddingVertical: 2,
+            technicianSpecialtyChoiceText: {
+              color: '#333840',
+            fontSize: 12,
+            fontWeight: '500',
   },
-  hourChip: {
-    width: 36,
-    height: 36,
-    borderRadius: 8,
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    justifyContent: 'center',
-    alignItems: 'center',
+            technicianSpecialtyChoiceTextActive: {
+              color: '#FFFFFF',
+            fontWeight: '600',
   },
-  hourChipActive: {
-    backgroundColor: '#2563EB',
-    borderColor: '#2563EB',
+            technicianDutyToggle: {
+              flexDirection: 'row',
+            alignItems: 'center',
+            marginTop: 14,
+            marginBottom: 6,
   },
-  hourChipText: {
-    fontSize: 12.5,
-    fontWeight: '600',
-    color: '#334155',
+            technicianDutyIndicator: {
+              width: 10,
+            height: 10,
+            borderRadius: 5,
+            marginRight: 8,
+            backgroundColor: '#9297A0',
   },
-  hourChipTextActive: {
-    color: '#FFFFFF',
-    fontWeight: '700',
+            technicianDutyIndicatorActive: {
+              backgroundColor: '#39BF45',
   },
-  timePickerMinutesRow: {
-    flexDirection: 'row',
-    gap: 6,
-    marginBottom: 14,
+            technicianDutyText: {
+              color: '#333840',
+            fontSize: 12.5,
+            fontWeight: '500',
   },
-  minuteChip: {
-    flex: 1,
-    height: 36,
-    borderRadius: 8,
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    justifyContent: 'center',
-    alignItems: 'center',
+            technicianFormError: {
+              color: '#B91C1C',
+            fontSize: 12.5,
+            lineHeight: 18,
+            marginTop: 6,
   },
-  minuteChipActive: {
-    backgroundColor: '#2563EB',
-    borderColor: '#2563EB',
+            technicianModalActions: {
+              flexDirection: 'row',
+            justifyContent: 'flex-end',
+            gap: 8,
+            marginTop: 16,
   },
-  minuteChipText: {
-    fontSize: 12.5,
-    fontWeight: '600',
-    color: '#334155',
+            technicianCancelButton: {
+              minWidth: 88,
+            minHeight: 42,
+            alignItems: 'center',
+            justifyContent: 'center',
+            paddingHorizontal: 14,
+            paddingVertical: 9,
+            borderRadius: 10,
+            backgroundColor: '#FFFFFF',
+            borderWidth: 1,
+            borderColor: '#DDDDDD',
   },
-  minuteChipTextActive: {
-    color: '#FFFFFF',
-    fontWeight: '700',
+            technicianCancelButtonText: {
+              color: '#181D26',
+            fontSize: 13,
+            fontWeight: '500',
   },
-  timePickerDoneBtn: {
-    height: 40,
-    borderRadius: 8,
-    backgroundColor: '#2563EB',
-    justifyContent: 'center',
-    alignItems: 'center',
+            technicianSaveButton: {
+              minWidth: 108,
+            minHeight: 42,
+            alignItems: 'center',
+            justifyContent: 'center',
+            paddingHorizontal: 16,
+            paddingVertical: 9,
+            borderRadius: 12,
+            backgroundColor: '#181D26',
   },
-  timePickerDoneText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '700',
+            technicianSaveButtonText: {
+              color: '#FFFFFF',
+            fontSize: 13,
+            fontWeight: '500',
+  },
+            technicianConfirmDeleteButton: {
+              minWidth: 108,
+            minHeight: 42,
+            alignItems: 'center',
+            justifyContent: 'center',
+            paddingHorizontal: 16,
+            paddingVertical: 9,
+            borderRadius: 12,
+            backgroundColor: '#B91C1C',
+  },
+            technicianConfirmDeleteText: {
+              color: '#FFFFFF',
+            fontSize: 13,
+            fontWeight: '500',
+  },
+            technicianDisabledButton: {
+              opacity: 0.5,
   },
 
-  // --- BMB Dashboard Two-Columns & KPIs ---
-  bmbContentTwoCols: {
-    flex: 1,
-    flexDirection: Platform.OS === 'web' ? 'row' : 'column',
-    padding: 20,
-    gap: 16,
+            // --- Real-time Clock & Form Controls ---
+            realTimeClockBadge: {
+              flexDirection: 'row',
+            alignItems: 'center',
+            paddingHorizontal: 10,
+            paddingVertical: 4,
+            borderRadius: 6,
+            backgroundColor: '#F8FAFC',
+            borderWidth: 1,
+            borderColor: '#DDDDDD',
   },
-  bmbCenterColumn: {
-    flex: 1.35,
+            realTimeClockText: {
+              fontSize: 12,
+            fontWeight: '600',
+            color: '#333840',
+            letterSpacing: 0.3,
   },
-  bmbRightInspector: {
-    flex: 0.95,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.03,
-    shadowRadius: 6,
-    elevation: 1,
+            inlineFieldError: {
+              color: '#B91C1C',
+            fontSize: 12,
+            marginTop: 4,
+            marginBottom: 2,
+            fontWeight: '500',
   },
-  bmbMobilePane: {
-    flex: 1,
-    minHeight: 0,
-    minWidth: 0,
-    width: '100%',
+            inputErrorBorder: {
+              borderColor: '#B91C1C',
   },
-  bmbMobilePaneContent: {
-    paddingBottom: 96,
+            shiftPresetRow: {
+              flexDirection: 'row',
+            flexWrap: 'wrap',
+            gap: 6,
+            marginBottom: 8,
   },
-  bmbMobilePaneTabs: {
-    flexDirection: 'row',
-    flexShrink: 0,
-    borderRadius: 10,
-    padding: 4,
-    gap: 4,
+            shiftPresetChip: {
+              paddingHorizontal: 10,
+            paddingVertical: 6,
+            borderRadius: 6,
+            backgroundColor: '#F8FAFC',
+            borderWidth: 1,
+            borderColor: '#DDDDDD',
   },
-  bmbMobilePaneTab: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: 44,
-    borderRadius: 8,
-    paddingHorizontal: 6,
-    paddingVertical: 8,
-    justifyContent: 'center',
-    alignItems: 'center',
+            shiftPresetChipActive: {
+              backgroundColor: '#181D26',
+            borderColor: '#181D26',
   },
-  bmbMobilePaneTabText: {
-    fontSize: 12,
-    fontWeight: '700',
-    textAlign: 'center',
+            shiftPresetChipText: {
+              fontSize: 12,
+            color: '#333840',
+            fontWeight: '500',
   },
-  bmbMobileHeaderRow: {
-    flexDirection: 'column',
-    alignItems: 'flex-start',
-    gap: 8,
+            shiftPresetChipTextActive: {
+              color: '#FFFFFF',
+            fontWeight: '600',
   },
-  bmbMobileHeaderText: {
-    width: '100%',
-    minWidth: 0,
-    flexShrink: 1,
+            shiftSelectorContainer: {
+              flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+            marginTop: 4,
   },
-  bmbPageTitle: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: '#0F172A',
-    letterSpacing: -0.4,
+            shiftTimeCol: {
+              flex: 1,
   },
-  bmbPageSubtitle: {
-    fontSize: 12.5,
-    color: '#64748B',
-    marginTop: 2,
+            shiftSubLabel: {
+              fontSize: 11.5,
+            color: '#41454D',
+            marginBottom: 4,
+            fontWeight: '500',
   },
-  bmbDateLabel: {
-    fontSize: 12,
-    color: '#64748B',
+            timePickerBox: {
+              minHeight: 44,
+            height: 44,
+            backgroundColor: '#FFFFFF',
+            borderWidth: 1,
+            borderColor: '#DDDDDD',
+            borderRadius: 6,
+            paddingHorizontal: 12,
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
   },
-  bmbKpiRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginVertical: 12,
-    gap: 10,
+            timePickerValue: {
+              fontSize: 13.5,
+            fontWeight: '600',
+            color: '#181D26',
   },
-  bmbKpiCard: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.02,
-    shadowRadius: 4,
-    elevation: 1,
+            timePickerDropdownArrow: {
+              fontSize: 12,
+            color: '#41454D',
   },
-  bmbKpiLabel: {
-    fontSize: 11.5,
-    color: '#64748B',
-    marginBottom: 4,
-    fontWeight: '600',
+            shiftDividerHyphen: {
+              fontSize: 16,
+            color: '#9297A0',
+            fontWeight: '600',
+            marginTop: 14,
   },
-  bmbKpiNumber: {
-    fontSize: 24,
-    fontWeight: '800',
-    letterSpacing: -0.5,
+            timePickerOverlay: {
+              position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(24, 29, 38, 0.45)',
+            justifyContent: 'center',
+            alignItems: 'center',
+            zIndex: 99,
+            padding: 16,
   },
-  bmbFilterChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 8,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    marginRight: 6,
-    marginBottom: 6,
+            timePickerCard: {
+              width: '100%',
+            maxWidth: 360,
+            backgroundColor: '#FFFFFF',
+            borderRadius: 12,
+            padding: 16,
+            borderWidth: 1,
+            borderColor: '#DDDDDD',
+            elevation: 4,
   },
-  bmbFilterChipActive: {
-    backgroundColor: '#2563EB',
-    borderColor: '#2563EB',
+            timePickerTitle: {
+              fontSize: 15,
+            fontWeight: '600',
+            color: '#181D26',
   },
-  bmbFilterChipText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#475569',
+            timePickerSectionTitle: {
+              fontSize: 11.5,
+            fontWeight: '600',
+            color: '#41454D',
+            marginTop: 10,
+            marginBottom: 6,
   },
-  bmbFilterChipTextActive: {
-    color: '#FFFFFF',
-    fontWeight: '700',
+            timePickerHoursRow: {
+              flexDirection: 'row',
+            gap: 6,
+            paddingVertical: 2,
   },
-  bmbUrgentInlineDot: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: '#DC2626',
+            hourChip: {
+              width: 36,
+            height: 36,
+            borderRadius: 6,
+            backgroundColor: '#F8FAFC',
+            borderWidth: 1,
+            borderColor: '#DDDDDD',
+            justifyContent: 'center',
+            alignItems: 'center',
   },
-  bmbAiPurpleMiniTag: {
-    backgroundColor: '#FAF5FF',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: '#E9D5FF',
+            hourChipActive: {
+              backgroundColor: '#181D26',
+            borderColor: '#181D26',
   },
-  bmbAiPurpleMiniText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#7C3AED',
+            hourChipText: {
+              fontSize: 12.5,
+            fontWeight: '500',
+            color: '#333840',
   },
-  bmbAiTimeoutTag: {
-    backgroundColor: '#FFFBEB',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: '#FDE68A',
+            hourChipTextActive: {
+              color: '#FFFFFF',
+            fontWeight: '600',
   },
-  bmbAiTimeoutText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#B45309',
+            timePickerMinutesRow: {
+              flexDirection: 'row',
+            gap: 6,
+            marginBottom: 14,
   },
-  pageNumActive: {
-    width: 26,
-    height: 26,
-    borderRadius: 6,
-    backgroundColor: '#EFF6FF',
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginHorizontal: 3,
+            minuteChip: {
+              flex: 1,
+            height: 36,
+            borderRadius: 6,
+            backgroundColor: '#F8FAFC',
+            borderWidth: 1,
+            borderColor: '#DDDDDD',
+            justifyContent: 'center',
+            alignItems: 'center',
   },
-  pageNumInactive: {
-    fontSize: 12,
-    color: '#64748B',
-    marginHorizontal: 5,
+            minuteChipActive: {
+              backgroundColor: '#181D26',
+            borderColor: '#181D26',
   },
-  bmbInspectorTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: '#0F172A',
+            minuteChipText: {
+              fontSize: 12.5,
+            fontWeight: '500',
+            color: '#333840',
   },
-  bmbSmallSectionHead: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#94A3B8',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
+            minuteChipTextActive: {
+              color: '#FFFFFF',
+            fontWeight: '600',
   },
-  qrVerifiedPill: {
-    backgroundColor: '#ECFDF5',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: '#A7F3D0',
+            timePickerDoneBtn: {
+              height: 44,
+            borderRadius: 12,
+            backgroundColor: '#181D26',
+            justifyContent: 'center',
+            alignItems: 'center',
   },
-  qrVerifiedPillText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#059669',
-  },
-  bmbInspectorDesc: {
-    fontSize: 13,
-    color: '#334155',
-    marginTop: 8,
-    lineHeight: 19,
-  },
-  bmbAttachmentThumb: {
-    width: 60,
-    height: 50,
-    borderRadius: 8,
-    backgroundColor: '#E2E8F0',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 8,
-    overflow: 'hidden',
-  },
-  bmbGeminiPurpleCard: {
-    backgroundColor: '#FAF5FF',
-    borderWidth: 1,
-    borderColor: '#E9D5FF',
-    borderRadius: 10,
-    padding: 12,
-    marginTop: 8,
-  },
-  bmbGeminiCardTitle: {
-    fontSize: 12.5,
-    fontWeight: '700',
-    color: '#7C3AED',
-    flex: 1,
-  },
-  bmbLatencyGreenPill: {
-    backgroundColor: '#ECFDF5',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  bmbLatencyGreenText: {
-    fontSize: 10.5,
-    fontWeight: '700',
-    color: '#059669',
-  },
-  bmbAiSummaryBullet: {
-    fontSize: 12,
-    color: '#334155',
-    marginTop: 4,
-    marginBottom: 3,
-    lineHeight: 17,
-  },
-  bmbDropdownBox: {
-    height: 40,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  bmbDropdownValue: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#0F172A',
-  },
-  bmbRiskR1Hint: {
-    fontSize: 11,
-    color: '#64748B',
-    marginTop: 8,
-    lineHeight: 15,
+            timePickerDoneText: {
+              color: '#FFFFFF',
+            fontSize: 13.5,
+            fontWeight: '500',
   },
 
-  // --- Workload & Status Cards ---
-  bmbStatPill: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 8,
-    marginRight: 6,
-    marginBottom: 6,
+            // --- BMB Dashboard Two-Columns & KPIs ---
+            bmbContentTwoCols: {
+              flex: 1,
+            flexDirection: Platform.OS === 'web' ? 'row' : 'column',
+            padding: 20,
+            gap: 16,
+            backgroundColor: '#FFFFFF',
   },
-  bmbStatPillText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#0F172A',
+            bmbCenterColumn: {
+              flex: 1.38,
+            flexGrow: 1.38,
+            flexShrink: 1,
+            flexBasis: 0,
+            minWidth: 0,
   },
-  bmbTechInitialsCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#EFF6FF',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 10,
+            bmbRightInspector: {
+              flex: 0.95,
+            flexGrow: 0.95,
+            flexShrink: 1,
+            flexBasis: 0,
+            minWidth: 0,
+            backgroundColor: '#FFFFFF',
+            borderRadius: 12,
+            padding: 20,
+            borderWidth: 1,
+            borderColor: '#DDDDDD',
   },
-  bmbTechInitialsText: {
-    fontSize: 13.5,
-    fontWeight: '700',
-    color: '#2563EB',
+            bmbMobilePane: {
+              flex: 1,
+            minHeight: 0,
+            minWidth: 0,
+            width: '100%',
   },
-  workloadTrack: {
-    height: 6,
-    backgroundColor: '#E2E8F0',
-    borderRadius: 3,
-    marginTop: 6,
-    overflow: 'hidden',
+            bmbMobilePaneContent: {
+              paddingBottom: 96,
   },
-  workloadFill: {
-    height: '100%',
-    borderRadius: 3,
+            bmbMobilePaneTabs: {
+              flexDirection: 'row',
+            flexShrink: 0,
+            borderRadius: 10,
+            padding: 4,
+            gap: 4,
   },
-  bmbWorkloadBtn: {
-    flex: 1,
-    height: 34,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    backgroundColor: '#FFFFFF',
-    justifyContent: 'center',
-    alignItems: 'center',
+            bmbMobilePaneTab: {
+              flex: 1,
+            minWidth: 0,
+            minHeight: 44,
+            borderRadius: 8,
+            paddingHorizontal: 6,
+            paddingVertical: 8,
+            justifyContent: 'center',
+            alignItems: 'center',
   },
-  bmbWorkloadBtnBlueActive: {
-    backgroundColor: '#2563EB',
-    borderColor: '#2563EB',
+            bmbMobilePaneTabText: {
+              fontSize: 12,
+            fontWeight: '600',
+            textAlign: 'center',
   },
-  bmbWorkloadBtnIndigoActive: {
-    backgroundColor: '#4F46E5',
-    borderColor: '#4F46E5',
+            bmbMobileHeaderRow: {
+              flexDirection: 'column',
+            alignItems: 'flex-start',
+            gap: 8,
   },
-  bmbWorkloadBtnText: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: '#2563EB',
+            bmbMobileHeaderText: {
+              width: '100%',
+            minWidth: 0,
+            flexShrink: 1,
   },
-  bmbBlueOutlinePanel: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
-    borderRadius: 12,
-    padding: 14,
+            bmbPageTitle: {
+              fontSize: 24,
+            fontWeight: '600',
+            color: '#181D26',
+            letterSpacing: -0.4,
   },
-  bmbPanelBlueTitle: {
-    fontSize: 14.5,
-    fontWeight: '700',
-    color: '#2563EB',
-    marginBottom: 4,
+            bmbPageSubtitle: {
+              fontSize: 13,
+            color: '#41454D',
+            marginTop: 3,
   },
-  bmbRadioTicketBox: {
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 10,
-    padding: 11,
-    marginBottom: 8,
-    backgroundColor: '#FFFFFF',
+            bmbDateLabel: {
+              fontSize: 12.5,
+            color: '#41454D',
   },
-  bmbRadioTicketBoxSelected: {
-    backgroundColor: '#EFF6FF',
-    borderColor: '#2563EB',
+            bmbKpiRow: {
+              flexDirection: 'row',
+            justifyContent: 'space-between',
+            marginVertical: 14,
+            gap: 8,
   },
-  radioDotCircle: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    borderWidth: 1.5,
-    borderColor: '#94A3B8',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 8,
+            bmbKpiCard: {
+              flex: 1,
+            minWidth: 0,
+            backgroundColor: '#F8FAFC',
+            borderRadius: 10,
+            paddingHorizontal: 10,
+            paddingVertical: 12,
+            borderWidth: 1,
+            borderColor: '#DDDDDD',
+            justifyContent: 'space-between',
   },
-  radioDotCircleActive: {
-    borderColor: '#2563EB',
+            bmbKpiLabel: {
+              fontSize: 11.5,
+            lineHeight: 15,
+            minHeight: 30,
+            color: '#41454D',
+            marginBottom: 4,
+            fontWeight: '500',
+            flexShrink: 1,
   },
-  radioDotInner: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#2563EB',
+            bmbKpiNumber: {
+              fontSize: 26,
+            fontWeight: '600',
+            letterSpacing: -0.5,
   },
-  bmbMiniOrangeBadge: {
-    backgroundColor: '#FFFBEB',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 5,
-    marginLeft: 6,
-    borderWidth: 1,
-    borderColor: '#FDE68A',
+            bmbFilterChip: {
+              paddingHorizontal: 11,
+            paddingVertical: 6,
+            borderRadius: 6,
+            backgroundColor: '#FFFFFF',
+            borderWidth: 1,
+            borderColor: '#DDDDDD',
+            marginRight: 6,
+            marginBottom: 6,
   },
-  bmbMiniOrangeText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#D97706',
+            bmbFilterChipActive: {
+              backgroundColor: '#181D26',
+            borderColor: '#181D26',
   },
-  bmbMiniPurpleBadge: {
-    backgroundColor: '#FAF5FF',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 5,
-    marginLeft: 6,
-    borderWidth: 1,
-    borderColor: '#E9D5FF',
+            bmbFilterChipText: {
+              fontSize: 12,
+            fontWeight: '500',
+            color: '#333840',
   },
-  bmbMiniPurpleText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#7C3AED',
+            bmbFilterChipTextActive: {
+              color: '#FFFFFF',
+            fontWeight: '600',
   },
-  bmbActiveJobItem: {
-    backgroundColor: '#F8FAFC',
-    borderRadius: 8,
-    padding: 10,
-    marginTop: 6,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
+            bmbUrgentInlineDot: {
+              fontSize: 11.5,
+            fontWeight: '600',
+            color: '#AA2D00',
   },
-  cleanInfoCard: {
-    backgroundColor: '#F8FAFC',
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    padding: 12,
-    marginBottom: 10,
+            bmbAiPurpleMiniTag: {
+              backgroundColor: '#FAF5EB',
+            paddingHorizontal: 8,
+            paddingVertical: 4,
+            borderRadius: 6,
+            borderWidth: 1,
+            borderColor: '#E2D5BE',
   },
-  cleanInfoCardTitle: {
-    fontSize: 12.5,
-    fontWeight: '700',
-    color: '#0F172A',
-    marginBottom: 3,
+            bmbAiPurpleMiniText: {
+              fontSize: 11,
+            fontWeight: '600',
+            color: '#181D26',
   },
-  cleanInfoCardDesc: {
-    fontSize: 11.5,
-    color: '#64748B',
-    lineHeight: 16,
+            bmbAiTimeoutTag: {
+              backgroundColor: '#FFFBEB',
+            paddingHorizontal: 8,
+            paddingVertical: 4,
+            borderRadius: 6,
+            borderWidth: 1,
+            borderColor: '#FDE68A',
   },
-  bmbStatRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 6,
+            bmbAiTimeoutText: {
+              fontSize: 11,
+            fontWeight: '600',
+            color: '#B45309',
   },
-  bmbStatLabel: {
-    fontSize: 12.5,
-    color: '#64748B',
+            pageNumActive: {
+              width: 28,
+            height: 28,
+            borderRadius: 6,
+            backgroundColor: '#181D26',
+            borderWidth: 1,
+            borderColor: '#181D26',
+            justifyContent: 'center',
+            alignItems: 'center',
+            marginHorizontal: 3,
   },
-  bmbStatValue: {
-    fontSize: 13.5,
-    fontWeight: '700',
-    color: '#0F172A',
+            pageNumInactive: {
+              fontSize: 12,
+            color: '#41454D',
+            marginHorizontal: 5,
   },
-  bmbAlertRedCard: {
-    backgroundColor: '#FEF2F2',
-    borderLeftWidth: 3,
-    borderLeftColor: '#EF4444',
-    borderRadius: 10,
-    padding: 12,
-    marginBottom: 10,
+            bmbInspectorTitle: {
+              fontSize: 14.5,
+            fontWeight: '600',
+            color: '#41454D',
   },
-  bmbAlertOrangeCard: {
-    backgroundColor: '#FFFBEB',
-    borderLeftWidth: 3,
-    borderLeftColor: '#F59E0B',
-    borderRadius: 10,
-    padding: 12,
-    marginBottom: 10,
+            bmbSmallSectionHead: {
+              fontSize: 11,
+            fontWeight: '600',
+            color: '#41454D',
+            letterSpacing: 0.6,
+            textTransform: 'uppercase',
   },
-  bmbManualReviewOutlineBtn: {
-    alignSelf: 'flex-end',
-    marginTop: 8,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 8,
+            qrVerifiedPill: {
+              backgroundColor: '#E6F4EC',
+            paddingHorizontal: 9,
+            paddingVertical: 4,
+            borderRadius: 6,
+            borderWidth: 1,
+            borderColor: '#A8D8C4',
   },
-  bmbCloudStorageBox: {
-    backgroundColor: '#EFF6FF',
-    borderRadius: 10,
-    padding: 12,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
+            qrVerifiedPillText: {
+              fontSize: 11,
+            fontWeight: '600',
+            color: '#0A2E0E',
   },
-
-  // --- Mobile Brand & Login ---
-  brandCenter: {
-    alignItems: 'center',
-    marginBottom: 20,
-    gap: 0,
+            bmbInspectorDesc: {
+              fontSize: 14,
+            color: '#333840',
+            marginTop: 8,
+            lineHeight: 21,
   },
-  appIconBox: {
-    width: 64,
-    height: 64,
-    borderRadius: 16,
-    backgroundColor: '#2563EB',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 8,
-    shadowColor: '#2563EB',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-    elevation: 3,
+            bmbAttachmentThumb: {
+              width: 60,
+            height: 50,
+            borderRadius: 8,
+            backgroundColor: '#F8FAFC',
+            borderWidth: 1,
+            borderColor: '#DDDDDD',
+            justifyContent: 'center',
+            alignItems: 'center',
+            marginRight: 8,
+            overflow: 'hidden',
   },
-  appIconSymbol: {
-    fontSize: 28,
-    color: '#FFFFFF',
+            bmbGeminiPurpleCard: {
+              backgroundColor: '#FAF5EB',
+            borderWidth: 1,
+            borderColor: '#E2D5BE',
+            borderRadius: 10,
+            padding: 14,
+            marginTop: 10,
   },
-  brandTitle: {
-    fontSize: 26,
-    fontWeight: '800',
-    color: '#2563EB',
-    marginTop: 6,
-    letterSpacing: -0.5,
+            bmbGeminiCardTitle: {
+              fontSize: 13.5,
+            fontWeight: '600',
+            color: '#181D26',
+            flex: 1,
   },
-  brandSub: {
-    fontSize: 13,
-    color: '#64748B',
-    marginTop: 3,
-    textAlign: 'center',
+            bmbLatencyGreenPill: {
+              backgroundColor: '#E6F4EC',
+            paddingHorizontal: 8,
+            paddingVertical: 3,
+            borderRadius: 6,
+            borderWidth: 1,
+            borderColor: '#A8D8C4',
   },
-  geminiBadgePill: {
-    marginTop: 8,
-    borderWidth: 1,
-    borderColor: '#E9D5FF',
-    backgroundColor: '#FAF5FF',
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 16,
+            bmbLatencyGreenText: {
+              fontSize: 10.5,
+            fontWeight: '600',
+            color: '#0A2E0E',
   },
-  geminiBadgeText: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: '#7C3AED',
+            bmbAiSummaryBullet: {
+              fontSize: 13,
+            color: '#333840',
+            marginTop: 6,
+            marginBottom: 4,
+            lineHeight: 19,
   },
-  loginCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 8,
-    elevation: 2,
+            bmbDropdownBox: {
+              minHeight: 44,
+            height: 44,
+            backgroundColor: '#FFFFFF',
+            borderWidth: 1,
+            borderColor: '#DDDDDD',
+            borderRadius: 6,
+            paddingHorizontal: 12,
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
   },
-  loginCardTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: '#0F172A',
+            bmbDropdownValue: {
+              fontSize: 13.5,
+            fontWeight: '500',
+            color: '#181D26',
+            flex: 1,
+            paddingRight: 8,
   },
-  loginCardSub: {
-    fontSize: 12.5,
-    color: '#64748B',
-    marginTop: 3,
-    marginBottom: 12,
-    lineHeight: 17,
-  },
-  fieldLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#334155',
-    marginTop: 8,
-    marginBottom: 5,
-  },
-  inputWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    height: 44,
-  },
-  inputPrefixIcon: {
-    fontSize: 15,
-    marginRight: 8,
-    color: '#64748B',
-  },
-  textInputField: {
-    flex: 1,
-    fontSize: 14,
-    color: '#0F172A',
-  },
-  eyeIcon: {
-    fontSize: 15,
-    paddingLeft: 8,
-  },
-  eyeIconText: {
-    fontSize: 12.5,
-    fontWeight: '600',
-    color: '#64748B',
-  },
-  rememberRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 14,
-    marginBottom: 16,
-  },
-  checkboxRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  checkbox: {
-    width: 18,
-    height: 18,
-    borderRadius: 4,
-    borderWidth: 1.5,
-    borderColor: '#CBD5E1',
-    marginRight: 8,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  checkboxChecked: {
-    backgroundColor: '#2563EB',
-    borderColor: '#2563EB',
-  },
-  checkMark: {
-    color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '800',
-  },
-  rememberText: {
-    fontSize: 12.5,
-    color: '#475569',
-  },
-  forgotText: {
-    fontSize: 12.5,
-    fontWeight: '700',
-    color: '#2563EB',
-  },
-  loginSubmitBtn: {
-    backgroundColor: '#2563EB',
-    height: 48,
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#2563EB',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  loginSubmitText: {
-    color: '#FFFFFF',
-    fontSize: 14.5,
-    fontWeight: '700',
-  },
-  demoSwitchRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 12,
-    gap: 6,
-  },
-  demoChip: {
-    flex: 1,
-    backgroundColor: '#EFF6FF',
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
-    borderRadius: 8,
-    paddingVertical: 7,
-    paddingHorizontal: 6,
-    alignItems: 'center',
-  },
-  demoChipText: {
-    fontSize: 10.5,
-    fontWeight: '700',
-    color: '#2563EB',
-    textAlign: 'center',
+            bmbRiskR1Hint: {
+              fontSize: 11.5,
+            color: '#41454D',
+            marginTop: 8,
+            lineHeight: 16,
   },
 
-  // --- Mobile Resident Home & CTA ---
-  resHomeHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
+            // --- Workload & Status Cards ---
+            bmbStatPill: {
+              backgroundColor: '#FFFFFF',
+            borderWidth: 1,
+            borderColor: '#E2E8F0',
+            paddingHorizontal: 12,
+            paddingVertical: 6,
+            borderRadius: 8,
+            marginRight: 6,
+            marginBottom: 6,
   },
-  aptSmallLabel: {
-    fontSize: 12,
-    color: '#64748B',
+            bmbStatPillText: {
+              fontSize: 12,
+            fontWeight: '600',
+            color: '#0F172A',
   },
-  aptBigTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: '#0F172A',
-    marginTop: 2,
+            bmbTechInitialsCircle: {
+              width: 40,
+            height: 40,
+            borderRadius: 20,
+            backgroundColor: '#EFF6FF',
+            justifyContent: 'center',
+            alignItems: 'center',
+            marginRight: 10,
   },
-  bellCircleBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#FFFFFF',
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
+            bmbTechInitialsText: {
+              fontSize: 13.5,
+            fontWeight: '700',
+            color: '#2563EB',
   },
-  bellRedDot: {
-    position: 'absolute',
-    top: 6,
-    right: 8,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#EF4444',
+            workloadTrack: {
+              height: 6,
+            backgroundColor: '#E2E8F0',
+            borderRadius: 3,
+            marginTop: 6,
+            overflow: 'hidden',
   },
-  ctaHeroCard: {
-    backgroundColor: '#EFF6FF',
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 16,
+            workloadFill: {
+              height: '100%',
+            borderRadius: 3,
   },
-  ctaTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 4,
+            bmbWorkloadBtn: {
+              flex: 1,
+            minHeight: 38,
+            height: 38,
+            borderRadius: 8,
+            borderWidth: 1,
+            borderColor: '#DDDDDD',
+            backgroundColor: '#FFFFFF',
+            justifyContent: 'center',
+            alignItems: 'center',
   },
-  qrFrameIcon: {
-    fontSize: 18,
-    color: '#2563EB',
-    marginRight: 8,
-    fontWeight: '800',
+            bmbWorkloadBtnBlueActive: {
+              backgroundColor: '#181D26',
+            borderColor: '#181D26',
   },
-  ctaHeroTitle: {
-    fontSize: 15.5,
-    fontWeight: '800',
-    color: '#0F172A',
+            bmbWorkloadBtnIndigoActive: {
+              backgroundColor: '#181D26',
+            borderColor: '#181D26',
   },
-  ctaHeroDesc: {
-    fontSize: 12.5,
-    color: '#475569',
-    lineHeight: 18,
-    marginBottom: 12,
+            bmbWorkloadBtnText: {
+              fontSize: 12,
+            fontWeight: '600',
+            color: '#181D26',
   },
-  ctaPrimaryBtn: {
-    backgroundColor: '#2563EB',
-    height: 48,
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#2563EB',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.16,
-    shadowRadius: 4,
-    elevation: 3,
+            bmbBlueOutlinePanel: {
+              backgroundColor: '#FFFFFF',
+            borderWidth: 1,
+            borderColor: '#DDDDDD',
+            borderRadius: 10,
+            padding: 16,
   },
-  ctaPrimaryBtnText: {
-    color: '#FFFFFF',
-    fontSize: 13.5,
-    fontWeight: '700',
+            bmbPanelBlueTitle: {
+              fontSize: 15,
+            fontWeight: '600',
+            color: '#181D26',
+            marginBottom: 4,
   },
-  aiAssistantCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    marginBottom: 16,
+            bmbRadioTicketBox: {
+              borderWidth: 1,
+            borderColor: '#DDDDDD',
+            borderRadius: 10,
+            padding: 12,
+            marginBottom: 8,
+            backgroundColor: '#FFFFFF',
   },
-  aiAssistantCardTitle: {
-    fontSize: 14.5,
-    fontWeight: '700',
-    color: '#0F172A',
+            bmbRadioTicketBoxSelected: {
+              backgroundColor: '#F8FAFC',
+            borderColor: '#181D26',
+            borderWidth: 1.5,
   },
-  aiAssistantCardDesc: {
-    fontSize: 12,
-    color: '#64748B',
-    marginTop: 3,
-    lineHeight: 16,
+            radioDotCircle: {
+              width: 16,
+            height: 16,
+            borderRadius: 8,
+            borderWidth: 1.5,
+            borderColor: '#9297A0',
+            justifyContent: 'center',
+            alignItems: 'center',
+            marginRight: 8,
   },
-  aiBadge: {
-    backgroundColor: '#EFF6FF',
-    borderColor: '#BFDBFE',
-    borderWidth: 1,
-    borderRadius: 4,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    marginLeft: 6,
+            radioDotCircleActive: {
+              borderColor: '#181D26',
   },
-  aiBadgeText: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: '#2563EB',
+            radioDotInner: {
+              width: 8,
+            height: 8,
+            borderRadius: 4,
+            backgroundColor: '#181D26',
   },
-  aiChatOpenBtn: {
-    backgroundColor: '#2563EB',
-    borderRadius: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
+            bmbMiniOrangeBadge: {
+              backgroundColor: '#FFFBEB',
+            paddingHorizontal: 6,
+            paddingVertical: 2,
+            borderRadius: 5,
+            marginLeft: 6,
+            borderWidth: 1,
+            borderColor: '#FDE68A',
   },
-  aiChatOpenBtnText: {
-    fontSize: 12.5,
-    fontWeight: '700',
-    color: '#FFFFFF',
+            bmbMiniOrangeText: {
+              fontSize: 10,
+            fontWeight: '700',
+            color: '#D97706',
   },
-  sectionHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 10,
+            bmbMiniPurpleBadge: {
+              backgroundColor: '#FAF5FF',
+            paddingHorizontal: 6,
+            paddingVertical: 2,
+            borderRadius: 5,
+            marginLeft: 6,
+            borderWidth: 1,
+            borderColor: '#E9D5FF',
   },
-  sectionTitleText: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: '#0F172A',
+            bmbMiniPurpleText: {
+              fontSize: 10,
+            fontWeight: '700',
+            color: '#7C3AED',
   },
-  seeHistoryLink: {
-    fontSize: 12.5,
-    fontWeight: '700',
-    color: '#2563EB',
+            bmbActiveJobItem: {
+              backgroundColor: '#F8FAFC',
+            borderRadius: 8,
+            padding: 10,
+            marginTop: 6,
+            borderWidth: 1,
+            borderColor: '#E2E8F0',
   },
-  pillsScroll: {
-    marginBottom: 12,
-    flexGrow: 0,
+            cleanInfoCard: {
+              backgroundColor: '#F8FAFC',
+            borderRadius: 10,
+            borderWidth: 1,
+            borderColor: '#E2E8F0',
+            padding: 12,
+            marginBottom: 10,
   },
-  chipWrapRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginBottom: 6,
+            cleanInfoCardTitle: {
+              fontSize: 12.5,
+            fontWeight: '700',
+            color: '#0F172A',
+            marginBottom: 3,
   },
-  filterPill: {
-    paddingHorizontal: 13,
-    paddingVertical: 6,
-    borderRadius: 8,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    marginRight: 6,
+            cleanInfoCardDesc: {
+              fontSize: 11.5,
+            color: '#64748B',
+            lineHeight: 16,
   },
-  filterPillActive: {
-    backgroundColor: '#2563EB',
-    borderColor: '#2563EB',
+            bmbStatRow: {
+              flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            paddingVertical: 6,
   },
-  filterPillText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#475569',
+            bmbStatLabel: {
+              fontSize: 12.5,
+            color: '#64748B',
   },
-  filterPillTextActive: {
-    color: '#FFFFFF',
-    fontWeight: '700',
+            bmbStatValue: {
+              fontSize: 13.5,
+            fontWeight: '700',
+            color: '#0F172A',
   },
-  resTicketCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: 13,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.02,
-    shadowRadius: 3,
-    elevation: 1,
+            bmbAlertRedCard: {
+              backgroundColor: '#FEF2F2',
+            borderLeftWidth: 3,
+            borderLeftColor: '#EF4444',
+            borderRadius: 10,
+            padding: 12,
+            marginBottom: 10,
   },
-  resTicketCardCompleted: {
-    borderColor: '#10B981',
-    borderWidth: 1.5,
+            bmbAlertOrangeCard: {
+              backgroundColor: '#FFFBEB',
+            borderLeftWidth: 3,
+            borderLeftColor: '#F59E0B',
+            borderRadius: 10,
+            padding: 12,
+            marginBottom: 10,
   },
-  cardTopRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 5,
+            bmbManualReviewOutlineBtn: {
+              alignSelf: 'flex-end',
+            marginTop: 8,
+            backgroundColor: '#FFFFFF',
+            borderWidth: 1,
+            borderColor: '#CBD5E1',
+            paddingHorizontal: 12,
+            paddingVertical: 6,
+            borderRadius: 8,
   },
-  rowBetween: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  cardCodeText: {
-    fontSize: 12.5,
-    fontWeight: '700',
-    color: '#64748B',
-  },
-  statusPill: {
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    borderRadius: 6,
-  },
-  statusPillText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  cardMainTitle: {
-    fontSize: 14.5,
-    fontWeight: '700',
-    color: '#0F172A',
-    marginBottom: 3,
-  },
-  cardLocationText: {
-    fontSize: 12,
-    color: '#64748B',
-  },
-  completedActionBar: {
-    marginTop: 10,
-    backgroundColor: '#ECFDF5',
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  completedActionLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#059669',
-  },
-  resolvedGreenBtn: {
-    backgroundColor: '#10B981',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 8,
-  },
-  resolvedGreenBtnText: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  cardFooterGrayBar: {
-    marginTop: 10,
-    backgroundColor: '#F8FAFC',
-    borderRadius: 8,
-    padding: 8,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  cardFooterGrayText: {
-    fontSize: 11.5,
-    color: '#64748B',
+            bmbCloudStorageBox: {
+              backgroundColor: '#EFF6FF',
+            borderRadius: 10,
+            padding: 12,
+            marginBottom: 10,
+            borderWidth: 1,
+            borderColor: '#BFDBFE',
   },
 
-  // --- Technician Duty & Task Card ---
-  techDutyCard: {
-    backgroundColor: '#EFF6FF',
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 14,
+            // --- Mobile Brand & Login ---
+            brandCenter: {
+              alignItems: 'center',
+            marginBottom: 24,
+            gap: 0,
   },
-  techDutyTitle: {
-    fontSize: 14.5,
-    fontWeight: '800',
-    color: '#0F172A',
-    marginBottom: 4,
+            appIconBox: {
+              width: 64,
+            height: 64,
+            borderRadius: 12,
+            backgroundColor: '#181D26',
+            justifyContent: 'center',
+            alignItems: 'center',
+            marginBottom: 8,
   },
-  techDutySub: {
-    fontSize: 12.5,
-    color: '#475569',
-    lineHeight: 18,
+            appIconSymbol: {
+              fontSize: 28,
+            color: '#FFFFFF',
   },
-  urgentRedText: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: '#DC2626',
-    marginBottom: 3,
+            brandTitle: {
+              fontSize: 28,
+            fontWeight: '600',
+            color: '#181D26',
+            marginTop: 10,
+            letterSpacing: -0.5,
   },
-  techAssignActionBar: {
-    marginTop: 10,
-    backgroundColor: '#EFF6FF',
-    borderRadius: 8,
-    padding: 8,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+            brandSub: {
+              fontSize: 13.5,
+            color: '#41454D',
+            marginTop: 4,
+            textAlign: 'center',
+            lineHeight: 19,
   },
-  acceptJobBlueBtn: {
-    backgroundColor: '#2563EB',
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 8,
+            geminiBadgePill: {
+              marginTop: 10,
+            borderWidth: 1,
+            borderColor: '#E2D5BE',
+            backgroundColor: '#FAF5EB',
+            paddingHorizontal: 12,
+            paddingVertical: 5,
+            borderRadius: 8,
   },
-  acceptJobBlueBtnText: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '700',
+            geminiBadgeText: {
+              fontSize: 11.5,
+            fontWeight: '600',
+            color: '#181D26',
   },
-  assignedTimeMeta: {
-    fontSize: 11.5,
-    fontWeight: '600',
-    color: '#2563EB',
+            loginCard: {
+              backgroundColor: '#FFFFFF',
+            borderRadius: 12,
+            padding: 20,
+            borderWidth: 1,
+            borderColor: '#DDDDDD',
+            width: '100%',
+            minWidth: 0,
   },
-  techInProgressBar: {
-    marginTop: 10,
-    backgroundColor: '#EEF2FF',
-    borderRadius: 8,
-    padding: 8,
+            loginCardTitle: {
+              fontSize: 20,
+            fontWeight: '600',
+            color: '#181D26',
+            letterSpacing: -0.3,
   },
-  techInProgressText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#4F46E5',
+            loginCardSub: {
+              fontSize: 13,
+            color: '#41454D',
+            marginTop: 4,
+            marginBottom: 14,
+            lineHeight: 19,
+            flexShrink: 1,
   },
-  techDetailTopCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 12,
-    borderWidth: 1.5,
-    borderColor: '#34D399',
+            fieldLabel: {
+              fontSize: 12.5,
+            fontWeight: '600',
+            color: '#333840',
+            marginTop: 10,
+            marginBottom: 6,
   },
-  techInfoLine: {
-    fontSize: 12.5,
-    color: '#1E293B',
-    marginBottom: 6,
-    lineHeight: 18,
+            inputWrapper: {
+              flexDirection: 'row',
+            alignItems: 'center',
+            backgroundColor: '#FFFFFF',
+            borderWidth: 1,
+            borderColor: '#DDDDDD',
+            borderRadius: 6,
+            paddingHorizontal: 12,
+            minHeight: 44,
+            height: 44,
+            width: '100%',
+            minWidth: 0,
   },
-  residentDescGray: {
-    fontSize: 13,
-    color: '#475569',
-    marginBottom: 10,
-    lineHeight: 18,
+            inputPrefixIcon: {
+              fontSize: 15,
+            marginRight: 8,
+            color: '#41454D',
   },
-  residentGrayThumb: {
-    width: '31%',
-    height: 72,
-    backgroundColor: '#E2E8F0',
-    borderRadius: 8,
+            textInputField: {
+              flex: 1,
+            minWidth: 0,
+            fontSize: 14,
+            color: '#181D26',
+            paddingVertical: 0,
   },
-  techCapturedBox: {
-    width: '48%',
-    height: 88,
-    backgroundColor: '#E2E8F0',
-    borderRadius: 10,
+            eyeIcon: {
+              fontSize: 15,
+            paddingLeft: 8,
   },
-  techAddPhotoDashedBox: {
-    width: '48%',
-    height: 88,
-    borderRadius: 10,
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderColor: '#93C5FD',
-    backgroundColor: '#F8FAFC',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 8,
+            eyeIconText: {
+              fontSize: 12.5,
+            fontWeight: '500',
+            color: '#41454D',
   },
-  techPlusIcon: {
-    fontSize: 20,
-    color: '#2563EB',
-    marginBottom: 3,
+            rememberRow: {
+              flexDirection: 'row',
+            flexWrap: 'wrap',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 8,
+            marginTop: 14,
+            marginBottom: 16,
   },
-  techAddPhotoBlueText: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: '#2563EB',
-    textAlign: 'center',
+            checkboxRow: {
+              flexDirection: 'row',
+            alignItems: 'center',
   },
-  techNotiUrgentBox: {
-    backgroundColor: '#EFF6FF',
-    borderRadius: 10,
-    padding: 10,
-    marginTop: 8,
+            checkbox: {
+              width: 18,
+            height: 18,
+            borderRadius: 4,
+            borderWidth: 1.5,
+            borderColor: '#9297A0',
+            marginRight: 8,
+            justifyContent: 'center',
+            alignItems: 'center',
   },
-  techNotiUrgentTag: {
-    fontSize: 11.5,
-    fontWeight: '800',
-    color: '#DC2626',
-    marginBottom: 3,
+            checkboxChecked: {
+              backgroundColor: '#181D26',
+            borderColor: '#181D26',
   },
-  techNotiAcceptedBox: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 10,
-    padding: 10,
-    marginTop: 8,
+            checkMark: {
+              color: '#FFFFFF',
+            fontSize: 11,
+            fontWeight: '700',
   },
-  techNotiAcceptedTag: {
-    fontSize: 11.5,
-    fontWeight: '800',
-    color: '#059669',
-    marginBottom: 3,
+            rememberText: {
+              fontSize: 13,
+            color: '#333840',
   },
-  techNotiBodyText: {
-    fontSize: 12.5,
-    color: '#0F172A',
-    lineHeight: 18,
+            forgotText: {
+              fontSize: 13,
+            fontWeight: '500',
+            color: '#1B61C9',
   },
-  techProfileHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 10,
+            loginSubmitBtn: {
+              backgroundColor: '#181D26',
+            minHeight: 48,
+            height: 48,
+            borderRadius: 12,
+            justifyContent: 'center',
+            alignItems: 'center',
+            paddingHorizontal: 20,
   },
-  techAvatarCircle: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: '#EFF6FF',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 10,
+            loginSubmitText: {
+              color: '#FFFFFF',
+            fontSize: 15,
+            fontWeight: '500',
   },
-  specialtyPill: {
-    backgroundColor: '#EFF6FF',
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    borderRadius: 6,
-    marginTop: 4,
-    alignSelf: 'flex-start',
+            demoSwitchRow: {
+              flexDirection: 'row',
+            justifyContent: 'space-between',
+            marginTop: 12,
+            gap: 8,
   },
-  specialtyPillText: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: '#2563EB',
+            demoChip: {
+              flex: 1,
+            backgroundColor: '#FFFFFF',
+            borderWidth: 1,
+            borderColor: '#DDDDDD',
+            borderRadius: 12,
+            minHeight: 42,
+            paddingVertical: 9,
+            paddingHorizontal: 14,
+            alignItems: 'center',
+            justifyContent: 'center',
   },
-  techDivider: {
-    height: 1,
-    backgroundColor: '#E2E8F0',
-    marginVertical: 10,
-  },
-  techProfileLine: {
-    fontSize: 13,
-    color: '#0F172A',
-    marginBottom: 6,
-    lineHeight: 19,
-  },
-  waitingResidentBanner: {
-    backgroundColor: '#CCFBF1',
-    borderRadius: 8,
-    paddingVertical: 6,
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  waitingResidentBannerText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#047857',
-  },
-  sentPhotoBlueBar: {
-    marginTop: 8,
-    backgroundColor: '#EFF6FF',
-    borderRadius: 8,
-    padding: 8,
-  },
-  sentPhotoBlueText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#2563EB',
-  },
-  closedResidentGreenBar: {
-    marginTop: 8,
-    backgroundColor: '#ECFDF5',
-    borderRadius: 8,
-    padding: 8,
-  },
-  closedResidentGreenText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#047857',
+            demoChipText: {
+              fontSize: 12.5,
+            fontWeight: '500',
+            color: '#181D26',
+            textAlign: 'center',
   },
 
-  // --- Sub-screens, Forms, Proof & Details ---
-  subScreenHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 4,
-    marginBottom: 12,
-  },
-  subScreenHeaderBetween: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 4,
-    marginBottom: 12,
-    gap: 8,
-  },
-  rowCenterFlex: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-    paddingRight: 8,
-  },
-  backArrowText: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#0F172A',
-    marginRight: 8,
-  },
-  subScreenTitle: {
-    fontSize: 17,
-    fontWeight: '800',
-    color: '#0F172A',
-    flexShrink: 1,
-  },
-  stepTitle: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: '#0F172A',
-    marginTop: 6,
-    marginBottom: 8,
-  },
-  qrDashedBtn: {
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderColor: '#60A5FA',
-    backgroundColor: '#EFF6FF',
-    borderRadius: 10,
-    height: 44,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  qrDashedBtnText: {
-    color: '#2563EB',
-    fontSize: 13.5,
-    fontWeight: '700',
-  },
-  qrRecognizedBox: {
-    backgroundColor: '#ECFDF5',
-    borderWidth: 1,
-    borderColor: '#34D399',
-    borderRadius: 10,
-    padding: 10,
-    marginBottom: 10,
-  },
-  qrRecognizedTitle: {
-    fontSize: 12.5,
-    fontWeight: '700',
-    color: '#047857',
-    lineHeight: 17,
-  },
-  qrRecognizedSub: {
-    fontSize: 11.5,
-    color: '#64748B',
-    marginTop: 3,
-  },
-  photoGridRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 8,
-  },
-  photoSlotCard: {
-    width: '31%',
-    height: 106,
-    backgroundColor: '#F8FAFC',
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    padding: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  removePhotoCircle: {
-    position: 'absolute',
-    top: 4,
-    right: 4,
-    zIndex: 2,
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    backgroundColor: '#EF4444',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  removePhotoX: {
-    color: '#FFFFFF',
-    fontSize: 10,
-    fontWeight: '800',
-  },
-  slotPreviewImg: {
-    width: 48,
-    height: 48,
-    borderRadius: 6,
-    marginBottom: 4,
-  },
-  photoSlotCaption: {
-    fontSize: 10.5,
-    color: '#64748B',
-    textAlign: 'center',
-  },
-  addPhotoDashedSlot: {
-    width: '31%',
-    height: 106,
-    borderRadius: 10,
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderColor: '#CBD5E1',
-    backgroundColor: '#FFFFFF',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 6,
-  },
-  addPhotoPlus: {
-    fontSize: 22,
-    color: '#64748B',
-    marginBottom: 3,
-  },
-  addPhotoLabel: {
-    fontSize: 10.5,
-    color: '#64748B',
-    textAlign: 'center',
-  },
-  descBoxContainer: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    padding: 10,
-    marginBottom: 12,
-  },
-  descTextArea: {
-    minHeight: 70,
-    fontSize: 14,
-    color: '#0F172A',
-    textAlignVertical: 'top',
-  },
-  charCountText: {
-    fontSize: 11.5,
-    fontWeight: '600',
-    color: '#059669',
-  },
-  geminiInfoBox: {
-    backgroundColor: '#FAF5FF',
-    borderRadius: 10,
-    padding: 10,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: '#E9D5FF',
-  },
-  geminiInfoText: {
-    color: '#7E22CE',
-    fontSize: 12,
-    lineHeight: 17,
-  },
-  stickyBottomBar: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    backgroundColor: '#FFFFFF',
-    borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
-  },
-  whiteSectionCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.02,
-    shadowRadius: 3,
-    elevation: 1,
-  },
-  cardBlockTitle: {
-    fontSize: 14.5,
-    fontWeight: '800',
-    color: '#0F172A',
-    marginBottom: 8,
-  },
-  timelineContainer: {
-    marginTop: 4,
-  },
-  timelineHeaderBox: {
-    backgroundColor: '#F8FAFC',
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    padding: 10,
-    marginBottom: 12,
-  },
-  timelineMetaLine: {
-    fontSize: 12,
-    color: '#334155',
-    marginVertical: 2,
-  },
-  timelineStepRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-  },
-  timelineLeftCol: {
-    alignItems: 'center',
-    width: 20,
-    marginRight: 10,
-  },
-  timelineRightCol: {
-    flex: 1,
-    paddingBottom: 14,
-  },
-  timelineStepTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  timelineStepTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
-  timelineStepMeta: {
-    fontSize: 11.5,
-    color: '#64748B',
-  },
-  timelineStepDuration: {
-    fontSize: 11.5,
-    fontWeight: '600',
-  },
-  timelineStepNoteBox: {
-    backgroundColor: '#F1F5F9',
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    marginTop: 4,
-  },
-  timelineStepNoteText: {
-    fontSize: 11.5,
-    color: '#475569',
-  },
-  timelineRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  timelineDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    marginRight: 8,
-  },
-  timelineText: {
-    fontSize: 12.5,
-    color: '#475569',
-    flex: 1,
-  },
-  timelineLine: {
-    width: 2,
-    height: 14,
-    backgroundColor: '#CBD5E1',
-    marginLeft: 4,
-    marginVertical: 2,
-  },
-  proofGreenBorderCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 12,
-    borderWidth: 1.5,
-    borderColor: '#10B981',
-  },
-  proofCompareRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 10,
-  },
-  proofHalfCol: {
-    width: '48%',
-  },
-  proofBoxBefore: {
-    height: 86,
-    backgroundColor: '#F1F5F9',
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 4,
-  },
-  proofPlaceholderText: {
-    fontSize: 11,
-    color: '#64748B',
-    marginTop: 3,
-  },
-  proofBoxAfter: {
-    height: 86,
-    backgroundColor: '#ECFDF5',
-    borderWidth: 1,
-    borderColor: '#6EE7B7',
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 4,
-  },
-  greenCheckCircle: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    borderWidth: 2,
-    borderColor: '#10B981',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  proofAfterSmallText: {
-    fontSize: 11,
-    color: '#059669',
-    marginTop: 3,
-    fontWeight: '600',
-  },
-  proofLabelBefore: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
-  proofLabelAfter: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#059669',
-  },
-  techNoteGrayBox: {
-    backgroundColor: '#F8FAFC',
-    borderRadius: 8,
-    padding: 10,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  techNoteGrayText: {
-    fontSize: 12.5,
-    color: '#475569',
-    lineHeight: 17,
-  },
-  starsRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 12,
-    marginBottom: 12,
-  },
-  starIcon: {
-    fontSize: 26,
-    color: '#F59E0B',
-  },
-  ratingInputBox: {
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 10,
-    padding: 10,
-    minHeight: 56,
-    fontSize: 13,
-    color: '#0F172A',
-    textAlignVertical: 'top',
-  },
-  confirmCloseGreenBtn: {
-    backgroundColor: '#10B981',
-    height: 46,
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  confirmCloseGreenText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  unreadPillBadge: {
-    backgroundColor: '#EFF6FF',
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    borderRadius: 12,
-  },
-  unreadPillText: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: '#2563EB',
-  },
-  notiBlueItem: {
-    backgroundColor: '#EFF6FF',
-    borderRadius: 10,
-    padding: 11,
-    marginTop: 8,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-  },
-  notiItemTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#0F172A',
-    lineHeight: 18,
-  },
-  notiItemTime: {
-    fontSize: 11.5,
-    color: '#64748B',
-    marginTop: 4,
-  },
-  blueUnreadDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#2563EB',
-    marginTop: 3,
-  },
-  profileAvatarWrapper: {
-    alignItems: 'center',
-    marginVertical: 8,
-  },
-  profileAvatarCircle: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: '#EFF6FF',
-    borderWidth: 2,
-    borderColor: '#DBEAFE',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  profileNameText: {
-    fontSize: 17,
-    fontWeight: '800',
-    color: '#0F172A',
-  },
-  profileInfoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 10,
-  },
-  profileInfoIconBox: {
-    width: 34,
-    height: 34,
-    borderRadius: 8,
-    backgroundColor: '#F1F5F9',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 10,
-  },
-  profileInfoValue: {
-    fontSize: 13.5,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
-  logoutRedOutlineBtn: {
-    marginTop: 14,
-    height: 44,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#EF4444',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  logoutRedOutlineText: {
-    color: '#DC2626',
-    fontSize: 13.5,
-    fontWeight: '700',
-  },
-  totalCountBadge: {
-    backgroundColor: '#F1F5F9',
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  totalCountText: {
-    fontSize: 11.5,
-    fontWeight: '600',
-    color: '#475569',
-  },
-  searchBarBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    height: 42,
-    marginBottom: 10,
-  },
-  searchBarInput: {
-    flex: 1,
-    fontSize: 13,
-    color: '#0F172A',
-  },
-  historyFooterBar: {
-    marginTop: 8,
-    backgroundColor: '#F8FAFC',
-    borderRadius: 8,
-    padding: 8,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  historyClosedDate: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#475569',
-  },
-  historyTechName: {
-    fontSize: 11.5,
-    color: '#64748B',
-    marginTop: 2,
-  },
-  historyRatingNum: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: '#0F172A',
-  },
-  figmaBottomNav: {
-    flexDirection: 'row',
-    backgroundColor: '#FFFFFF',
-    borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
-    paddingTop: 10,
-    paddingBottom: Platform.OS === 'android' ? 12 : 14,
-    minHeight: 62,
-  },
-  figmaNavTab: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  figmaNavLabel: {
-    fontSize: 11,
-    color: '#64748B',
-    marginTop: 4,
-    fontWeight: '600',
-  },
-  figmaNavLabelActive: {
-    color: '#2563EB',
-    fontWeight: '700',
-  },
-  rowCenter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  toastBanner: {
-    backgroundColor: '#EFF6FF',
-    borderColor: '#3B82F6',
-    borderWidth: 1,
-    padding: 10,
-    borderRadius: 8,
-    marginHorizontal: 16,
-    marginBottom: 8,
-  },
-  toastText: {
-    color: '#1D4ED8',
-    fontWeight: '700',
-    fontSize: 12.5,
-    textAlign: 'center',
-  },
-  emergencyCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: '#FECACA',
-    marginBottom: 10,
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.02,
-    shadowRadius: 3,
-    elevation: 1,
-  },
-  emergencyIconCircle: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: '#FEE2E2',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  emergencyTitle: {
-    fontSize: 10.5,
-    fontWeight: '700',
-    color: '#DC2626',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
-  emergencyContactName: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#0F172A',
-    marginTop: 2,
-  },
-  emergencyCallBtn: {
-    backgroundColor: '#DC2626',
-    borderRadius: 8,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-  },
-  emergencyCallBtnText: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 11.5,
-  },
-  loginRoleSelectorRow: {
-    flexDirection: 'row',
-    gap: 6,
-    marginVertical: 8,
-  },
-  loginRoleChip: {
-    flex: 1,
-    paddingVertical: 7,
-    paddingHorizontal: 6,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    backgroundColor: '#F8FAFC',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  loginRoleChipActive: {
-    borderColor: '#2563EB',
-    backgroundColor: '#EFF6FF',
-  },
-  loginRoleChipText: {
-    fontSize: 11.5,
-    fontWeight: '600',
-    color: '#64748B',
-  },
-  loginRoleChipTextActive: {
-    color: '#2563EB',
-    fontWeight: '700',
-  },
-  primaryActionBtn: {
-    backgroundColor: '#2563EB',
-    borderRadius: 8,
-    paddingVertical: 9,
-    paddingHorizontal: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryActionBtnText: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 12.5,
+            // --- Mobile Resident Home & CTA ---
+            resHomeHeader: {
+              flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: 14,
+  },
+            aptSmallLabel: {
+              fontSize: 12.5,
+            color: '#41454D',
+  },
+            aptBigTitle: {
+              fontSize: 20,
+            fontWeight: '600',
+            color: '#181D26',
+            marginTop: 2,
+            letterSpacing: -0.3,
+  },
+            bellCircleBtn: {
+              width: 40,
+            height: 40,
+            borderRadius: 9999,
+            backgroundColor: '#FFFFFF',
+            justifyContent: 'center',
+            alignItems: 'center',
+            borderWidth: 1,
+            borderColor: '#DDDDDD',
+  },
+            bellRedDot: {
+              position: 'absolute',
+            top: 6,
+            right: 8,
+            width: 8,
+            height: 8,
+            borderRadius: 4,
+            backgroundColor: '#B91C1C',
+  },
+            ctaHeroCard: {
+              backgroundColor: '#FAF5EB',
+            borderWidth: 1,
+            borderColor: '#E2D5BE',
+            borderRadius: 12,
+            padding: 16,
+            marginBottom: 16,
+  },
+            ctaTitleRow: {
+              flexDirection: 'row',
+            alignItems: 'center',
+            marginBottom: 6,
+  },
+            qrFrameIcon: {
+              fontSize: 18,
+            color: '#181D26',
+            marginRight: 8,
+            fontWeight: '600',
+  },
+            ctaHeroTitle: {
+              fontSize: 16,
+            fontWeight: '600',
+            color: '#181D26',
+  },
+            ctaHeroDesc: {
+              fontSize: 13,
+            color: '#333840',
+            lineHeight: 19,
+            marginBottom: 14,
+  },
+            ctaPrimaryBtn: {
+              backgroundColor: '#181D26',
+            minHeight: 48,
+            height: 48,
+            borderRadius: 12,
+            justifyContent: 'center',
+            alignItems: 'center',
+            paddingHorizontal: 18,
+  },
+            ctaPrimaryBtnText: {
+              color: '#FFFFFF',
+            fontSize: 14.5,
+            fontWeight: '500',
+  },
+            aiAssistantCard: {
+              backgroundColor: '#FFFFFF',
+            borderRadius: 10,
+            padding: 16,
+            borderWidth: 1,
+            borderColor: '#DDDDDD',
+            marginBottom: 16,
+  },
+            aiAssistantCardTitle: {
+              fontSize: 15,
+            fontWeight: '600',
+            color: '#181D26',
+  },
+            aiAssistantCardDesc: {
+              fontSize: 12.5,
+            color: '#41454D',
+            marginTop: 4,
+            lineHeight: 18,
+  },
+            aiBadge: {
+              backgroundColor: '#FAF5EB',
+            borderColor: '#E2D5BE',
+            borderWidth: 1,
+            borderRadius: 6,
+            paddingHorizontal: 6,
+            paddingVertical: 2,
+            marginLeft: 6,
+  },
+            aiBadgeText: {
+              fontSize: 10,
+            fontWeight: '600',
+            color: '#181D26',
+  },
+            aiChatOpenBtn: {
+              backgroundColor: '#181D26',
+            borderRadius: 10,
+            paddingHorizontal: 14,
+            paddingVertical: 9,
+            alignItems: 'center',
+            justifyContent: 'center',
+  },
+            aiChatOpenBtnText: {
+              fontSize: 12.5,
+            fontWeight: '500',
+            color: '#FFFFFF',
+  },
+            sectionHeaderRow: {
+              flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: 10,
+  },
+            sectionTitleText: {
+              fontSize: 18,
+            fontWeight: '600',
+            color: '#181D26',
+            letterSpacing: -0.2,
+  },
+            seeHistoryLink: {
+              fontSize: 13,
+            fontWeight: '500',
+            color: '#1B61C9',
+  },
+            pillsScroll: {
+              marginBottom: 12,
+            flexGrow: 0,
+  },
+            chipWrapRow: {
+              flexDirection: 'row',
+            flexWrap: 'wrap',
+            marginBottom: 6,
+  },
+            filterPill: {
+              paddingHorizontal: 13,
+            paddingVertical: 7,
+            borderRadius: 6,
+            backgroundColor: '#FFFFFF',
+            borderWidth: 1,
+            borderColor: '#DDDDDD',
+            marginRight: 6,
+  },
+            filterPillActive: {
+              backgroundColor: '#181D26',
+            borderColor: '#181D26',
+  },
+            filterPillText: {
+              fontSize: 12,
+            fontWeight: '500',
+            color: '#333840',
+  },
+            filterPillTextActive: {
+              color: '#FFFFFF',
+            fontWeight: '600',
+  },
+            resTicketCard: {
+              backgroundColor: '#FFFFFF',
+            borderRadius: 10,
+            padding: 14,
+            marginBottom: 10,
+            borderWidth: 1,
+            borderColor: '#DDDDDD',
+  },
+            resTicketCardCompleted: {
+              borderColor: '#39BF45',
+            borderWidth: 1.5,
+  },
+            cardTopRow: {
+              flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: 6,
+  },
+            rowBetween: {
+              flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+  },
+            cardCodeText: {
+              fontSize: 12.5,
+            fontWeight: '600',
+            color: '#41454D',
+  },
+            statusPill: {
+              paddingHorizontal: 9,
+            paddingVertical: 3,
+            borderRadius: 6,
+  },
+            statusPillText: {
+              fontSize: 11,
+            fontWeight: '600',
+  },
+            cardMainTitle: {
+              fontSize: 15,
+            fontWeight: '600',
+            color: '#181D26',
+            marginBottom: 4,
+            lineHeight: 21,
+            flexShrink: 1,
+  },
+            cardLocationText: {
+              fontSize: 12.5,
+            color: '#41454D',
+            lineHeight: 18,
+  },
+            completedActionBar: {
+              marginTop: 10,
+            backgroundColor: '#ECFDF5',
+            borderRadius: 8,
+            paddingHorizontal: 10,
+            paddingVertical: 8,
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+  },
+            completedActionLabel: {
+              fontSize: 12,
+            fontWeight: '700',
+            color: '#059669',
+  },
+            resolvedGreenBtn: {
+              backgroundColor: '#10B981',
+            paddingHorizontal: 12,
+            paddingVertical: 7,
+            borderRadius: 8,
+  },
+            resolvedGreenBtnText: {
+              color: '#FFFFFF',
+            fontSize: 12,
+            fontWeight: '700',
+  },
+            cardFooterGrayBar: {
+              marginTop: 10,
+            backgroundColor: '#F8FAFC',
+            borderRadius: 8,
+            padding: 8,
+            borderWidth: 1,
+            borderColor: '#E2E8F0',
+  },
+            cardFooterGrayText: {
+              fontSize: 11.5,
+            color: '#64748B',
+  },
+
+            // --- Technician Duty & Task Card ---
+            techDutyCard: {
+              backgroundColor: '#F8FAFC',
+            borderWidth: 1,
+            borderColor: '#DDDDDD',
+            borderRadius: 10,
+            padding: 16,
+            marginBottom: 14,
+  },
+            techDutyTitle: {
+              fontSize: 15,
+            fontWeight: '600',
+            color: '#181D26',
+            marginBottom: 4,
+  },
+            techDutySub: {
+              fontSize: 13,
+            color: '#41454D',
+            lineHeight: 19,
+  },
+            urgentRedText: {
+              fontSize: 12,
+            fontWeight: '600',
+            color: '#AA2D00',
+            marginBottom: 3,
+  },
+            techAssignActionBar: {
+              marginTop: 10,
+            backgroundColor: '#F8FAFC',
+            borderWidth: 1,
+            borderColor: '#DDDDDD',
+            borderRadius: 8,
+            padding: 10,
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+  },
+            acceptJobBlueBtn: {
+              backgroundColor: '#181D26',
+            paddingHorizontal: 14,
+            paddingVertical: 8,
+            borderRadius: 10,
+  },
+            acceptJobBlueBtnText: {
+              color: '#FFFFFF',
+            fontSize: 12.5,
+            fontWeight: '500',
+  },
+            assignedTimeMeta: {
+              fontSize: 12,
+            fontWeight: '500',
+            color: '#1B61C9',
+  },
+            techInProgressBar: {
+              marginTop: 10,
+            backgroundColor: '#EEF2FF',
+            borderRadius: 8,
+            padding: 8,
+  },
+            techInProgressText: {
+              fontSize: 12,
+            fontWeight: '600',
+            color: '#4F46E5',
+  },
+            techDetailTopCard: {
+              backgroundColor: '#FFFFFF',
+            borderRadius: 14,
+            padding: 14,
+            marginBottom: 12,
+            borderWidth: 1.5,
+            borderColor: '#34D399',
+  },
+            techInfoLine: {
+              fontSize: 12.5,
+            color: '#1E293B',
+            marginBottom: 6,
+            lineHeight: 18,
+  },
+            residentDescGray: {
+              fontSize: 13,
+            color: '#475569',
+            marginBottom: 10,
+            lineHeight: 18,
+  },
+            residentGrayThumb: {
+              width: '31%',
+            height: 72,
+            backgroundColor: '#E2E8F0',
+            borderRadius: 8,
+  },
+            techCapturedBox: {
+              width: '48%',
+            height: 88,
+            backgroundColor: '#E2E8F0',
+            borderRadius: 10,
+  },
+            techAddPhotoDashedBox: {
+              width: '48%',
+            height: 88,
+            borderRadius: 10,
+            borderWidth: 1.5,
+            borderStyle: 'dashed',
+            borderColor: '#93C5FD',
+            backgroundColor: '#F8FAFC',
+            justifyContent: 'center',
+            alignItems: 'center',
+            padding: 8,
+  },
+            techPlusIcon: {
+              fontSize: 20,
+            color: '#2563EB',
+            marginBottom: 3,
+  },
+            techAddPhotoBlueText: {
+              fontSize: 11.5,
+            fontWeight: '700',
+            color: '#2563EB',
+            textAlign: 'center',
+  },
+            techNotiUrgentBox: {
+              backgroundColor: '#EFF6FF',
+            borderRadius: 10,
+            padding: 10,
+            marginTop: 8,
+  },
+            techNotiUrgentTag: {
+              fontSize: 11.5,
+            fontWeight: '800',
+            color: '#DC2626',
+            marginBottom: 3,
+  },
+            techNotiAcceptedBox: {
+              backgroundColor: '#FFFFFF',
+            borderWidth: 1,
+            borderColor: '#E2E8F0',
+            borderRadius: 10,
+            padding: 10,
+            marginTop: 8,
+  },
+            techNotiAcceptedTag: {
+              fontSize: 11.5,
+            fontWeight: '800',
+            color: '#059669',
+            marginBottom: 3,
+  },
+            techNotiBodyText: {
+              fontSize: 12.5,
+            color: '#0F172A',
+            lineHeight: 18,
+  },
+            techProfileHeaderRow: {
+              flexDirection: 'row',
+            alignItems: 'center',
+            marginBottom: 10,
+  },
+            techAvatarCircle: {
+              width: 56,
+            height: 56,
+            borderRadius: 28,
+            backgroundColor: '#EFF6FF',
+            justifyContent: 'center',
+            alignItems: 'center',
+            marginRight: 10,
+  },
+            specialtyPill: {
+              backgroundColor: '#EFF6FF',
+            paddingHorizontal: 9,
+            paddingVertical: 3,
+            borderRadius: 6,
+            marginTop: 4,
+            alignSelf: 'flex-start',
+  },
+            specialtyPillText: {
+              fontSize: 11.5,
+            fontWeight: '700',
+            color: '#2563EB',
+  },
+            techDivider: {
+              height: 1,
+            backgroundColor: '#E2E8F0',
+            marginVertical: 10,
+  },
+            techProfileLine: {
+              fontSize: 13,
+            color: '#0F172A',
+            marginBottom: 6,
+            lineHeight: 19,
+  },
+            waitingResidentBanner: {
+              backgroundColor: '#CCFBF1',
+            borderRadius: 8,
+            paddingVertical: 6,
+            alignItems: 'center',
+            marginBottom: 8,
+  },
+            waitingResidentBannerText: {
+              fontSize: 12,
+            fontWeight: '700',
+            color: '#047857',
+  },
+            sentPhotoBlueBar: {
+              marginTop: 8,
+            backgroundColor: '#EFF6FF',
+            borderRadius: 8,
+            padding: 8,
+  },
+            sentPhotoBlueText: {
+              fontSize: 12,
+            fontWeight: '600',
+            color: '#2563EB',
+  },
+            closedResidentGreenBar: {
+              marginTop: 8,
+            backgroundColor: '#ECFDF5',
+            borderRadius: 8,
+            padding: 8,
+  },
+            closedResidentGreenText: {
+              fontSize: 12,
+            fontWeight: '700',
+            color: '#047857',
+  },
+
+            // --- Sub-screens, Forms, Proof & Details ---
+            subScreenHeader: {
+              flexDirection: 'row',
+            alignItems: 'center',
+            marginTop: 4,
+            marginBottom: 12,
+  },
+            subScreenHeaderBetween: {
+              flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginTop: 4,
+            marginBottom: 12,
+            gap: 8,
+  },
+            rowCenterFlex: {
+              flexDirection: 'row',
+            alignItems: 'center',
+            flex: 1,
+            paddingRight: 8,
+  },
+            backArrowText: {
+              fontSize: 20,
+            fontWeight: '700',
+            color: '#0F172A',
+            marginRight: 8,
+  },
+            subScreenTitle: {
+              fontSize: 17,
+            fontWeight: '800',
+            color: '#0F172A',
+            flexShrink: 1,
+  },
+            stepTitle: {
+              fontSize: 14,
+            fontWeight: '800',
+            color: '#0F172A',
+            marginTop: 6,
+            marginBottom: 8,
+  },
+            qrDashedBtn: {
+              borderWidth: 1.5,
+            borderStyle: 'dashed',
+            borderColor: '#60A5FA',
+            backgroundColor: '#EFF6FF',
+            borderRadius: 10,
+            height: 44,
+            justifyContent: 'center',
+            alignItems: 'center',
+            marginBottom: 8,
+  },
+            qrDashedBtnText: {
+              color: '#2563EB',
+            fontSize: 13.5,
+            fontWeight: '700',
+  },
+            qrRecognizedBox: {
+              backgroundColor: '#ECFDF5',
+            borderWidth: 1,
+            borderColor: '#34D399',
+            borderRadius: 10,
+            padding: 10,
+            marginBottom: 10,
+  },
+            qrRecognizedTitle: {
+              fontSize: 12.5,
+            fontWeight: '700',
+            color: '#047857',
+            lineHeight: 17,
+  },
+            qrRecognizedSub: {
+              fontSize: 11.5,
+            color: '#64748B',
+            marginTop: 3,
+  },
+            photoGridRow: {
+              flexDirection: 'row',
+            justifyContent: 'space-between',
+            marginBottom: 8,
+  },
+            photoSlotCard: {
+              width: '31%',
+            height: 106,
+            backgroundColor: '#F8FAFC',
+            borderRadius: 10,
+            borderWidth: 1,
+            borderColor: '#E2E8F0',
+            padding: 6,
+            alignItems: 'center',
+            justifyContent: 'center',
+  },
+            removePhotoCircle: {
+              position: 'absolute',
+            top: 4,
+            right: 4,
+            zIndex: 2,
+            width: 20,
+            height: 20,
+            borderRadius: 10,
+            backgroundColor: '#EF4444',
+            justifyContent: 'center',
+            alignItems: 'center',
+  },
+            removePhotoX: {
+              color: '#FFFFFF',
+            fontSize: 10,
+            fontWeight: '800',
+  },
+            slotPreviewImg: {
+              width: 48,
+            height: 48,
+            borderRadius: 6,
+            marginBottom: 4,
+  },
+            photoSlotCaption: {
+              fontSize: 10.5,
+            color: '#64748B',
+            textAlign: 'center',
+  },
+            addPhotoDashedSlot: {
+              width: '31%',
+            height: 106,
+            borderRadius: 10,
+            borderWidth: 1.5,
+            borderStyle: 'dashed',
+            borderColor: '#CBD5E1',
+            backgroundColor: '#FFFFFF',
+            justifyContent: 'center',
+            alignItems: 'center',
+            padding: 6,
+  },
+            addPhotoPlus: {
+              fontSize: 22,
+            color: '#64748B',
+            marginBottom: 3,
+  },
+            addPhotoLabel: {
+              fontSize: 10.5,
+            color: '#64748B',
+            textAlign: 'center',
+  },
+            descBoxContainer: {
+              backgroundColor: '#FFFFFF',
+            borderRadius: 6,
+            borderWidth: 1,
+            borderColor: '#DDDDDD',
+            padding: 12,
+            marginBottom: 12,
+  },
+            descTextArea: {
+              minHeight: 76,
+            fontSize: 14,
+            color: '#181D26',
+            textAlignVertical: 'top',
+  },
+            charCountText: {
+              fontSize: 11.5,
+            fontWeight: '500',
+            color: '#006400',
+  },
+            geminiInfoBox: {
+              backgroundColor: '#FAF5EB',
+            borderRadius: 10,
+            padding: 12,
+            marginBottom: 16,
+            borderWidth: 1,
+            borderColor: '#E2D5BE',
+  },
+            geminiInfoText: {
+              color: '#333840',
+            fontSize: 12.5,
+            lineHeight: 18,
+  },
+            stickyBottomBar: {
+              paddingHorizontal: 16,
+            paddingVertical: 12,
+            backgroundColor: '#FFFFFF',
+            borderTopWidth: 1,
+            borderTopColor: '#DDDDDD',
+  },
+            whiteSectionCard: {
+              backgroundColor: '#FFFFFF',
+            borderRadius: 10,
+            padding: 16,
+            marginBottom: 12,
+            borderWidth: 1,
+            borderColor: '#DDDDDD',
+  },
+            cardBlockTitle: {
+              fontSize: 15,
+            fontWeight: '600',
+            color: '#181D26',
+            marginBottom: 8,
+  },
+            timelineContainer: {
+              marginTop: 4,
+  },
+            timelineHeaderBox: {
+              backgroundColor: '#F8FAFC',
+            borderRadius: 8,
+            borderWidth: 1,
+            borderColor: '#E2E8F0',
+            padding: 10,
+            marginBottom: 12,
+  },
+            timelineMetaLine: {
+              fontSize: 12,
+            color: '#334155',
+            marginVertical: 2,
+  },
+            timelineStepRow: {
+              flexDirection: 'row',
+            alignItems: 'flex-start',
+  },
+            timelineLeftCol: {
+              alignItems: 'center',
+            width: 20,
+            marginRight: 10,
+  },
+            timelineRightCol: {
+              flex: 1,
+            paddingBottom: 14,
+  },
+            timelineStepTitleRow: {
+              flexDirection: 'row',
+            alignItems: 'center',
+            gap: 6,
+  },
+            timelineStepTitle: {
+              fontSize: 13,
+            fontWeight: '700',
+            color: '#0F172A',
+  },
+            timelineStepMeta: {
+              fontSize: 11.5,
+            color: '#64748B',
+  },
+            timelineStepDuration: {
+              fontSize: 11.5,
+            fontWeight: '600',
+  },
+            timelineStepNoteBox: {
+              backgroundColor: '#F1F5F9',
+            borderRadius: 6,
+            paddingHorizontal: 8,
+            paddingVertical: 5,
+            marginTop: 4,
+  },
+            timelineStepNoteText: {
+              fontSize: 11.5,
+            color: '#475569',
+  },
+            timelineRow: {
+              flexDirection: 'row',
+            alignItems: 'center',
+  },
+            timelineDot: {
+              width: 10,
+            height: 10,
+            borderRadius: 5,
+            marginRight: 8,
+  },
+            timelineText: {
+              fontSize: 12.5,
+            color: '#475569',
+            flex: 1,
+  },
+            timelineLine: {
+              width: 2,
+            height: 14,
+            backgroundColor: '#CBD5E1',
+            marginLeft: 4,
+            marginVertical: 2,
+  },
+            proofGreenBorderCard: {
+              backgroundColor: '#FFFFFF',
+            borderRadius: 14,
+            padding: 14,
+            marginBottom: 12,
+            borderWidth: 1.5,
+            borderColor: '#10B981',
+  },
+            proofCompareRow: {
+              flexDirection: 'row',
+            justifyContent: 'space-between',
+            marginBottom: 10,
+  },
+            proofHalfCol: {
+              width: '48%',
+  },
+            proofBoxBefore: {
+              height: 86,
+            backgroundColor: '#F1F5F9',
+            borderRadius: 10,
+            justifyContent: 'center',
+            alignItems: 'center',
+            marginBottom: 4,
+  },
+            proofPlaceholderText: {
+              fontSize: 11,
+            color: '#64748B',
+            marginTop: 3,
+  },
+            proofBoxAfter: {
+              height: 86,
+            backgroundColor: '#ECFDF5',
+            borderWidth: 1,
+            borderColor: '#6EE7B7',
+            borderRadius: 10,
+            justifyContent: 'center',
+            alignItems: 'center',
+            marginBottom: 4,
+  },
+            greenCheckCircle: {
+              width: 28,
+            height: 28,
+            borderRadius: 14,
+            borderWidth: 2,
+            borderColor: '#10B981',
+            justifyContent: 'center',
+            alignItems: 'center',
+  },
+            proofAfterSmallText: {
+              fontSize: 11,
+            color: '#059669',
+            marginTop: 3,
+            fontWeight: '600',
+  },
+            proofLabelBefore: {
+              fontSize: 12,
+            fontWeight: '700',
+            color: '#0F172A',
+  },
+            proofLabelAfter: {
+              fontSize: 12,
+            fontWeight: '700',
+            color: '#059669',
+  },
+            techNoteGrayBox: {
+              backgroundColor: '#F8FAFC',
+            borderRadius: 8,
+            padding: 10,
+            borderWidth: 1,
+            borderColor: '#E2E8F0',
+  },
+            techNoteGrayText: {
+              fontSize: 12.5,
+            color: '#475569',
+            lineHeight: 17,
+  },
+            starsRow: {
+              flexDirection: 'row',
+            justifyContent: 'center',
+            gap: 12,
+            marginBottom: 12,
+  },
+            starIcon: {
+              fontSize: 26,
+            color: '#F59E0B',
+  },
+            ratingInputBox: {
+              backgroundColor: '#FFFFFF',
+            borderWidth: 1,
+            borderColor: '#DDDDDD',
+            borderRadius: 6,
+            padding: 12,
+            minHeight: 60,
+            fontSize: 14,
+            color: '#181D26',
+            textAlignVertical: 'top',
+  },
+            confirmCloseGreenBtn: {
+              backgroundColor: '#0A2E0E',
+            minHeight: 48,
+            height: 48,
+            borderRadius: 12,
+            justifyContent: 'center',
+            alignItems: 'center',
+  },
+            confirmCloseGreenText: {
+              color: '#FFFFFF',
+            fontSize: 14.5,
+            fontWeight: '500',
+  },
+            unreadPillBadge: {
+              backgroundColor: '#EFF6FF',
+            paddingHorizontal: 9,
+            paddingVertical: 3,
+            borderRadius: 12,
+  },
+            unreadPillText: {
+              fontSize: 11.5,
+            fontWeight: '700',
+            color: '#2563EB',
+  },
+            notiBlueItem: {
+              backgroundColor: '#EFF6FF',
+            borderRadius: 10,
+            padding: 11,
+            marginTop: 8,
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'flex-start',
+  },
+            notiItemTitle: {
+              fontSize: 13,
+            fontWeight: '700',
+            color: '#0F172A',
+            lineHeight: 18,
+  },
+            notiItemTime: {
+              fontSize: 11.5,
+            color: '#64748B',
+            marginTop: 4,
+  },
+            blueUnreadDot: {
+              width: 8,
+            height: 8,
+            borderRadius: 4,
+            backgroundColor: '#2563EB',
+            marginTop: 3,
+  },
+            profileAvatarWrapper: {
+              alignItems: 'center',
+            marginVertical: 8,
+  },
+            profileAvatarCircle: {
+              width: 72,
+            height: 72,
+            borderRadius: 36,
+            backgroundColor: '#EFF6FF',
+            borderWidth: 2,
+            borderColor: '#DBEAFE',
+            justifyContent: 'center',
+            alignItems: 'center',
+            marginBottom: 8,
+  },
+            profileNameText: {
+              fontSize: 17,
+            fontWeight: '800',
+            color: '#0F172A',
+  },
+            profileInfoRow: {
+              flexDirection: 'row',
+            alignItems: 'center',
+            marginTop: 10,
+  },
+            profileInfoIconBox: {
+              width: 34,
+            height: 34,
+            borderRadius: 8,
+            backgroundColor: '#F1F5F9',
+            justifyContent: 'center',
+            alignItems: 'center',
+            marginRight: 10,
+  },
+            profileInfoValue: {
+              fontSize: 13.5,
+            fontWeight: '700',
+            color: '#0F172A',
+  },
+            logoutRedOutlineBtn: {
+              marginTop: 14,
+            minHeight: 46,
+            height: 46,
+            borderRadius: 12,
+            backgroundColor: '#FFFFFF',
+            borderWidth: 1,
+            borderColor: '#FCA5A5',
+            justifyContent: 'center',
+            alignItems: 'center',
+  },
+            logoutRedOutlineText: {
+              color: '#B91C1C',
+            fontSize: 14,
+            fontWeight: '500',
+  },
+            totalCountBadge: {
+              backgroundColor: '#F1F5F9',
+            paddingHorizontal: 9,
+            paddingVertical: 4,
+            borderRadius: 12,
+  },
+            totalCountText: {
+              fontSize: 11.5,
+            fontWeight: '600',
+            color: '#475569',
+  },
+            searchBarBox: {
+              flexDirection: 'row',
+            alignItems: 'center',
+            backgroundColor: '#FFFFFF',
+            borderWidth: 1,
+            borderColor: '#DDDDDD',
+            borderRadius: 6,
+            paddingHorizontal: 14,
+            minHeight: 44,
+            height: 44,
+            marginBottom: 12,
+  },
+            searchBarInput: {
+              flex: 1,
+            fontSize: 14,
+            color: '#181D26',
+  },
+            historyFooterBar: {
+              marginTop: 8,
+            backgroundColor: '#F8FAFC',
+            borderRadius: 8,
+            padding: 8,
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+  },
+            historyClosedDate: {
+              fontSize: 12,
+            fontWeight: '500',
+            color: '#333840',
+  },
+            historyTechName: {
+              fontSize: 11.5,
+            color: '#41454D',
+            marginTop: 2,
+  },
+            historyRatingNum: {
+              fontSize: 13,
+            fontWeight: '600',
+            color: '#181D26',
+  },
+            figmaBottomNav: {
+              flexDirection: 'row',
+            backgroundColor: '#FFFFFF',
+            borderTopWidth: 1,
+            borderTopColor: '#DDDDDD',
+            paddingTop: 10,
+            paddingBottom: Platform.OS === 'android' ? 12 : 14,
+            minHeight: 62,
+  },
+            figmaNavTab: {
+              flex: 1,
+            alignItems: 'center',
+            justifyContent: 'center',
+  },
+            figmaNavLabel: {
+              fontSize: 11,
+            color: '#41454D',
+            marginTop: 4,
+            fontWeight: '500',
+  },
+            figmaNavLabelActive: {
+              color: '#181D26',
+            fontWeight: '600',
+  },
+            rowCenter: {
+              flexDirection: 'row',
+            alignItems: 'center',
+  },
+            toastBanner: {
+              backgroundColor: '#FAF5EB',
+            borderColor: '#E2D5BE',
+            borderWidth: 1,
+            padding: 10,
+            borderRadius: 8,
+            marginHorizontal: 16,
+            marginBottom: 8,
+  },
+            toastText: {
+              color: '#181D26',
+            fontWeight: '600',
+            fontSize: 12.5,
+            textAlign: 'center',
+  },
+            emergencyCard: {
+              backgroundColor: '#FFFFFF',
+            borderRadius: 10,
+            padding: 12,
+            borderWidth: 1,
+            borderColor: '#FECACA',
+            marginBottom: 10,
+  },
+            emergencyIconCircle: {
+              width: 30,
+            height: 30,
+            borderRadius: 15,
+            backgroundColor: '#FEE2E2',
+            justifyContent: 'center',
+            alignItems: 'center',
+  },
+            emergencyTitle: {
+              fontSize: 10.5,
+            fontWeight: '600',
+            color: '#AA2D00',
+            textTransform: 'uppercase',
+            letterSpacing: 0.5,
+  },
+            emergencyContactName: {
+              fontSize: 13,
+            fontWeight: '600',
+            color: '#181D26',
+            marginTop: 2,
+  },
+            emergencyCallBtn: {
+              backgroundColor: '#B91C1C',
+            borderRadius: 8,
+            paddingVertical: 6,
+            paddingHorizontal: 12,
+  },
+            emergencyCallBtnText: {
+              color: '#FFFFFF',
+            fontWeight: '600',
+            fontSize: 11.5,
+  },
+            loginRoleSelectorRow: {
+              flexDirection: 'row',
+            gap: 6,
+            marginVertical: 8,
+  },
+            loginRoleChip: {
+              flex: 1,
+            paddingVertical: 7,
+            paddingHorizontal: 6,
+            borderRadius: 6,
+            borderWidth: 1,
+            borderColor: '#DDDDDD',
+            backgroundColor: '#F8FAFC',
+            alignItems: 'center',
+            justifyContent: 'center',
+  },
+            loginRoleChipActive: {
+              borderColor: '#181D26',
+            backgroundColor: '#181D26',
+  },
+            loginRoleChipText: {
+              fontSize: 11.5,
+            fontWeight: '500',
+            color: '#41454D',
+  },
+            loginRoleChipTextActive: {
+              color: '#FFFFFF',
+            fontWeight: '600',
+  },
+            primaryActionBtn: {
+              backgroundColor: '#181D26',
+            borderRadius: 12,
+            minHeight: 44,
+            paddingVertical: 10,
+            paddingHorizontal: 16,
+            alignItems: 'center',
+            justifyContent: 'center',
+  },
+            primaryActionBtnText: {
+              color: '#FFFFFF',
+            fontWeight: '500',
+            fontSize: 13.5,
   },
 });
 

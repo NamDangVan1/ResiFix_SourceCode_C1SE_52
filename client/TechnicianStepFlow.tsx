@@ -200,12 +200,12 @@ export function TechnicianStepFlow({
         <View
           style={{
             backgroundColor: '#FFFFFF',
-            borderRadius: 12,
+            borderRadius: 10,
             paddingVertical: 12,
             paddingHorizontal: 10,
             marginBottom: 12,
             borderWidth: 1,
-            borderColor: '#E2E8F0',
+            borderColor: '#DDDDDD',
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -214,9 +214,9 @@ export function TechnicianStepFlow({
           {stepsMeta.map((item, idx) => {
             const isDone = currentStep > item.step || (currentStep === 4 && item.step === 4);
             const isCurrent = currentStep === item.step;
-            const circleBg = isDone ? '#16A34A' : isCurrent ? '#2563EB' : '#F1F5F9';
-            const circleText = isDone || isCurrent ? '#FFFFFF' : '#64748B';
-            const labelColor = isCurrent ? '#1D4ED8' : isDone ? '#15803D' : '#64748B';
+            const circleBg = isDone ? '#0A2E0E' : isCurrent ? '#181D26' : '#F8FAFC';
+            const circleText = isDone || isCurrent ? '#FFFFFF' : '#41454D';
+            const labelColor = isCurrent ? '#181D26' : isDone ? '#006400' : '#41454D';
 
             return (
               <React.Fragment key={item.step}>

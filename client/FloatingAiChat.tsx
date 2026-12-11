@@ -671,10 +671,10 @@ export const FloatingAiChat: React.FC<FloatingAiChatProps> = ({
     outputRange: [0, 0.35, 1],
   });
 
-  const bgColor = isDark ? '#111111' : '#FFFFFF';
-  const borderColor = isDark ? '#292929' : '#E5E7EB';
-  const textColor = isDark ? '#F8FAFC' : '#0F172A';
-  const mutedColor = isDark ? '#94A3B8' : '#64748B';
+  const bgColor = isDark ? '#161B24' : '#FFFFFF';
+  const borderColor = isDark ? '#2C3340' : '#DDDDDD';
+  const textColor = isDark ? '#F5F7FA' : '#181D26';
+  const mutedColor = isDark ? '#A3ACBC' : '#41454D';
 
   return (
     <View
@@ -950,7 +950,7 @@ export const FloatingAiChat: React.FC<FloatingAiChatProps> = ({
               style={[
                 styles.inputBar,
                 {
-                  backgroundColor: isDark ? '#0A0A0A' : '#FAFAFA',
+                  backgroundColor: isDark ? '#131720' : '#F8FAFC',
                   borderTopColor: borderColor,
                 },
               ]}
@@ -959,8 +959,8 @@ export const FloatingAiChat: React.FC<FloatingAiChatProps> = ({
                 style={[
                   styles.inputField,
                   {
-                    backgroundColor: isDark ? '#1E293B' : '#FFFFFF',
-                    borderColor: isDark ? '#334155' : '#CBD5E1',
+                    backgroundColor: isDark ? '#161B24' : '#FFFFFF',
+                    borderColor: isDark ? '#2C3340' : '#DDDDDD',
                     color: textColor,
                   },
                 ]}
@@ -984,10 +984,12 @@ export const FloatingAiChat: React.FC<FloatingAiChatProps> = ({
                   {
                     backgroundColor:
                       aiInput.trim().length >= 2 && !aiLoading
-                        ? '#2563EB'
+                        ? isDark
+                          ? '#1D64D4'
+                          : '#181D26'
                         : isDark
-                        ? '#27272A'
-                        : '#E2E8F0',
+                        ? '#252C3A'
+                        : '#E0E2E6',
                   },
                 ]}
                 onPress={() => onSendMessage()}
@@ -997,7 +999,7 @@ export const FloatingAiChat: React.FC<FloatingAiChatProps> = ({
                 <Text
                   style={{
                     fontSize: 13,
-                    fontWeight: '700',
+                    fontWeight: '500',
                     color: aiInput.trim().length >= 2 && !aiLoading ? '#FFFFFF' : mutedColor,
                   }}
                 >
@@ -1026,9 +1028,6 @@ export const FloatingAiChat: React.FC<FloatingAiChatProps> = ({
           Platform.OS === 'web' && ({
             pointerEvents: state === 'COLLAPSED' || state === 'DRAGGING' ? 'auto' : 'none',
             cursor: 'pointer',
-            tabIndex: 0,
-            role: 'button',
-            'aria-label': translate('Hỏi Trợ lý AI'),
           } as any),
         ]}
       >
@@ -1044,8 +1043,8 @@ export const FloatingAiChat: React.FC<FloatingAiChatProps> = ({
             style={[
               styles.bubbleCircle,
               {
-                backgroundColor: isDark ? '#1E293B' : '#2563EB',
-                borderColor: isDark ? '#3B82F6' : '#60A5FA',
+                backgroundColor: isDark ? '#1D64D4' : '#181D26',
+                borderColor: isDark ? '#458FFF' : '#333840',
               },
             ]}
           >
@@ -1070,14 +1069,14 @@ const styles = StyleSheet.create({
   },
   panelContainer: {
     position: 'absolute',
-    borderRadius: 16,
+    borderRadius: 12,
     borderWidth: 1,
     overflow: 'hidden',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.25,
-    shadowRadius: 20,
-    elevation: 16,
+    shadowColor: '#181D26',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.16,
+    shadowRadius: 18,
+    elevation: 12,
   },
   panelHeader: {
     flexDirection: 'row',
@@ -1150,20 +1149,20 @@ const styles = StyleSheet.create({
   inputField: {
     flex: 1,
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: 6,
     paddingHorizontal: 12,
-    paddingVertical: Platform.OS === 'ios' ? 8 : 6,
+    paddingVertical: Platform.OS === 'ios' ? 10 : 8,
     fontSize: 14,
-    minHeight: 40,
+    minHeight: 44,
     maxHeight: 100,
   },
   sendBtn: {
     paddingHorizontal: 16,
-    height: 40,
-    borderRadius: 10,
+    height: 44,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    minWidth: 52,
+    minWidth: 56,
     marginBottom: Platform.OS === 'ios' ? 0 : 1,
   },
   bubbleWrapper: {
@@ -1180,11 +1179,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
-    shadowColor: '#2563EB',
+    shadowColor: '#181D26',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
+    shadowOpacity: 0.24,
     shadowRadius: 10,
-    elevation: 10,
+    elevation: 8,
   },
   bubbleStatusDot: {
     position: 'absolute',
