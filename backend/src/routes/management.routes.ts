@@ -1040,6 +1040,7 @@ router.get(
         success: true,
         buildingName,
         buildingAddress,
+        registeredApartmentCount: rawApartments.length,
         totalRooms: apartments.length,
         occupiedRooms: occupiedCount,
         vacantRooms: apartments.length - occupiedCount,

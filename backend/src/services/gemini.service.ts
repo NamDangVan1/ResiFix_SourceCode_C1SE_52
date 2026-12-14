@@ -1,5 +1,7 @@
 import { GoogleGenerativeAI, GoogleGenerativeAIAbortError, GoogleGenerativeAIFetchError, SchemaType } from '@google/generative-ai';
 import { IncidentCategory, PriorityLevel } from '@prisma/client';
+import { getGeminiConfig } from '../config/gemini';
+import { getGeminiFailureReason } from '../utils/gemini_errors';
 
 export interface AiAnalysisResult {
   category: IncidentCategory;
@@ -229,10 +231,10 @@ export async function analyzeIncidentWithGemini(
   imageUrls?: string[]
 ): Promise<AiAnalysisResult> {
   const startTime = Date.now();
-  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+  const { apiKey, modelName } = getGeminiConfig('classification');
 
   // Without a Gemini key, let the manager classify the report manually.
-  if (!apiKey || apiKey.includes('YOUR_GEMINI_API_KEY')) {
+  if (!apiKey) {
     return analyzeWithSmartFallback(description, Date.now() - startTime, 'GEMINI_KEY_NOT_CONFIGURED');
   }
 
@@ -276,7 +278,6 @@ Quy tắc nghiệp vụ:
    - Nêu ngắn gọn lưu ý an toàn khẩn cấp hoặc các điểm cần BMB kiểm tra trước khi phân công (ví dụ: nguy cơ điện giật, rò rỉ khí gas, ngập nước, cần ngắt cầu dao, hoặc nghi ngờ báo cáo giả). Nếu không có, để chuỗi rỗng.`;
 
   const genAI = new GoogleGenerativeAI(apiKey);
-  const modelName = process.env.GEMINI_CLASSIFICATION_MODEL?.trim() || 'gemini-3.1-flash-lite';
 
   let multimodalErr: unknown = null;
   let finalHasImages = false;
@@ -335,7 +336,7 @@ Quy tắc nghiệp vụ:
         finalHasImages = true;
       } catch (err) {
         multimodalErr = err;
-        console.warn('[Gemini Multimodal Fallback to Text]', (err as any)?.message || err);
+        console.warn('[Gemini Multimodal Fallback to Text]', getGeminiFailureReason(err));
         // Thử lại đúng một lần bằng văn bản thuần
         const textOnlyPrompt = buildClassificationPrompt(description, locationNote, 0);
         result = await model.generateContent(textOnlyPrompt, { timeout: 8000 });
@@ -436,12 +437,11 @@ export async function transcribeAudioWithGemini(
   audioBase64: string,
   mimeType = 'audio/mp4'
 ): Promise<{ text: string; latencyMs: number; mode: string }> {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey || apiKey.includes('YOUR_GEMINI_API_KEY')) {
+  const { apiKey, modelName } = getGeminiConfig('transcription');
+  if (!apiKey) {
     throw new TranscriptionError(503, 'Backend chưa cấu hình API key Gemini cho dịch vụ ghi âm.');
   }
 
-  const modelName = process.env.GEMINI_TRANSCRIPTION_MODEL?.trim() || 'gemini-3.1-flash-lite';
   const model = new GoogleGenerativeAI(apiKey).getGenerativeModel({ model: modelName });
   const startTime = Date.now();
   try {
@@ -475,7 +475,7 @@ export async function transcribeAudioWithGemini(
       }
       if (error.status === 400) {
         if (reason?.startsWith('API_KEY_') || /API key (?:not valid|expired|is invalid)/i.test(error.message)) {
-          throw new TranscriptionError(503, 'Gemini từ chối API key. Hãy kiểm tra GEMINI_API_KEY trong backend/.env và khởi động lại backend.', reason || 'API_KEY_INVALID');
+          throw new TranscriptionError(503, 'Gemini từ chối API key. Hãy kiểm tra cấu hình Gemini của môi trường hiện tại và khởi động lại backend.', reason || 'API_KEY_INVALID');
         }
         if (/location is not supported|failed.precondition.*billing/i.test(error.message)) {
           throw new TranscriptionError(503, 'Gemini chưa khả dụng với khu vực hoặc cấu hình thanh toán của dự án Google.', reason || 'GEMINI_PROJECT_UNAVAILABLE');

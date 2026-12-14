@@ -81,7 +81,7 @@ import {
 // CẤU HÌNH ĐỊA CHỈ BACKEND CHUẨN CHO CẢ WEB & ĐIỆN THOẠI
 // ============================================================================
 
-const DEV_LAN_IP = '192.168.1.7'; // IPv4 máy tính Windows chạy Backend (port 5000)
+const DEV_LAN_IP = '172.16.0.172'; // IPv4 máy tính Windows chạy Backend (port 5000)
 
 const getApiBaseUrl = () => {
   if (process.env.EXPO_PUBLIC_API_URL) {
@@ -141,6 +141,26 @@ const PRIORITY_VN: Record<string, string> = {
 
 const CATEGORIES_LIST = ['PLUMBING', 'ELECTRICAL', 'ELEVATOR', 'HVAC', 'ACCESS_SECURITY', 'OTHER'];
 const PRIORITIES_LIST = ['HIGH', 'MEDIUM', 'LOW'];
+const BMB_TICKETS_PAGE_SIZE = 10;
+
+const buildBmbPaginationItems = (
+  currentPage: number,
+  totalPages: number
+): Array<number | 'ellipsis-left' | 'ellipsis-right'> => {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, idx) => idx + 1);
+  }
+  const items: Array<number | 'ellipsis-left' | 'ellipsis-right'> = [1];
+  const windowStart = Math.max(2, currentPage - 1);
+  const windowEnd = Math.min(totalPages - 1, currentPage + 1);
+  if (windowStart > 2) items.push('ellipsis-left');
+  for (let p = windowStart; p <= windowEnd; p += 1) {
+    items.push(p);
+  }
+  if (windowEnd < totalPages - 1) items.push('ellipsis-right');
+  items.push(totalPages);
+  return items;
+};
 
 const formatDateTime = (value?: string | Date | null, loc: AppLocale = 'vi'): string => {
   if (!value) return '—';
@@ -433,6 +453,8 @@ function AppContent() {
 
   // State Trợ lý ResiFix AI (Chatbot MVP)
   const [aiChatVisible, setAiChatVisible] = useState(false);
+  const [bmbAiWelcomeAt, setBmbAiWelcomeAt] = useState<Date | null>(null);
+  const [bmbRegisteredApartmentCount, setBmbRegisteredApartmentCount] = useState<number | null>(null);
   const [aiMessages, setAiMessages] = useState<
     Array<{
       id: string;
@@ -458,8 +480,15 @@ function AppContent() {
   const activeFetchAllDataRequestRef = useRef<{ requestId: number; sessionVersion: number } | null>(null);
 
   const beginAuthSession = (nextToken: string | null, nextUser: any | null) => {
+    const nextUserId = nextUser?.id || null;
+    if (currentSessionUserIdRef.current !== nextUserId) {
+      setBmbRegisteredApartmentCount(null);
+      setBmbAiWelcomeAt(null);
+      setAiChatVisible(false);
+      setAiMessages([]);
+    }
     sessionVersionRef.current += 1;
-    currentSessionUserIdRef.current = nextUser?.id || null;
+    currentSessionUserIdRef.current = nextUserId;
     currentSessionTokenRef.current = nextToken || null;
     activeBmbTechniciansRequestRef.current = null;
     activeFetchAllDataRequestRef.current = null;
@@ -798,6 +827,37 @@ function AppContent() {
   >('ALL');
   const [bmbNotiFilter, setBmbNotiFilter] = useState<'ALL' | 'UNREAD' | 'URGENT' | 'TECH'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+  const [bmbTicketPage, setBmbTicketPage] = useState<number>(1);
+  const bmbTicketListScrollRef = useRef<any>(null);
+
+  useEffect(() => {
+    setBmbTicketPage(1);
+  }, [bmbTicketFilter, searchQuery]);
+
+  useEffect(() => {
+    if (user?.role !== 'BMB') return;
+    const cleanSearch = searchQuery.trim().toLowerCase();
+    const matchingCount = tickets.filter((t) => {
+      if (cleanSearch) {
+        const matchSearch =
+          t.ticketCode?.toLowerCase().includes(cleanSearch) ||
+          t.title?.toLowerCase().includes(cleanSearch) ||
+          t.locationNote?.toLowerCase().includes(cleanSearch);
+        if (!matchSearch) return false;
+      }
+      if (bmbTicketFilter === 'GUEST_REVIEW') {
+        return Boolean(t.isAnonymous);
+      }
+      if (bmbTicketFilter !== 'ALL') return t.status === bmbTicketFilter;
+      return true;
+    }).length;
+    const maxValidPage = Math.max(1, Math.ceil(matchingCount / BMB_TICKETS_PAGE_SIZE));
+    if (bmbTicketPage > maxValidPage) {
+      setBmbTicketPage(maxValidPage);
+    } else if (bmbTicketPage < 1) {
+      setBmbTicketPage(1);
+    }
+  }, [user?.role, tickets, bmbTicketFilter, searchQuery, bmbTicketPage]);
 
   // 5. State Màn hình 02 Cư dân: Tạo báo cáo sự cố 3 bước (Quét mã QR Khu vực)
   const [scannedAsset, setScannedAsset] = useState<{
@@ -1633,6 +1693,17 @@ function AppContent() {
     }
   };
 
+  const syncBmbApartmentData = (data: { apartments?: any[]; registeredApartmentCount?: unknown } | null) => {
+    const count = data?.registeredApartmentCount;
+    setBmbRegisteredApartmentCount(typeof count === 'number' && Number.isSafeInteger(count) && count >= 0 ? count : null);
+    if (!Array.isArray(data?.apartments)) return;
+    const list = data.apartments;
+    setApartments(list);
+    setSelectedApartment((current: any) =>
+      list.find((apartment) => apartment.apartmentCode === current?.apartmentCode) ?? list[0] ?? null
+    );
+  };
+
   const fetchAllData = async (currentToken = token, currentUser = user): Promise<boolean> => {
     if (!currentToken || !currentUser) return false;
     const reqSessionVersion = sessionVersionRef.current;
@@ -1815,19 +1886,13 @@ function AppContent() {
           const resData = await resRes.json().catch(() => null);
           if (isStaleSession()) return false;
 
-          if (aptData?.apartments) {
-            setApartments(aptData.apartments);
-            setSelectedApartment((current: any) => {
-              if (!current) return aptData.apartments[0] || null;
-              return aptData.apartments.find((a: any) => a.apartmentCode === current.apartmentCode) || aptData.apartments[0] || null;
-            });
-          }
+          syncBmbApartmentData(aptRes.ok && aptData?.success ? aptData : null);
           console.log(`[CLIENT_RESIDENT_LOG][${new Date().toISOString()}] GET /management/residents completed. Received: ${resData?.residents?.length ?? 0} records (source: fetchAllData)`);
           if (resData?.residents) {
             setResidentsList(resData.residents);
           }
         } catch {
-          // Bỏ qua lỗi nền khi tải căn hộ/cư dân
+          if (!isStaleSession()) setBmbRegisteredApartmentCount(null);
         }
 
         if (isStaleSession()) return false;
@@ -2182,6 +2247,7 @@ function AppContent() {
     setAiMessages([]);
     setAiInput('');
     setAiError(null);
+    setBmbTicketPage(1);
     setLoginFieldErrors({});
     setLoginFieldTouched({ identifier: false, password: false });
   };
@@ -2536,21 +2602,20 @@ function AppContent() {
         }
 
         // Đồng bộ dữ liệu căn hộ ở nền, không giữ modal trong trạng thái bận.
+        const apartmentSessionVersion = sessionVersionRef.current;
         void fetch(`${API_BASE_URL}/management/apartments`, {
           headers: { Authorization: `Bearer ${token}`, 'bypass-tunnel-reminder': 'true' },
         })
-          .then((response) => response.json().catch(() => null))
+          .then((response) => response.ok ? response.json() : null)
           .then((apartmentData) => {
-            if (!Array.isArray(apartmentData?.apartments)) return;
-            setApartments(apartmentData.apartments);
-            setSelectedApartment((current: any) => {
-              if (!current) return apartmentData.apartments[0] || null;
-              return apartmentData.apartments.find((apartment: any) => apartment.apartmentCode === current.apartmentCode)
-                || apartmentData.apartments[0]
-                || null;
-            });
+            if (sessionVersionRef.current === apartmentSessionVersion) {
+              syncBmbApartmentData(apartmentData?.success ? apartmentData : null);
+            }
           })
-          .catch((fetchError) => console.warn('Lỗi khi đồng bộ danh sách căn hộ:', fetchError));
+          .catch((fetchError) => {
+            if (sessionVersionRef.current === apartmentSessionVersion) setBmbRegisteredApartmentCount(null);
+            console.warn('Lỗi khi đồng bộ danh sách căn hộ:', fetchError);
+          });
       } else {
         const errMsg = data?.message || translate(`Lỗi máy chủ (${res.status}). Không thể lưu thông tin.`);
         setResidentModalError(errMsg);
@@ -4155,7 +4220,7 @@ function AppContent() {
   // ============================================================================
   // LOGIC & GIAO DIỆN TRỢ LÝ RESIFIX AI (CHATBOT MVP)
   // ============================================================================
-  const getInitialAiMessage = useCallback((userRole: string, currentLocale: string) => {
+  const getInitialAiMessage = useCallback((userRole: string, currentLocale: string, registeredApartmentCount: number | null = null) => {
     if (currentLocale === 'en') {
       if (userRole === 'RESIDENT') {
         return `Hello! I am the **ResiFix AI Assistant**.\n\n` +
@@ -4167,8 +4232,11 @@ function AppContent() {
           `I can guide you through the **4-step repair workflow** (Check-in, Diagnostics, Execution, Completion), GPS selfie attendance rules (within 300m), and safety standards.\n\n` +
           `What would you like to know?`;
       }
+      const apartments = registeredApartmentCount === null
+        ? 'apartments'
+        : `${registeredApartmentCount.toLocaleString('en-US')} ${registeredApartmentCount === 1 ? 'apartment' : 'apartments'}`;
       return `Hello! I am the **ResiFix AI Assistant**.\n\n` +
-        `I can assist you with technician dispatching, apartment & resident management across 76 units, attendance explanation approvals, and payroll locking.\n\n` +
+        `I can assist you with technician dispatching, managing ${apartments} and resident records, attendance explanation approvals, and payroll locking.\n\n` +
         `How can I assist you?`;
     }
 
@@ -4183,14 +4251,19 @@ function AppContent() {
         `Tôi có thể giải đáp cho bạn về **quy trình 4 bước** nhận và xử lý sự cố, quy định chấm công GPS & ảnh selfie (trong bán kính 300m) và quy tắc an toàn kỹ thuật.\n\n` +
         `Bạn cần hỗ trợ nội dung nào?`;
     }
+    const apartments = registeredApartmentCount === null
+      ? 'căn hộ'
+      : `${registeredApartmentCount.toLocaleString('vi-VN')} căn hộ`;
     return `Xin chào! Tôi là **Trợ lý ResiFix AI**.\n\n` +
-      `Tôi có thể hỗ trợ bạn về quy trình phân công KTV theo ca trực, quản lý 76 căn hộ & cư dân, xét duyệt giải trình chấm công và kiểm tra chi phí, khóa bảng lương.\n\n` +
+      `Tôi có thể hỗ trợ bạn về quy trình phân công KTV theo ca trực, quản lý ${apartments} và cư dân, xét duyệt giải trình chấm công và kiểm tra chi phí, khóa bảng lương.\n\n` +
       `Tôi có thể giúp gì cho Ban Quản lý?`;
   }, []);
 
   const handleOpenAiChat = () => {
     const currentRole = user?.role || 'RESIDENT';
-    if (aiMessages.length === 0) {
+    if (currentRole === 'BMB') {
+      setBmbAiWelcomeAt((openedAt) => openedAt ?? new Date());
+    } else if (aiMessages.length === 0) {
       setAiMessages([
         {
           id: 'welcome-0',
@@ -4204,7 +4277,13 @@ function AppContent() {
   };
 
   const handleClearAiChat = () => {
-    if (user?.role) {
+    if (user?.role === 'BMB') {
+      aiAbortControllerRef.current?.abort();
+      aiAbortControllerRef.current = null;
+      setAiLoading(false);
+      setAiMessages([]);
+      setBmbAiWelcomeAt(new Date());
+    } else if (user?.role) {
       setAiMessages([
         {
           id: `welcome-${Date.now()}`,
@@ -4273,7 +4352,8 @@ function AppContent() {
         body: JSON.stringify({
           message: textToSend,
           locale: (locale as string) === 'en' ? 'en' : 'vi',
-          history: aiMessages.slice(-6).map((m) => ({
+          currentTicketCode: user?.role === 'BMB' && bmbNavTab === 'TICKETS' ? bmbSelectedTicket?.ticketCode : undefined,
+          history: aiMessages.slice(-6).filter((m) => !m.isPersonalData).map((m) => ({
             sender: m.sender,
             text: m.text,
           })),
@@ -4335,9 +4415,11 @@ function AppContent() {
       }
     } finally {
       if (
+        aiAbortControllerRef.current === abortController &&
         sessionVersionRef.current === requestSessionVersion &&
         currentSessionUserIdRef.current === requestUserId
       ) {
+        aiAbortControllerRef.current = null;
         setAiLoading(false);
         setTimeout(() => {
           aiScrollViewRef.current?.scrollToEnd?.({ animated: true });
@@ -4412,6 +4494,14 @@ function AppContent() {
       selectedAttendanceDetailModal !== null ||
       showAdminSettingsModal ||
       viewingPhotoModal !== null;
+    const visibleMessages = user?.role === 'BMB' && bmbAiWelcomeAt
+      ? [{
+        id: 'bmb-welcome',
+        sender: 'assistant' as const,
+        text: getInitialAiMessage('BMB', locale, bmbRegisteredApartmentCount),
+        timestamp: bmbAiWelcomeAt,
+      }, ...aiMessages]
+      : aiMessages;
 
     return (
       <FloatingAiChat
@@ -4428,7 +4518,7 @@ function AppContent() {
             handleCloseAiModal();
           }
         }}
-        aiMessages={aiMessages}
+        aiMessages={visibleMessages}
         aiLoading={aiLoading}
         aiError={aiError}
         aiInput={aiInput}
@@ -11285,6 +11375,32 @@ function AppContent() {
     return true;
   });
 
+  const bmbTotalFilteredTickets = filteredBmbTickets.length;
+  const bmbTotalPages = Math.ceil(bmbTotalFilteredTickets / BMB_TICKETS_PAGE_SIZE);
+  const bmbEffectivePage =
+    bmbTotalPages <= 1 ? 1 : Math.min(Math.max(1, bmbTicketPage), bmbTotalPages);
+  const bmbPageStartIdx =
+    bmbTotalFilteredTickets === 0 ? 0 : (bmbEffectivePage - 1) * BMB_TICKETS_PAGE_SIZE;
+  const paginatedBmbTickets = filteredBmbTickets.slice(
+    bmbPageStartIdx,
+    bmbPageStartIdx + BMB_TICKETS_PAGE_SIZE
+  );
+  const bmbShowingFrom = bmbTotalFilteredTickets === 0 ? 0 : bmbPageStartIdx + 1;
+  const bmbShowingTo =
+    bmbTotalFilteredTickets === 0 ? 0 : bmbPageStartIdx + paginatedBmbTickets.length;
+  const bmbShowingRangeLabel =
+    bmbShowingFrom === bmbShowingTo
+      ? String(bmbShowingFrom)
+      : `${bmbShowingFrom}–${bmbShowingTo}`;
+
+  const handleChangeBmbTicketPage = (nextPage: number) => {
+    if (bmbTotalPages <= 1) return;
+    const clamped = Math.min(Math.max(1, nextPage), bmbTotalPages);
+    if (clamped === bmbEffectivePage && clamped === bmbTicketPage) return;
+    setBmbTicketPage(clamped);
+    bmbTicketListScrollRef.current?.scrollTo?.({ y: 0, animated: true });
+  };
+
   const pendingTicketsForRadio = tickets.filter((t) => t.status === 'PENDING');
 
   const viewingTechTickets = tickets.filter(
@@ -11659,6 +11775,7 @@ function AppContent() {
               {/* CỘT GIỮA: DANH SÁCH SỰ CỐ TÒA NHÀ - HIỂN THỊ KHI DESKTOP HOẶC CHƯA CHỌN TICKET */}
               {(!isMobileLayout || !bmbSelectedTicket) && (
                 <ScrollView
+                  ref={bmbTicketListScrollRef}
                   style={[styles.bmbCenterColumn, isMobileLayout && styles.bmbMobilePane]}
                   contentContainerStyle={isMobileLayout ? styles.bmbMobilePaneContent : undefined}
                   showsVerticalScrollIndicator={false}
@@ -11727,7 +11844,10 @@ function AppContent() {
                       placeholder={translate("Tìm mã sự cố, căn hộ hoặc thiết bị...")}
                       placeholderTextColor="#94A3B8"
                       value={searchQuery}
-                      onChangeText={setSearchQuery}
+                      onChangeText={(val) => {
+                        setSearchQuery(val);
+                        setBmbTicketPage(1);
+                      }}
                     />
                   </View>
 
@@ -11763,7 +11883,10 @@ function AppContent() {
                           styles.bmbFilterChip,
                           bmbTicketFilter === tab.key && styles.bmbFilterChipActive,
                         ]}
-                        onPress={() => setBmbTicketFilter(tab.key)}
+                        onPress={() => {
+                          setBmbTicketFilter(tab.key);
+                          setBmbTicketPage(1);
+                        }}
                       >
                         <Text
                           style={[
@@ -11785,118 +11908,195 @@ function AppContent() {
                   </View>
 
                   {/* Danh sách Thẻ Sự cố */}
-                  {filteredBmbTickets.map((t, idx) => {
-                    const isSelected = bmbSelectedTicket?.id === t.id;
-                    const isPending = t.status === 'PENDING';
-                    const isAssigned = t.status === 'ASSIGNED';
-                    const isHigh =
-                      (t.finalPriority || t.aiSuggestedPriority) === 'HIGH';
-                    const isAnalyzing = t.aiStatus === 'ANALYZING';
-                    const isManualReview =
-                      t.aiStatus === 'MANUAL_REVIEW' ||
-                      (!isAnalyzing && (t.isAiFallbackManual || !t.aiSuggestedCategory));
+                  {paginatedBmbTickets.length === 0 ? (
+                    <View style={[styles.technicianEmptyState, { marginTop: 8, marginBottom: 12 }]}>
+                      <Text style={styles.technicianEmptyText}>
+                        {translate('Không có sự cố nào phù hợp với bộ lọc hiện tại.')}
+                      </Text>
+                    </View>
+                  ) : (
+                    paginatedBmbTickets.map((t, idx) => {
+                      const isSelected = bmbSelectedTicket?.id === t.id;
+                      const isPending = t.status === 'PENDING';
+                      const isAssigned = t.status === 'ASSIGNED';
+                      const isHigh =
+                        (t.finalPriority || t.aiSuggestedPriority) === 'HIGH';
+                      const isAnalyzing = t.aiStatus === 'ANALYZING';
+                      const isManualReview =
+                        t.aiStatus === 'MANUAL_REVIEW' ||
+                        (!isAnalyzing && (t.isAiFallbackManual || !t.aiSuggestedCategory));
 
-                    return (
-                      <StaggeredCardEntrance key={t.id} index={idx}>
-                        <TouchableOpacity
-                          style={[
-                            styles.resTicketCard,
-                            isSelected && { borderColor: '#2563EB', borderWidth: 2 },
-                          ]}
-                          onPress={() => handleSelectBmbTicket(t)}
-                        >
-                          <View style={styles.cardTopRow}>
-                            <View style={[styles.rowCenter, { flexWrap: 'wrap', gap: 4 }]}>
-                              <Text
+                      return (
+                        <StaggeredCardEntrance key={t.id} index={idx}>
+                          <TouchableOpacity
+                            style={[
+                              styles.resTicketCard,
+                              isSelected && { borderColor: '#2563EB', borderWidth: 2 },
+                            ]}
+                            onPress={() => handleSelectBmbTicket(t)}
+                          >
+                            <View style={styles.cardTopRow}>
+                              <View style={[styles.rowCenter, { flexWrap: 'wrap', gap: 4 }]}>
+                                <Text
+                                  style={[
+                                    styles.cardCodeText,
+                                    isSelected && { color: '#2563EB', fontWeight: '800' },
+                                  ]}
+                                >
+                                  {t.ticketCode}
+                                </Text>
+                                {t.isAnonymous && (
+                                  <View style={{ backgroundColor: '#F1F5F9', paddingHorizontal: 5, paddingVertical: 1.5, borderRadius: 4, borderWidth: 1, borderColor: '#CBD5E1' }}>
+                                    <Text style={{ fontSize: 10, fontWeight: '700', color: '#475569' }}>{translate('Ẩn danh')}</Text>
+                                  </View>
+                                )}
+                                {t.locationVerificationStatus === 'VERIFIED' ? (
+                                  <View style={{ backgroundColor: '#ECFDF5', paddingHorizontal: 5, paddingVertical: 1.5, borderRadius: 4, borderWidth: 1, borderColor: '#A7F3D0' }}>
+                                    <Text style={{ fontSize: 10, fontWeight: '700', color: '#059669' }}>{translate('Đã xác minh vị trí')}</Text>
+                                  </View>
+                                ) : t.locationVerificationStatus === 'UNVERIFIED' ? (
+                                  <View style={{ backgroundColor: '#FFFBEB', paddingHorizontal: 5, paddingVertical: 1.5, borderRadius: 4, borderWidth: 1, borderColor: '#FDE68A' }}>
+                                    <Text style={{ fontSize: 10, fontWeight: '700', color: '#D97706' }}>{translate('Chưa xác minh vị trí')}</Text>
+                                  </View>
+                                ) : null}
+                                {isHigh && (
+                                  <Text style={styles.bmbUrgentInlineDot}> {translate("Khẩn cấp")}</Text>
+                                )}
+                              </View>
+                              <View
                                 style={[
-                                  styles.cardCodeText,
-                                  isSelected && { color: '#2563EB', fontWeight: '800' },
+                                  styles.statusPill,
+                                  { backgroundColor: getStatusBadgeTheme(t.status).bg },
                                 ]}
                               >
-                                {t.ticketCode}
-                              </Text>
-                              {t.isAnonymous && (
-                                <View style={{ backgroundColor: '#F1F5F9', paddingHorizontal: 5, paddingVertical: 1.5, borderRadius: 4, borderWidth: 1, borderColor: '#CBD5E1' }}>
-                                  <Text style={{ fontSize: 10, fontWeight: '700', color: '#475569' }}>{translate('Ẩn danh')}</Text>
-                                </View>
-                              )}
-                              {t.locationVerificationStatus === 'VERIFIED' ? (
-                                <View style={{ backgroundColor: '#ECFDF5', paddingHorizontal: 5, paddingVertical: 1.5, borderRadius: 4, borderWidth: 1, borderColor: '#A7F3D0' }}>
-                                  <Text style={{ fontSize: 10, fontWeight: '700', color: '#059669' }}>{translate('Đã xác minh vị trí')}</Text>
-                                </View>
-                              ) : t.locationVerificationStatus === 'UNVERIFIED' ? (
-                                <View style={{ backgroundColor: '#FFFBEB', paddingHorizontal: 5, paddingVertical: 1.5, borderRadius: 4, borderWidth: 1, borderColor: '#FDE68A' }}>
-                                  <Text style={{ fontSize: 10, fontWeight: '700', color: '#D97706' }}>{translate('Chưa xác minh vị trí')}</Text>
-                                </View>
-                              ) : null}
-                              {isHigh && (
-                                <Text style={styles.bmbUrgentInlineDot}> {translate("Khẩn cấp")}</Text>
-                              )}
-                            </View>
-                            <View
-                              style={[
-                                styles.statusPill,
-                                { backgroundColor: getStatusBadgeTheme(t.status).bg },
-                              ]}
-                            >
-                              <Text
-                                style={[
-                                  styles.statusPillText,
-                                  { color: getStatusBadgeTheme(t.status).fg },
-                                ]}
-                              >
-                                {formatIncidentStatus(t.status, locale)}
-                              </Text>
-                            </View>
-                          </View>
-
-                          <Text style={styles.cardMainTitle}>{t.title}</Text>
-                          <Text style={styles.cardLocationText}>{formatFriendlyLocationName(t.locationNote, locale)}</Text>
-
-                          <View style={[styles.cardTopRow, { marginTop: 10, marginBottom: 0 }]}>
-                            {isAnalyzing ? (
-                              <View style={{ backgroundColor: '#EFF6FF', borderColor: '#BFDBFE', borderWidth: 1, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, flexDirection: 'row', alignItems: 'center' }}>
-                                <Text style={{ fontSize: 11, fontWeight: '700', color: '#2563EB' }}>
-                                  ⏳ {translate("Đang phân tích")}
+                                <Text
+                                  style={[
+                                    styles.statusPillText,
+                                    { color: getStatusBadgeTheme(t.status).fg },
+                                  ]}
+                                >
+                                  {formatIncidentStatus(t.status, locale)}
                                 </Text>
                               </View>
-                            ) : isManualReview && !t.finalCategory ? (
-                              <View style={styles.bmbAiTimeoutTag}>
-                                <Text style={styles.bmbAiTimeoutText}>
-                                  {translate("Cần đánh giá thủ công")}</Text>
-                              </View>
-                            ) : (
-                              <View style={styles.bmbAiPurpleMiniTag}>
-                                <Text style={styles.bmbAiPurpleMiniText}>
-                                  {translate(t.finalCategory ? "BMB đã duyệt" : "Gemini:")}{' '}
-                                  {translate(CATEGORY_SHORT_VN[
-                                    t.finalCategory || t.aiSuggestedCategory
-                                  ] || 'Điện - Nước')}
-                                </Text>
-                              </View>
-                            )}
-                            <Text style={{ fontSize: 11.5, color: '#64748B' }}>
-                              {formatDateTime(t.createdAt)}</Text>
-                          </View>
-                        </TouchableOpacity>
-                      </StaggeredCardEntrance>
-                    );
-                  })}
+                            </View>
+
+                            <Text style={styles.cardMainTitle}>{t.title}</Text>
+                            <Text style={styles.cardLocationText}>{formatFriendlyLocationName(t.locationNote, locale)}</Text>
+
+                            <View style={[styles.cardTopRow, { marginTop: 10, marginBottom: 0 }]}>
+                              {isAnalyzing ? (
+                                <View style={{ backgroundColor: '#EFF6FF', borderColor: '#BFDBFE', borderWidth: 1, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, flexDirection: 'row', alignItems: 'center' }}>
+                                  <Text style={{ fontSize: 11, fontWeight: '700', color: '#2563EB' }}>
+                                    ⏳ {translate("Đang phân tích")}
+                                  </Text>
+                                </View>
+                              ) : isManualReview && !t.finalCategory ? (
+                                <View style={styles.bmbAiTimeoutTag}>
+                                  <Text style={styles.bmbAiTimeoutText}>
+                                    {translate("Cần đánh giá thủ công")}</Text>
+                                </View>
+                              ) : (
+                                <View style={styles.bmbAiPurpleMiniTag}>
+                                  <Text style={styles.bmbAiPurpleMiniText}>
+                                    {translate(t.finalCategory ? "BMB đã duyệt" : "Gemini:")}{' '}
+                                    {translate(CATEGORY_SHORT_VN[
+                                      t.finalCategory || t.aiSuggestedCategory
+                                    ] || 'Điện - Nước')}
+                                  </Text>
+                                </View>
+                              )}
+                              <Text style={{ fontSize: 11.5, color: '#64748B' }}>
+                                {formatDateTime(t.createdAt)}</Text>
+                            </View>
+                          </TouchableOpacity>
+                        </StaggeredCardEntrance>
+                      );
+                    })
+                  )}
 
                   {/* Thanh phân trang */}
-                  <View style={[styles.cardTopRow, { marginTop: 8, paddingBottom: 24 }]}>
+                  <View style={[styles.cardTopRow, { marginTop: 8, paddingBottom: 24, flexWrap: 'wrap', gap: 8 }]}>
                     <Text style={{ fontSize: 12, color: '#64748B' }}>
-                      {translate("Hiển thị ")}{filteredBmbTickets.length} {translate("trong tổng số ")}{tickets.length} {translate("sự cố")}</Text>
-                    <View style={styles.rowCenter}>
-                      <View style={styles.pageNumActive}>
-                        <Text style={{ color: '#2563EB', fontWeight: '800', fontSize: 12 }}>
-                          1
-                        </Text>
+                      {bmbTotalFilteredTickets === 0
+                        ? `${translate("Hiển thị ")}0 ${translate("sự cố")}`
+                        : `${translate("Hiển thị ")}${bmbShowingRangeLabel} ${translate("trong tổng số")} ${bmbTotalFilteredTickets} ${translate("sự cố")}`}
+                    </Text>
+                    {bmbTotalPages > 1 && (
+                      <View style={[styles.rowCenter, { gap: 4 }]}>
+                        <TouchableOpacity
+                          accessibilityRole="button"
+                          accessibilityLabel={translate('Trang trước')}
+                          accessibilityState={{ disabled: bmbEffectivePage <= 1 }}
+                          disabled={bmbEffectivePage <= 1}
+                          onPress={() => handleChangeBmbTicketPage(bmbEffectivePage - 1)}
+                          style={[
+                            styles.pageNavBtn,
+                            bmbEffectivePage <= 1 && styles.pageNavBtnDisabled,
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.pageNavBtnText,
+                              bmbEffectivePage <= 1 && styles.pageNavBtnTextDisabled,
+                            ]}
+                          >
+                            &lt;
+                          </Text>
+                        </TouchableOpacity>
+
+                        {buildBmbPaginationItems(bmbEffectivePage, bmbTotalPages).map((item) => {
+                          if (typeof item !== 'number') {
+                            return (
+                              <Text key={item} style={styles.pageNumInactive}>
+                                …
+                              </Text>
+                            );
+                          }
+                          const isCurrentPage = item === bmbEffectivePage;
+                          return (
+                            <TouchableOpacity
+                              key={`bmb-page-${item}`}
+                              accessibilityRole="button"
+                              accessibilityLabel={`${translate('Trang')} ${item}`}
+                              accessibilityState={{ selected: isCurrentPage }}
+                              onPress={() => handleChangeBmbTicketPage(item)}
+                              style={isCurrentPage ? styles.pageNumActive : styles.pageNavBtn}
+                            >
+                              <Text
+                                style={
+                                  isCurrentPage
+                                    ? { color: '#2563EB', fontWeight: '800', fontSize: 12 }
+                                    : styles.pageNavBtnText
+                                }
+                              >
+                                {item}
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+
+                        <TouchableOpacity
+                          accessibilityRole="button"
+                          accessibilityLabel={translate('Trang sau')}
+                          accessibilityState={{ disabled: bmbEffectivePage >= bmbTotalPages }}
+                          disabled={bmbEffectivePage >= bmbTotalPages}
+                          onPress={() => handleChangeBmbTicketPage(bmbEffectivePage + 1)}
+                          style={[
+                            styles.pageNavBtn,
+                            bmbEffectivePage >= bmbTotalPages && styles.pageNavBtnDisabled,
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.pageNavBtnText,
+                              bmbEffectivePage >= bmbTotalPages && styles.pageNavBtnTextDisabled,
+                            ]}
+                          >
+                            &gt;
+                          </Text>
+                        </TouchableOpacity>
                       </View>
-                      <Text style={styles.pageNumInactive}>2</Text>
-                      <Text style={styles.pageNumInactive}>3</Text>
-                      <Text style={styles.pageNumInactive}>&gt;</Text>
-                    </View>
+                    )}
                   </View>
                 </ScrollView>
               )}
@@ -17617,20 +17817,43 @@ const styles = StyleSheet.create({
     color: '#B45309',
   },
   pageNumActive: {
-    width: 26,
-    height: 26,
+    minWidth: 30,
+    height: 30,
+    paddingHorizontal: 8,
     borderRadius: 6,
     backgroundColor: '#EFF6FF',
     borderWidth: 1,
-    borderColor: '#BFDBFE',
+    borderColor: '#2563EB',
     justifyContent: 'center',
     alignItems: 'center',
-    marginHorizontal: 3,
+  },
+  pageNavBtn: {
+    minWidth: 30,
+    height: 30,
+    paddingHorizontal: 8,
+    borderRadius: 6,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  pageNavBtnDisabled: {
+    opacity: 0.45,
+    backgroundColor: '#F8FAFC',
+  },
+  pageNavBtnText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#334155',
+  },
+  pageNavBtnTextDisabled: {
+    color: '#94A3B8',
   },
   pageNumInactive: {
     fontSize: 12,
     color: '#64748B',
-    marginHorizontal: 5,
+    marginHorizontal: 4,
   },
   bmbInspectorTitle: {
     fontSize: 16,

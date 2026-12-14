@@ -15,7 +15,21 @@ const isTestMode =
 
 const PROD_ENDPOINT_KEY = 'ao4yq1h0';
 const TEST_ENDPOINT_KEY = 'ao4iuzkq';
-const ALLOWED_TEST_ENDPOINT_KEYS = [TEST_ENDPOINT_KEY, 'old-sound', 'ep-little-mouse-aow87sxy', 'ep-soft-violet-ao2u9d8u'];
+const ALLOWED_TEST_ENDPOINT_KEYS = [TEST_ENDPOINT_KEY, 'old-sound', 'ep-little-mouse-aow87sxy', 'ep-soft-violet-ao2u9d8u', 'ao71n83n'];
+
+const geminiEnvKeys = [
+  'GEMINI_API_KEY',
+  'GEMINI_CHAT_MODEL',
+  'GEMINI_CLASSIFICATION_MODEL',
+  'GEMINI_TRANSCRIPTION_MODEL',
+  'GEMINI_TECHNICIAN_GUIDANCE_MODEL',
+] as const;
+type GeminiEnvKey = typeof geminiEnvKeys[number];
+const testGeminiEnv: Partial<Record<GeminiEnvKey, string>> = {};
+
+export function readGeminiEnv(key: GeminiEnvKey): string | undefined {
+  return isTestMode ? testGeminiEnv[key] : process.env[key];
+}
 
 // Tìm thư mục gốc backend (chứa package.json, .env, .env.test)
 const backendRoot = path.resolve(__dirname, '../../');
@@ -79,6 +93,11 @@ if (isTestMode) {
   for (const [key, value] of Object.entries(parsed)) {
     process.env[key] = value;
   }
+  for (const key of geminiEnvKeys) {
+    testGeminiEnv[key] = parsed[key];
+    // Prisma may load .env later. Existing empty entries prevent it from filling missing TEST settings.
+    process.env[key] = parsed[key] ?? '';
+  }
   process.env.DATABASE_URL = testDatabaseUrl;
   process.env.NODE_ENV = 'test';
 
@@ -87,7 +106,7 @@ if (isTestMode) {
   console.log('🛡️  RESIFIX BACKEND - CHẾ ĐỘ TEST AN TOÀN (TEST-ONLY MODE)');
   console.log('===============================================================');
   console.log(`✓ Môi trường    : NEON TEST (Nhánh resifix-migration-test)`);
-  console.log(`✓ Cấu hình nạp : backend/.env.test (Độc lập 100% với .env)`);
+  console.log('✓ Nguồn cấu hình Database, JWT và Gemini TEST: backend/.env.test');
   console.log(`✓ Database Host : ${hostname}`);
   console.log(`✓ Database Name : ${databaseName}`);
   console.log(`✓ Database Port : ${port}`);

@@ -1,4 +1,6 @@
 import { GoogleGenerativeAI, SchemaType } from '@google/generative-ai';
+import { getGeminiConfig } from '../config/gemini';
+import { getGeminiFailureReason } from '../utils/gemini_errors';
 
 export interface PossibleCause {
   cause: string;
@@ -357,17 +359,13 @@ export async function generateTechnicianGuidance(
 ): Promise<TechnicianGuidanceResult> {
   const hazard = detectSafetyHazard(input);
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey || apiKey.trim() === '' || apiKey.trim() === 'mock-key-for-test') {
+  const { apiKey, modelName } = getGeminiConfig('technician-guidance');
+  if (!apiKey) {
     // Không có API key: trả fallback an toàn ngay lập tức
     return createSmartFallbackGuidance(input, hazard);
   }
 
   const genAI = new GoogleGenerativeAI(apiKey);
-  const modelName =
-    process.env.GEMINI_TECHNICIAN_GUIDANCE_MODEL?.trim() ||
-    process.env.GEMINI_CLASSIFICATION_MODEL?.trim() ||
-    'gemini-3.1-flash-lite';
 
   const systemInstruction = `Bạn là Trợ lý AI Kỹ thuật viên của hệ thống quản lý tòa nhà ResiFix.
 Nhiệm vụ của bạn là chuẩn bị gợi ý kiểm tra cho kỹ thuật viên vừa nhận việc, bằng tiếng Việt chuẩn xác và an toàn.
@@ -443,8 +441,8 @@ Quy tắc an toàn tối cao:
     const parsed = JSON.parse(text);
     const validated = validateAndSanitizeGuidance(parsed);
     return enforceSafetyRules(validated, hazard);
-  } catch (err: any) {
-    console.warn('[TechnicianGuidanceService] Gemini call failed, applying fallback:', err?.message || err);
+  } catch (err) {
+    console.warn('[TechnicianGuidanceService] Gemini call failed, applying fallback:', getGeminiFailureReason(err));
     return createSmartFallbackGuidance(input, hazard);
   }
 }

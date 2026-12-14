@@ -75,3 +75,6 @@
 18. Cầu thang số 4 – Tòa G (CT-G-04)
 
 👉 https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=CT-G-04
+
+node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
+npm --prefix backend run test:verify-db

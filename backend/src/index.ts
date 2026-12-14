@@ -1,4 +1,4 @@
-import './config/env';
+import { isTestMode } from './config/env';
 import express, { Request, Response } from 'express';
 import cors from 'cors';
 import { prisma } from './config/database';
@@ -6,6 +6,7 @@ import apiRouter from './routes';
 import { slaWorker } from './services/sla_worker';
 import { aiWorker } from './services/ai_worker';
 import { technicianGuidanceWorker } from './services/technician_guidance_worker';
+import { getGeminiConfig } from './config/gemini';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -43,6 +44,19 @@ app.get('/api/health', async (_req: Request, res: Response) => {
 app.listen(Number(PORT), '0.0.0.0', () => {
   console.log(`✅ Đã nạp DATABASE_URL: ${process.env.DATABASE_URL ? 'THÀNH CÔNG' : 'THẤT BẠI (Kiểm tra lại tên file .env)'}`);
   console.log(`🚀 ResiFix Backend Server đang chạy tại: http://localhost:${PORT}/api/health`);
+  if (isTestMode) {
+    const { apiKey, keyStatus, modelName } = getGeminiConfig('chat');
+    const classificationModelName = getGeminiConfig('classification').modelName;
+    // Log only model identifiers, even if a secret was accidentally entered in a model field.
+    const loggableModel = (model: string) => /^gemini-[a-z0-9][a-z0-9.-]{0,79}$/i.test(model) ? model : 'CUSTOM';
+    console.log('[Gemini TEST]', {
+      source: 'backend/.env.test',
+      keyStatus,
+      chatModel: loggableModel(modelName),
+      classificationModel: loggableModel(classificationModelName),
+      availability: apiKey ? 'CONFIGURED_UNVERIFIED' : 'SMART_FALLBACK',
+    });
+  }
   slaWorker.start();
   aiWorker.start();
   technicianGuidanceWorker.start();

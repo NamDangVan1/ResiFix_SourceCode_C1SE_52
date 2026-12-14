@@ -1,4 +1,4 @@
-import { Role } from '@prisma/client';
+import { Role, TicketStatus } from '@prisma/client';
 import { prisma } from '../db';
 import {
   unpackAttendanceLog,
@@ -37,6 +37,10 @@ export type PersonalLookupIntent =
   | 'BMB_MY_PROFILE'
   | 'BMB_MY_RESPONSIBILITIES'
   | 'BMB_MANAGEMENT_GUIDE'
+  | 'BMB_SPECIFIC_TICKET'
+  | 'BMB_TICKET_CODE_REQUIRED'
+  | 'BMB_TICKET_CODE_AMBIGUOUS'
+  | 'BMB_TICKET_LOCATION_GUIDE'
   | 'BMB_RESIDENT_COUNT'
   | 'BMB_APARTMENT_COUNT'
   | 'BMB_INCIDENT_COUNT'
@@ -81,6 +85,38 @@ export function extractTicketCode(text: string): string | null {
     return code;
   }
   return null;
+}
+
+const BMB_TICKET_REFERENCE = /\b(?:su co|phieu|ticket|incident|case)\b/;
+const BMB_TICKET_CODE_LABEL = /\b(?:ma (?:phieu(?: su co)?|su co)|(?:ticket|incident|case) (?:code|number|id))(\s*[:=]\s*|\s+)([a-z0-9_]+(?:-+[a-z0-9_]+)*)(?![\w-]|\s+-)/g;
+
+export function extractBmbTicketCodes(message: string): string[] {
+  const text = message.replace(/[\u2010-\u2013]/g, '-');
+  const norm = normalizeVietnamese(text);
+  const codes = new Set<string>();
+  // Keep the entire token, including malformed suffixes, so an invalid code cannot match a real prefix.
+  const candidates = /(?<![\p{L}\p{N}_@#-])(?:(?:#\s*)?rf\s*-\s*(?:\d{4}\s*-\s*)?\d{3,8}|(?:#\s*)?rf\s*-+(?:\s*[a-z0-9_]+(?:\s*-+\s*[a-z0-9_]+)*-*)?|(?:#\s*)?[a-z0-9_]+(?:-+[a-z0-9_]+)+-*|#\s*[a-z][a-z0-9_]*)(?![\p{L}\p{N}_@-])/giu;
+  for (const match of text.matchAll(candidates)) {
+    const code = match[0].replace(/\s+/g, '').toUpperCase();
+    if (/^#?RF-/.test(code)) {
+      codes.add(`#${code.replace(/^#/, '')}`);
+    } else if ((/[A-Z]/.test(code) && /\d/.test(code)) || code.startsWith('#')) {
+      codes.add(code);
+    }
+  }
+  for (const match of norm.matchAll(BMB_TICKET_CODE_LABEL)) {
+    const code = match[2].toUpperCase();
+    if (/^RF-/.test(code)) continue; // RF candidates already use the canonical # prefix.
+    if (/[:=]|-/.test(match[1] + code) || /[A-Z].*\d|\d.*[A-Z]/.test(code)) codes.add(code);
+  }
+  return [...codes];
+}
+
+function normalizeBmbContextCode(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const code = value.replace(/\s+/g, '').toUpperCase();
+  if (/^#?RF-(?:\d{4}-)?\d{3,8}$/.test(code)) return `#${code.replace(/^#/, '')}`;
+  return /^#?[A-Z0-9_]+(?:-[A-Z0-9_]+)+$/.test(code) ? code : undefined;
 }
 
 const ENGLISH_MONTH_MAP: Record<string, number> = {
@@ -256,7 +292,8 @@ export function isTechnicianAskingOtherPayroll(message: string): boolean {
 // ============================================================================
 export function detectPersonalLookupIntent(
   message: string,
-  role: Role
+  role: Role,
+  currentTicketCode?: unknown
 ): { intent: PersonalLookupIntent; extractedCode?: string; extractedMonth?: string; denialReason?: string } {
   const norm = message.toLowerCase().trim();
   const normNoAccent = normalizeVietnamese(message);
@@ -500,6 +537,21 @@ export function detectPersonalLookupIntent(
 
   // --- D. VAI TRÒ BAN QUẢN LÝ (BMB) ---
   if (role === 'BMB') {
+    const ticketCodes = extractBmbTicketCodes(message);
+    if (ticketCodes.length > 1) return { intent: 'BMB_TICKET_CODE_AMBIGUOUS' };
+    if (ticketCodes.length === 1) return { intent: 'BMB_SPECIFIC_TICKET', extractedCode: ticketCodes[0] };
+
+    if (BMB_TICKET_REFERENCE.test(normNoAccent)) {
+      const asksLocation = /\b(?:vi tri|o dau|tang nao|toa nao|location|where|which floor|which building)\b/.test(normNoAccent);
+      const asksHow = /\b(?:lam (?:the nao|sao)|cach|huong dan|how (?:do|can|to)|where (?:do|can) i (?:see|find))\b/.test(normNoAccent);
+      if (asksLocation && asksHow) return { intent: 'BMB_TICKET_LOCATION_GUIDE' };
+
+      const refersToCurrent = /\b(?:dang (?:xem|mo|chon)|(?:su co|phieu) nay|this (?:ticket|incident|case)|current (?:ticket|incident|case)|(?:ticket|incident|case) (?:i am viewing|i'm viewing|i have open|i selected))\b/.test(normNoAccent);
+      const currentCode = refersToCurrent ? normalizeBmbContextCode(currentTicketCode) : undefined;
+      if (currentCode) return { intent: 'BMB_SPECIFIC_TICKET', extractedCode: currentCode };
+      if (refersToCurrent || asksLocation) return { intent: 'BMB_TICKET_CODE_REQUIRED' };
+    }
+
     // 1. "Hồ sơ của tôi" / "Cho tôi xem hồ sơ quản lý của tôi" / "Tài khoản của tôi"
     if (
       /(hồ\s*sơ|tài\s*khoản|thông\s*tin).*?(của\s*tôi|quản\s*lý|bmb|tôi\s*là\s*ai)/i.test(norm) ||
@@ -1405,14 +1457,93 @@ export async function executeTechnicianLookup(
 // ============================================================================
 // 6. BMB DATA EXECUTOR (Hồ sơ cá nhân & trách nhiệm được gắn với BMB)
 // ============================================================================
+const BMB_TICKET_STATUS: Record<TicketStatus, { vi: string; en: string }> = {
+  PENDING: { vi: 'Chờ duyệt', en: 'Pending approval' },
+  ASSIGNED: { vi: 'Đã phân công', en: 'Assigned' },
+  IN_PROGRESS: { vi: 'Đang xử lý', en: 'In progress' },
+  COMPLETED: { vi: 'Đã hoàn thành (chờ nghiệm thu)', en: 'Completed (awaiting acceptance)' },
+  CLOSED: { vi: 'Đã đóng', en: 'Closed' },
+};
+
 export async function executeBmbLookup(
   userId: string,
   intent: PersonalLookupIntent,
-  locale: 'vi' | 'en' = 'vi'
+  locale: 'vi' | 'en' = 'vi',
+  ticketQuery?: { code: string; message: string }
 ): Promise<PersonalLookupResult> {
   const isEn = locale === 'en';
 
   switch (intent) {
+    case 'BMB_TICKET_CODE_REQUIRED':
+    case 'BMB_TICKET_CODE_AMBIGUOUS':
+    case 'BMB_TICKET_LOCATION_GUIDE': {
+      const guidance = {
+        BMB_TICKET_CODE_REQUIRED: isEn
+          ? 'Please provide the ticket code or open the ticket in the Tickets tab.'
+          : 'Vui lòng cung cấp mã phiếu hoặc mở phiếu cần xem trong tab “Sự cố”.',
+        BMB_TICKET_CODE_AMBIGUOUS: isEn
+          ? 'I found multiple ticket codes. Please specify which ticket you want to look up.'
+          : 'Có nhiều mã trong câu hỏi. Vui lòng cho biết mã phiếu bạn muốn tra cứu.',
+        BMB_TICKET_LOCATION_GUIDE: isEn
+          ? 'Open the “Tickets” tab, select a ticket, then look for “Incident location” in its details.'
+          : 'Vào tab “Sự cố”, chọn phiếu cần xem, rồi xem mục “Vị trí xảy ra” trong chi tiết phiếu.',
+      };
+      return { isPersonalData: false, intent, hasData: false, summaryText: guidance[intent] };
+    }
+
+    case 'BMB_SPECIFIC_TICKET': {
+      if (!ticketQuery) throw new Error('Missing BMB ticket lookup query');
+      const { code, message } = ticketQuery;
+      const question = normalizeVietnamese(message);
+      const asksLocation = /\b(?:vi tri|o dau|tang|toa|location|where|floor|building)\b/.test(question);
+      const asksDescription = /\b(?:mo ta|nguoi bao (?:noi|ghi|viet)|describ\w*|description|reporter (?:say|write)|initial report)\b/.test(question);
+      const asksStatus = /\b(?:trang thai|tien do|status|progress)\b/.test(question);
+      const asksTechnician = /\b(?:ky thuat vien|ki thuat vien|ktv|ai phu trach|technician|assignee|who is assigned)\b/.test(question);
+      const showOverview = !asksLocation && !asksDescription && !asksStatus && !asksTechnician;
+
+      // The BMB ticket list allows authenticated BMB accounts to see all non-deleted incidents.
+      const ticket = await prisma.incidentTicket.findFirst({
+        where: { ticketCode: code, deletedAt: null },
+        select: {
+          ticketCode: true,
+          title: true,
+          locationNote: true,
+          description: true,
+          status: true,
+          ...(asksTechnician && { assignedTech: { select: { fullName: true } } }),
+        },
+      });
+
+      if (!ticket) {
+        return {
+          isPersonalData: true,
+          intent,
+          hasData: false,
+          summaryText: isEn
+            ? `No incident ticket with code ${code} was found in the records you can access. Please check the ticket code.`
+            : `Không tìm thấy phiếu sự cố có mã ${code} trong phạm vi bạn được phép xem. Vui lòng kiểm tra lại mã phiếu.`,
+        };
+      }
+
+      const lines = [isEn ? `Ticket **${ticket.ticketCode}** – ${ticket.title}` : `Phiếu **${ticket.ticketCode}** – ${ticket.title}`];
+      if (asksLocation || showOverview) {
+        const location = ticket.locationNote?.trim();
+        lines.push(location
+          ? `${isEn ? 'Incident location' : 'Vị trí xảy ra'}: ${location}`
+          : isEn ? 'This incident ticket has no location information.' : 'Phiếu sự cố này chưa có thông tin vị trí.');
+      }
+      if (asksDescription || showOverview) {
+        lines.push(`${isEn ? 'Original description' : 'Mô tả ban đầu của người báo'}: ${ticket.description}`);
+      }
+      if (asksStatus || showOverview) {
+        lines.push(`${isEn ? 'Status' : 'Trạng thái'}: ${BMB_TICKET_STATUS[ticket.status][locale]}`);
+      }
+      if (asksTechnician) {
+        lines.push(`${isEn ? 'Assigned technician' : 'Kỹ thuật viên phụ trách'}: ${ticket.assignedTech?.fullName ?? (isEn ? 'Unassigned' : 'Chưa phân công')}`);
+      }
+      return { isPersonalData: true, intent, hasData: true, summaryText: lines.join('\n') };
+    }
+
     case 'BMB_MY_PROFILE': {
       const bmbUser = await prisma.user.findUnique({
         where: { id: userId },
