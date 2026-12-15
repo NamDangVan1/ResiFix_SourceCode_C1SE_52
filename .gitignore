@@ -45,6 +45,7 @@ yarn-error.log*
 .cache/
 .eslintcache
 coverage/
+backend/src/data/resifix_data.json.bak
 
 # 6. CÔNG CỤ AI & TRÌNH SOẠN THẢO (IDE / Editor / AI Agents)
 .vscode/*
