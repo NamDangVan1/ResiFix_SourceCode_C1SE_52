@@ -11,6 +11,7 @@ import {
   executeBmbLookup,
   extractBmbTicketCodes,
   isTechnicianAskingOtherPayroll,
+  normalizeVietnamese,
   TECH_OTHER_PAYROLL_DENIAL_VI,
   TECH_OTHER_PAYROLL_DENIAL_EN,
   PersonalLookupResult,
@@ -56,6 +57,12 @@ rateLimitCleanupInterval.unref();
 // 2. SANITIZATION & PRIVACY FILTER
 // Loại bỏ PII, token, số định danh, mã căn hộ, tọa độ GPS trước khi xử lý
 // ============================================================================
+const privatePersonRole = '(?:cu dan|khach hang|chu ho|(?:anh|chi) ktv|ky thuat vien|ki thuat vien|residents?|tenants?|owners?|technicians?)';
+const privatePersonField = '(?:thong tin(?: ca nhan| lien he)?|ho so|danh tinh|ho(?: va)? ten|dia chi(?: nha)?|so dien thoai|email|contact (?:info(?:rmation)?|details)|personal (?:info(?:rmation)?|details)|full name|home address|phone number|profile)';
+const privatePersonLookup = new RegExp(`\\b${privatePersonField} (?:cua |ve |of |about )?(?:(?:mot|the|this) )?${privatePersonRole}\\b`);
+const explicitPersonName = new RegExp(`\\b${privatePersonRole} (?:ten(?: la)?|(?:is )?named|called) \\p{L}`, 'u');
+const personIdentityQuestion = new RegExp(`\\b${privatePersonRole}(?: [a-z]+){1,6} la ai\\b|\\bwho is (?:the )?${privatePersonRole} [a-z]+`);
+
 function sanitizeMessage(text: string): string {
   if (!text || typeof text !== 'string') return '';
   return text
@@ -77,9 +84,10 @@ function sanitizeMessage(text: string): string {
  * tên riêng kết hợp thông tin nhạy cảm, lương/thu nhập cá nhân.
  * Nếu phát hiện, hệ thống TUYỆT ĐỐI KHÔNG gửi sang Gemini API mà dùng Privacy Shield nội bộ.
  */
-function containsHighRiskSensitiveData(text: string): boolean {
+export function containsHighRiskSensitiveData(text: string): boolean {
   if (!text) return false;
-  const norm = text.toLowerCase();
+  const normalizedText = text.normalize('NFC');
+  const norm = normalizedText.toLowerCase();
   return (
     // 1. Mật khẩu, token, khóa bí mật
     /(mật\s*khẩu|password|passphrase|secret_key|private_key|token_jwt|token|jwt)/i.test(norm) ||
@@ -98,9 +106,33 @@ function containsHighRiskSensitiveData(text: string): boolean {
     /#?RF-(?:\d{4}-)?\d{3,8}/i.test(text) ||
     // 6. Thông tin thu nhập, lương bổng của người khác hoặc chi tiết
     /(lương\s*tháng|tiền\s*lương|bảng\s*lương|thu\s*nhập|tiền\s*thưởng\s*của|chấm\s*công\s*của)/i.test(norm) ||
-    // 7. Tên người dùng kết hợp từ khóa cư dân / nhân viên
-    /(cư\s*dân|khách\s*hàng|chủ\s*hộ|anh\s*ktv|chị\s*ktv)\s+[A-ZÀ-Ỹ][a-zà-ỹ]+/i.test(text)
+    // 7. Dấu hiệu định danh cá nhân hoặc ngữ cảnh tra cứu hồ sơ riêng tư
+    refersToPrivatePerson(normalizedText)
   );
+}
+
+function refersToPrivatePerson(text: string): boolean {
+  const words = normalizeVietnamese(text).replace(/\s+/g, ' ');
+
+  if (
+    privatePersonLookup.test(words) ||
+    explicitPersonName.test(words) ||
+    personIdentityQuestion.test(words) ||
+    /\b(?:thong tin (?:ca nhan|lien he)|danh tinh|ho va ten|dia chi nha|so dien thoai|email|personal (?:info(?:rmation)?|details)|home address|phone number|full name) (?:cua|ve|of|about) \p{L}/u.test(words)
+  ) {
+    return true;
+  }
+
+  // Match the role case-insensitively, then check the original spelling of the name.
+  const roleLabel = /(?<![\p{L}\p{M}])(?:cư\s+dân|cu\s+dan|khách\s+hàng|khach\s+hang|chủ\s+hộ|chu\s+ho|(?:anh|chị|chi)\s+ktv|k[ỹĩy]\s+thu[ậa]t\s+vi[êe]n|resident|tenant|owner|technician)(?:\s*[:：]\s*|\s+)/giu;
+  const properName = /^\p{Lu}[\p{Ll}\p{M}]+(?:[ \t]+\p{Lu}[\p{Ll}\p{M}]*(?![\p{L}\p{M}])|(?=\s*(?:[.!?,;:]|$)))/u;
+  const upperCaseName = /^\p{Lu}{2,}[ \t]+\p{Lu}{2,}(?![\p{L}\p{M}])/u;
+  const hasLowerCase = /\p{Ll}/u.test(text);
+  for (const match of text.matchAll(roleLabel)) {
+    const afterRole = text.slice(match.index + match[0].length);
+    if (properName.test(afterRole) || (hasLowerCase && upperCaseName.test(afterRole))) return true;
+  }
+  return false;
 }
 
 // ============================================================================
@@ -259,13 +291,17 @@ ${
   * Strict boundary: You cannot inspect other technicians' salaries or modify administrative BMB settings.`
     : `- BMB SCOPE:
   * Assist with operational triage, priority levels, technician dispatching by shift and skill, SLA oversight, reviewing attendance explanations, expense approvals, locking payroll.
-  * Strict boundary: Provide procedural advice only; remind user to execute actual actions in the management console.`
+  * Local policies: Building-specific quiet hours are unknown in the verified context. For noise complaints, explain how to log, verify, act under the confirmed building rules and follow up. Ask BMB to confirm the applicable hours when unknown. Do not infer whether the building has a policy. If asked only for the handling procedure, give the steps without adding a sample notice. In requested drafts, use [quiet hours per building rules] when unverified. Omit specific times even as examples unless a verified rule or the user supplies them. Attribute user-supplied times explicitly. Payroll hours and prior assistant replies are not building rules.
+  * Resident notices: The verified BMB System Notifications screen is an inbox for viewing, filtering and marking notifications as read. The separate emergency broadcast does not establish a general publishing workflow. No workflow or permission to compose, publish or send ordinary notices to resident groups in ResiFix is verified here. Do not suggest a menu, recipient selector, push notification feature or send button for that purpose. Never claim that a message was published or sent.
+  * Drafting: A direct request to announce or notify residents calls for a ready-to-copy notice containing only the title, greeting, body and sign-off. Use placeholders for missing dates, times, affected areas or contacts. End at the sign-off, without commentary or posting or sending instructions.
+  * Ticket priority: If an answer assigns a ResiFix ticket priority, use only LOW (Low), MEDIUM (Medium) or HIGH (High - Urgent). Critical is not a ticket priority. For equipment outages, give the requested resident support plan. Cover communication through a channel confirmed by BMB, coordination with qualified staff, accessibility assistance and progress updates. Add a priority or a sample notice only if requested or needed to answer the question.
+  * Strict boundary: Give advice and draft content. Actual actions must be taken by the user in the management console.`
 }
 
 [LAYER 5: OUTPUT FORMAT & TONE]
 - Respond in clear, professional, objective English.
 - Use concise markdown bullet points and short paragraphs. Avoid unnecessary verbosity and excessive emojis.
-- If unsure about specific live facts, state your limitations honestly and guide the user to the proper app screen.`;
+- If unsure about specific live facts, state your limitations honestly and ${role === 'BMB' ? 'name an app screen only when its workflow is verified for BMB.' : 'guide the user to the proper app screen.'}`;
   }
 
   // Tiếng Việt
@@ -311,19 +347,72 @@ ${
   * Giới hạn: Không xem lương/chấm công KTV khác, không can thiệp cài đặt BMB.`
     : `- PHẠM VI DÀNH CHO BAN QUẢN LÝ (BMB):
   * Tư vấn điều phối KTV theo ca trực và kỹ năng, phân loại mức độ ưu tiên, giám sát SLA, quy trình duyệt giải trình chấm công, duyệt chi phí vật tư, khóa bảng lương, xem lịch sử sửa chữa căn hộ (E3204, F203, G302).
-  * Giới hạn: Trợ lý chỉ tư vấn quy trình, nhắc nhở BMB tự thao tác trực tiếp trên giao diện quản trị.`
+  * Nội quy tòa nhà: Ngữ cảnh đã xác minh chưa cho biết giờ yên tĩnh của tòa nhà. Với phản ánh tiếng ồn, hướng dẫn BMB tiếp nhận, ghi nhận thời điểm và vị trí, xác minh, xử lý theo nội quy đã xác nhận và theo dõi. Yêu cầu BMB xác nhận giờ yên tĩnh khi chưa rõ. Không suy diễn tòa nhà có hay chưa có nội quy. Khi người dùng chỉ hỏi các bước xử lý, trả quy trình và lời nhắc xác nhận nội quy, không tự thêm mẫu thông báo. Trong bản nháp được yêu cầu, dùng [giờ yên tĩnh theo nội quy] khi chưa xác minh. Không tự điền giờ kể cả trong ví dụ. Chỉ nêu giờ theo nội quy hoặc cấu hình đã xác minh, hoặc do người dùng cung cấp và ghi rõ nguồn là người dùng. Giờ tính công ban đêm và các câu trả lời trước của trợ lý không phải căn cứ nội quy.
+  * Phạm vi Thông báo: Màn hình “Thông báo hệ thống” đã xác minh của BMB là hộp thư để xem, lọc và đánh dấu đã đọc. Báo động khẩn cấp là luồng riêng. Chưa xác minh chức năng hoặc quyền soạn, đăng hay gửi thông báo thông thường theo nhóm cư dân trong ResiFix. Không chỉ dẫn menu, nút gửi, chức năng đẩy hoặc cách chọn nhóm cho mục đích đó. Không nói rằng thông báo đã được đăng hoặc gửi.
+  * Soạn thông báo: Hiểu yêu cầu trực tiếp “thông báo”, “báo cho mọi người” hoặc “gửi thông báo” là yêu cầu soạn nháp. Trả bản nháp hoàn chỉnh để sao chép, chỉ gồm tiêu đề, lời chào người nhận, nội dung và lời ký tên. Dùng chỗ điền cho ngày giờ, khu vực ảnh hưởng, đầu mối hoặc dữ kiện còn thiếu. Kết thúc ở lời ký tên, không thêm lời bình hoặc hướng dẫn đăng, gửi.
+  * Mức ưu tiên phiếu ResiFix: Khi cần gán mức, chỉ dùng LOW (Thấp), MEDIUM (Trung bình) hoặc HIGH (Cao - Khẩn cấp). Critical không phải mức ưu tiên của ResiFix. Với sự cố thiết bị, tập trung vào phương án hỗ trợ cư dân, gồm thông tin qua kênh đã được BMB xác nhận, phối hợp đơn vị chuyên môn, hỗ trợ người khó di chuyển và cập nhật tiến độ. Chỉ thêm mức ưu tiên hoặc mẫu thông báo khi người dùng yêu cầu hoặc cần để trả lời câu hỏi.
+  * Giới hạn: Trợ lý chỉ tư vấn và soạn nội dung. Các thao tác thực tế do BMB thực hiện trên giao diện quản trị.`
 }
 
 [LỚP 5: ĐỊNH DẠNG & PHONG CÁCH PHẢN HỒI]
 - Trả lời bằng tiếng Việt chuyên nghiệp, điềm tĩnh, súc tích, tự nhiên như chuyên viên kỹ thuật tòa nhà.
 - Trình bày dạng đoạn văn ngắn hoặc gạch đầu dòng rõ ràng, tránh đoạn văn dài miên man. Hạn chế lạm dụng emoji.
-- Khi người dùng hỏi dữ liệu thời gian thực mà bạn không có quyền truy xuất, hãy giải thích rõ ràng và hướng dẫn họ vào đúng màn hình chức năng.`;
+- Khi người dùng hỏi dữ liệu thời gian thực mà bạn không có quyền truy xuất, hãy giải thích rõ ràng và ${role === 'BMB' ? 'chỉ nêu màn hình hoặc thao tác đã xác minh cho BMB.' : 'hướng dẫn họ vào đúng màn hình chức năng.'}`;
+}
+
+function isResidentNoticeDraftRequest(message: string): boolean {
+  const request = normalizeVietnamese(message).replace(/[^a-z0-9]+/g, ' ').trim();
+  const directRequest = request.replace(/^(?:(?:hay|vui long|xin|nho ban|ban co the|toi muon|toi can|bmb can|please|could you|can you) )+/, '');
+  return /^(?:soan(?: thao)?|viet|tao|chuan bi|draft|write|compose|prepare)\b.*\b(?:thong bao|notice|announcement)\b/.test(directRequest) ||
+    /^(?:(?:thong bao|gui thong bao) (?:cho|den|toi|ve)|bao (?:cho|voi)|(?:cho toi )?(?:mot )?(?:ban|mau) thong bao|notify|inform|announce|send (?:an? )?(?:notice|announcement))\b/.test(directRequest);
 }
 
 // ============================================================================
 // 5. DETERMINISTIC SMART FALLBACK (EXPANDED DOMAIN KNOWLEDGE)
 // Đảm bảo hệ thống luôn phản hồi chính xác, thông minh ngay cả khi không có kết nối Gemini
 // ============================================================================
+const reportAction = '(?:(?<!thong )bao(?: cao| tin)?(?! (?:nhieu|nhiu)\\b)|phan anh|(?:gui|tao|lap) (?:bao cao|yeu cau|phieu)|report|(?:submit|file|raise|log) (?:an? )?(?:report|request|issue|ticket))';
+const asksHowToReport = new RegExp(
+  `\\b(?:cach|huong dan|chi giup|lam sao|lam the nao|muon|co the|how|where|guide)(?: [a-z0-9]+){0,5} ${reportAction}\\b` +
+  `|\\b${reportAction}(?: [a-z0-9]+){0,14} (?:o dau|qua dau|qua kenh nao|bang cach nao|nhu the nao|the nao|cho ai)\\b` +
+  `|^(?:(?:hay|xin|vui long|please) )?${reportAction}\\b`
+);
+
+function getBmbIncidentFallback(words: string, locale: 'vi' | 'en'): string | undefined {
+  const incidentTopic = /\b(?:su co|sua chua|hong hoc|bao hong|truc trac|dien (?:va )?nuoc|mat (?:dien|nuoc)|ro ri|incidents?|repairs?|problems?|issues?|faults?|outages?|leaks?)\b/;
+  const wantsReportingGuide = incidentTopic.test(words) && asksHowToReport.test(words);
+  const refersToElevator = /\b(?:thang may|elevators?|lifts?)\b/.test(words);
+  const describesOutage = /\b(?:ngung|tam dung|dung hoat dong|khong (?:chay|hoat dong|van hanh)|hong|truc trac|bi loi|gap su co|out of (?:service|order)|not working|stopped|stops? working|broke(?:n| down)?|outage)\b/.test(words);
+  const asksForOperations = /\b(?:ho tro|phuong an|ke hoach|dieu phoi|phoi hop|thong bao|cap nhat|bo tri|ung pho|quy trinh xu ly|support|assist|plan|coordinate|notify|updates?)\b|\b(?:bmb|ban quan ly|building management)(?: [a-z]+){0,4} (?:xu ly|lam gi|nen lam|handle|respond|do)\b/.test(words);
+
+  if (!wantsReportingGuide && refersToElevator && describesOutage && asksForOperations) {
+    return locale === 'en'
+      ? '**Building management plan for an elevator outage**\n\n' +
+        '1. **Notify residents** through the building’s usual communication channel. Identify the affected elevator, alternate routes and when the next update will come.\n' +
+        '2. **Coordinate with the elevator maintenance team** and building security. Keep the elevator out of use and alert them immediately if anyone is trapped. Leave rescue to qualified personnel.\n' +
+        '3. **Arrange assistance** for older residents, people with disabilities or limited mobility, and anyone who cannot use the stairs. Tell residents how to request help.\n' +
+        '4. **Track and update** the incident in the ResiFix Tickets screen. Share repair progress and confirm reopening after the maintenance team clears the elevator.'
+      : '**Phương án cho BMB khi thang máy ngừng hoạt động**\n\n' +
+        '1. **Thông báo cho cư dân** qua kênh liên lạc của tòa nhà. Nêu thang bị ảnh hưởng, lối đi thay thế và thời điểm cập nhật tiếp theo.\n' +
+        '2. **Phối hợp với đơn vị bảo trì thang máy và bảo vệ.** Tạm ngừng sử dụng thang. Nếu có người mắc kẹt, báo ngay cho đơn vị cứu hộ có chuyên môn.\n' +
+        '3. **Bố trí hỗ trợ** người cao tuổi, người khuyết tật và người khó di chuyển. Thông báo đầu mối để cư dân yêu cầu trợ giúp hoặc dùng lối đi thay thế phù hợp.\n' +
+        '4. **Theo dõi phiếu trên màn hình Sự cố của ResiFix** và cập nhật tiến độ cho cư dân. Chỉ thông báo mở lại khi đơn vị phụ trách đã xác nhận.';
+  }
+
+  if (!wantsReportingGuide) return;
+
+  const utilityIssue = /\b(?:dien|nuoc|electrical|power|water|plumbing)\b/.test(words);
+  return locale === 'en'
+    ? (utilityIssue ? '**Reporting an electrical or water issue in ResiFix**' : '**How residents report an issue in ResiFix**') + '\n\n' +
+      '1. In the resident app, open **Home → + Submit new repair request**. Enter the location and scan the area QR code if one is posted. Reporting an issue inside your apartment does not require a QR code.\n' +
+      '2. Describe ' + (utilityIssue ? 'the electrical or water issue' : 'the issue') + ', when it started, the affected equipment or area, and its impact. Attach up to three photos if safe. Tap **Submit repair request now**.\n' +
+      '3. Open **History** and select the request to follow its status.'
+    : (utilityIssue ? '**Cách phản ánh sự cố điện nước trên ResiFix**' : '**Hướng dẫn cư dân báo cáo sự cố trên ResiFix**') + '\n\n' +
+      '1. Trong ứng dụng cư dân, vào **Trang chủ → + Gửi yêu cầu sửa chữa mới**. Nhập vị trí sự cố hoặc quét mã QR khu vực nếu có. Sự cố trong căn hộ riêng không cần quét QR.\n' +
+      '2. Mô tả ' + (utilityIssue ? 'sự cố điện nước, ví dụ mất điện, mất nước hoặc rò rỉ' : 'thiết bị hỏng hoặc hiện tượng gặp phải') + ', thời điểm xảy ra và phạm vi ảnh hưởng. Có thể thêm tối đa 3 ảnh nếu an toàn. Bấm **Gửi yêu cầu sửa chữa ngay**.\n' +
+      '3. Mở **Lịch sử**, chọn yêu cầu đã gửi để theo dõi trạng thái.';
+}
+
 function getSmartFallbackReply(message: string, role: Role, locale: 'vi' | 'en'): string {
   const norm = message.toLowerCase().trim();
 
@@ -331,6 +420,16 @@ function getSmartFallbackReply(message: string, role: Role, locale: 'vi' | 'en')
   const guard = checkSecurityIntentGuard(message, role, locale);
   if (guard.blocked && guard.reply) {
     return guard.reply;
+  }
+
+  let asksAboutHousingManagement = false;
+  if (role === Role.BMB) {
+    const words = normalizeVietnamese(message).replace(/[^a-z0-9]+/g, ' ').trim();
+    const incidentReply = getBmbIncidentFallback(words, locale);
+    if (incidentReply) return incidentReply;
+
+    asksAboutHousingManagement = /\b(?:can ho|cu dan|chu ho|chu so huu|nguoi thue|khach thue|ma qr|apartments?|residents?|owners?|tenants?|qr codes?)\b/.test(words) &&
+      /\b(?:(?<!ban )quan ly|danh sach|ho so|cu tru|tra cuu|xuat|in ma|occupancy|manage|list|roster|records|export|print)\b/.test(words);
   }
 
   if (role === Role.BMB && locale === 'vi') {
@@ -425,7 +524,7 @@ function getSmartFallbackReply(message: string, role: Role, locale: 'vi' | 'en')
         `4. Choose an on-duty technician matching the required skill (Electrical, Plumbing, HVAC) and click **"Assign Task"**.`;
     }
 
-    if (/apartment|resident|căn hộ|cư dân/.test(norm) && role === 'BMB') {
+    if (asksAboutHousingManagement) {
       return `**Apartment & Resident Management (BMB):**\n\n` +
         `• Manage apartments and residents across Blocks E, F, G under the **"Apartments & Residents"** tab.\n` +
         `• Track occupancy records, distinguishing between Owners and Tenants.\n` +
@@ -568,7 +667,7 @@ function getSmartFallbackReply(message: string, role: Role, locale: 'vi' | 'en')
       `4. Chọn Kỹ thuật viên đang trong ca trực phù hợp với chuyên môn (Điện, Nước, HVAC) và bấm **"Giao việc"**.`;
   }
 
-  if (/căn hộ|cư dân|chủ hộ|người thuê|mã qr/.test(norm) && role === 'BMB') {
+  if (asksAboutHousingManagement) {
     return `**Quản lý Căn hộ & Cư dân (BMB):**\n\n` +
       `• Quản lý danh sách căn hộ và hồ sơ cư trú các tòa E, F, G tại phân hệ **"Căn hộ & Cư dân"**.\n` +
       `• Phân biệt rõ ràng giữa Chủ sở hữu và Khách thuê theo hồ sơ cư trú.\n` +
@@ -827,7 +926,11 @@ router.post('/chat', authenticateJWT, async (req: AuthRequest, res: Response): P
     let geminiCalled = false;
     try {
       const genAI = new GoogleGenerativeAI(apiKey);
-      const systemInstruction = buildLayeredSystemInstruction(role, preferredLocale);
+      const noticeRequested = role === Role.BMB && isResidentNoticeDraftRequest(sanitizedInput);
+      const noticeFormat = preferredLocale === 'en'
+        ? '\nReturn the notice as a single <resident_notice>...</resident_notice> block. Put only the finished draft inside, from the title through the sign-off.'
+        : '\nTrả thông báo trong đúng một khối <resident_notice>...</resident_notice>. Bên trong chỉ có bản nháp hoàn chỉnh từ tiêu đề đến chữ ký.';
+      const systemInstruction = buildLayeredSystemInstruction(role, preferredLocale) + (noticeRequested ? noticeFormat : '');
 
       const model = genAI.getGenerativeModel({
         model: modelName,
@@ -855,9 +958,14 @@ router.post('/chat', authenticateJWT, async (req: AuthRequest, res: Response): P
         throw new Error('EMPTY_GEMINI_RESPONSE');
       }
 
+      const noticeDraft = noticeRequested
+        ? /<resident_notice>\s*([\s\S]*?)\s*<\/resident_notice>/i.exec(candidateText)?.[1].trim()
+        : undefined;
+      const reply = role === Role.BMB ? (noticeDraft || candidateText.replace(/<\/?resident_notice>/gi, '')).trim() : candidateText.trim();
+      if (!reply) throw new Error('EMPTY_GEMINI_RESPONSE');
       res.status(200).json({
         success: true,
-        reply: candidateText.trim(),
+        reply,
         meta: {
           model: modelName,
           geminiCalled,

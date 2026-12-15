@@ -729,6 +729,8 @@ function AppContent() {
   const [tickets, setTickets] = useState<any[]>([]);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const inboxRequestSeq = useRef(0);
+  const lastAppliedInboxRequest = useRef(0);
   const [technicians, setTechnicians] = useState<any[]>([]);
   const [technicianDialogMode, setTechnicianDialogMode] = useState<'create' | 'edit' | 'delete' | null>(null);
   const [selectedTechnician, setSelectedTechnician] = useState<any | null>(null);
@@ -1526,6 +1528,52 @@ function AppContent() {
 
   const refreshAfterTicketDeletion = useRef(false);
 
+  const applyInboxResponse = useCallback((data: any, requestId: number) => {
+    if (requestId <= lastAppliedInboxRequest.current || !data?.success || !Array.isArray(data.notifications)) return;
+    lastAppliedInboxRequest.current = requestId;
+    setNotifications(data.notifications.map((item: any) =>
+      deletedTickets.current.has(item.ticketId)
+        ? { ...item, ticket: { ...item.ticket, deletedAt: deletedTickets.current.get(item.ticketId) } }
+        : item
+    ));
+    setUnreadCount(Number.isInteger(data.unreadCount) ? data.unreadCount : 0);
+  }, []);
+
+  const refreshNotificationInbox = useCallback(async () => {
+    if (!token || currentSessionTokenRef.current !== token) return;
+    const sessionVersion = sessionVersionRef.current;
+    const requestId = ++inboxRequestSeq.current;
+    try {
+      const response = await fetch(`${API_BASE_URL}/notifications`, {
+        headers: { Authorization: `Bearer ${token}`, 'bypass-tunnel-reminder': 'true' },
+      });
+      if (!response.ok) return;
+      const data = await response.json();
+      if (sessionVersionRef.current === sessionVersion) applyInboxResponse(data, requestId);
+    } catch {
+      // Keep the current inbox until the next successful refresh.
+    }
+  }, [token, applyInboxResponse]);
+
+  const isSlaAlertRecipient = user?.role === 'BMB' || user?.role === 'TECHNICIAN';
+  const isNotificationInboxVisible =
+    (user?.role === 'BMB' && bmbNavTab === 'NOTIFICATIONS') ||
+    (user?.role === 'TECHNICIAN' && techScreen === 'NOTI_PROFILE');
+
+  useEffect(() => {
+    if (isNotificationInboxVisible) void refreshNotificationInbox();
+  }, [isNotificationInboxVisible, refreshNotificationInbox]);
+
+  useEffect(() => {
+    if (!isSlaAlertRecipient || !token) return;
+    const timer = setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState !== 'hidden') {
+        void refreshNotificationInbox();
+      }
+    }, 15000);
+    return () => clearInterval(timer);
+  }, [isSlaAlertRecipient, token, refreshNotificationInbox]);
+
   // Helper fetch với cơ chế retry ngắn có giới hạn khi Backend đang khởi động hoặc Neon cold start
   const fetchWithRetry = async (
     url: string,
@@ -1717,6 +1765,7 @@ function AppContent() {
     if (activeFetchAllDataRequestRef.current?.sessionVersion === reqSessionVersion) return false;
 
     const requestId = (fetchAllDataRequestSeqRef.current += 1);
+    const inboxRequestId = ++inboxRequestSeq.current;
     const isStaleSession = () =>
       sessionVersionRef.current !== reqSessionVersion ||
       currentSessionUserIdRef.current !== reqUserId ||
@@ -1842,14 +1891,7 @@ function AppContent() {
       }
 
       // Kiểm tra danh sách thông báo (không làm hỏng danh sách sự cố đã tải thành công)
-      if (nRes.ok && nData?.success && Array.isArray(nData.notifications)) {
-        setNotifications(nData.notifications.map((item: any) =>
-          deletedTickets.current.has(item.ticketId)
-            ? { ...item, ticket: { ...item.ticket, deletedAt: deletedTickets.current.get(item.ticketId) } }
-            : item
-        ));
-        setUnreadCount(Number.isInteger(nData.unreadCount) ? nData.unreadCount : 0);
-      }
+      if (nRes.ok) applyInboxResponse(nData, inboxRequestId);
 
       // Tải thông tin liên hệ khẩn cấp
       void fetch(`${API_BASE_URL}/management/emergency-contact`, { headers })
@@ -7093,17 +7135,23 @@ function AppContent() {
 
 
   const handleMarkAllNotificationsRead = async () => {
-    await fetch(`${API_BASE_URL}/notifications/read-all`, {
+    const sessionVersion = sessionVersionRef.current;
+    const response = await fetch(`${API_BASE_URL}/notifications/read-all`, {
       method: 'PATCH',
       headers: { Authorization: `Bearer ${token}` },
     });
-    await fetchAllData();
-    showToast(translate('Đã đánh dấu tất cả thông báo là đã đọc!'));
+    if (!response.ok || sessionVersionRef.current !== sessionVersion) return;
+    lastAppliedInboxRequest.current = inboxRequestSeq.current;
+    await refreshNotificationInbox();
+    if (sessionVersionRef.current === sessionVersion) {
+      showToast(translate('Đã đánh dấu tất cả thông báo là đã đọc!'));
+    }
   };
 
   const handleDeleteBmbTicket = async () => {
     if (!bmbDeleteTicket || !token || bmbDeleteInFlight.current) return;
     const { id } = bmbDeleteTicket;
+    const sessionVersion = sessionVersionRef.current;
     bmbDeleteInFlight.current = true;
     setBmbDeletingTicket(true);
     setBmbDeleteError(null);
@@ -7114,12 +7162,15 @@ function AppContent() {
         headers: { Authorization: `Bearer ${token}`, 'bypass-tunnel-reminder': 'true' },
       });
       const data = await response.json().catch(() => ({}));
+      if (sessionVersionRef.current !== sessionVersion) return;
       if (!response.ok || !data.success) {
         setBmbDeleteError(data.message || translate('Không thể xóa sự cố. Vui lòng thử lại.'));
         return;
       }
 
       deletedTickets.current.set(id, data.deletedAt);
+      lastAppliedInboxRequest.current = inboxRequestSeq.current;
+      void refreshNotificationInbox();
       setTickets((current) => current.filter((ticket) => ticket.id !== id));
       setBmbSelectedTicket((current: any) => current?.id === id ? null : current);
       setBmbRadioTicketId((current) => current === id ? '' : current);
@@ -7142,6 +7193,7 @@ function AppContent() {
   };
 
   const handleOpenNotification = async (notification: any) => {
+    const sessionVersion = sessionVersionRef.current;
     if (!notification.isRead) {
       try {
         const res = await fetch(`${API_BASE_URL}/notifications/${notification.id}/read`, {
@@ -7152,13 +7204,15 @@ function AppContent() {
           },
         });
         const data = await res.json().catch(() => ({}));
+        if (sessionVersionRef.current !== sessionVersion) return;
         if (!res.ok || !data.success) {
           showToast(data.message || translate('Không thể cập nhật thông báo. Vui lòng thử lại.'));
         } else {
+          lastAppliedInboxRequest.current = inboxRequestSeq.current;
           setNotifications((current) =>
             current.map((item) => item.id === notification.id ? { ...item, isRead: true } : item)
           );
-          setUnreadCount((count) => Math.max(0, count - 1));
+          void refreshNotificationInbox();
         }
       } catch {
         showToast(translate('Không kết nối được Backend. Vui lòng thử lại.'));

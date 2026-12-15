@@ -44,6 +44,7 @@ export type PersonalLookupIntent =
   | 'BMB_RESIDENT_COUNT'
   | 'BMB_APARTMENT_COUNT'
   | 'BMB_INCIDENT_COUNT'
+  | 'BMB_FILTERED_COUNT_UNSUPPORTED'
   | 'BMB_TECHNICIAN_WORK_STATUS'
   // Security & Fallback Intents
   | 'CROSS_ROLE_DENIED'
@@ -290,6 +291,47 @@ export function isTechnicianAskingOtherPayroll(message: string): boolean {
 // ============================================================================
 // 3. INTENT DETECTOR (Phân loại câu hỏi dựa trên Server-Validated Role)
 // ============================================================================
+const BMB_COUNT_ENTITIES = {
+  'cu dan': 'BMB_RESIDENT_COUNT', resident: 'BMB_RESIDENT_COUNT', residents: 'BMB_RESIDENT_COUNT',
+  'can ho': 'BMB_APARTMENT_COUNT', apartment: 'BMB_APARTMENT_COUNT', apartments: 'BMB_APARTMENT_COUNT',
+  'su co': 'BMB_INCIDENT_COUNT', 'yeu cau': 'BMB_INCIDENT_COUNT', incident: 'BMB_INCIDENT_COUNT',
+  incidents: 'BMB_INCIDENT_COUNT', ticket: 'BMB_INCIDENT_COUNT', tickets: 'BMB_INCIDENT_COUNT',
+} as const;
+
+const bmbCountEntity = `(${Object.keys(BMB_COUNT_ENTITIES).join('|')})`;
+const bmbCountQuestion = '(?:bao (?:nhieu|nhiu)|bn|how many)';
+const bmbCountTotal = '(?:tong(?: so(?: luong)?| cong)?|so luong|total(?: number of)?|number of)';
+const bmbCountBeforeEntity = new RegExp(
+  `(?:\\b(?:${bmbCountQuestion}(?: tong(?: so)?)?|${bmbCountTotal}(?: ${bmbCountQuestion})?)|(?:^|\\bco )may) ${bmbCountEntity}\\b`
+);
+const bmbCountAfterEntity = new RegExp(
+  `\\b${bmbCountEntity}(?: (?:hien tai|hien|co|la|trong toa nha|in the building|are|there))* ${bmbCountQuestion}\\b`
+);
+
+function normalizeCountQuestion(message: string): string {
+  return message.normalize('NFC').toLowerCase().replace(/\p{L}+/gu, (word) => {
+    // Keep “máy” and other accented words distinct from the unaccented “may”.
+    if (word === 'mấy') return 'bao nhieu';
+    const folded = normalizeVietnamese(word);
+    return folded === 'may' ? word : folded;
+  }).replace(/\s+/g, ' ').trim();
+}
+
+function detectBmbCountIntent(question: string): PersonalLookupIntent | undefined {
+  if (/^(?:(?:hay|vui long|please) )?(?:huong dan|cach|lam the nao|soan|viet|de xuat|how (?:to|can|do|should))\b/.test(question)) {
+    return;
+  }
+  const match = bmbCountBeforeEntity.exec(question) ?? bmbCountAfterEntity.exec(question);
+  if (!match) return;
+
+  const before = question.slice(0, match.index).trim();
+  const after = question.slice(match.index + match[0].length).replace(/[?!.]+$/, '').trim();
+  const generalPrefix = /^(?:(?:hay|vui long|xin|cho toi biet|cho toi hoi|toi muon biet|thong ke|dem|xem|hien tai|hien|he thong|toa nha|trong toa nha|trong chung cu|chung cu|co|dang co|tong cong|please|tell me|can you tell me|currently|there are|the building has)(?: |$))*$/;
+  const generalSuffix = /^(?:(?:hien tai|hien nay|bay gio|la bao (?:nhieu|nhiu)|(?:dang )?sinh song|(?:trong|o|tai|cua|thuoc) (?:toa nha|chung cu|he thong)|are there|in (?:the|this) building|currently|now|khong|vay|a)(?: |$))*$/;
+  if (!generalPrefix.test(before) || !generalSuffix.test(after)) return 'BMB_FILTERED_COUNT_UNSUPPORTED';
+  return BMB_COUNT_ENTITIES[match[1] as keyof typeof BMB_COUNT_ENTITIES];
+}
+
 export function detectPersonalLookupIntent(
   message: string,
   role: Role,
@@ -297,6 +339,8 @@ export function detectPersonalLookupIntent(
 ): { intent: PersonalLookupIntent; extractedCode?: string; extractedMonth?: string; denialReason?: string } {
   const norm = message.toLowerCase().trim();
   const normNoAccent = normalizeVietnamese(message);
+  const countQuestion = normalizeCountQuestion(message);
+  const asksUnaccentedTotal = /(?:^|\bco )may (?:cu dan|can ho|toan bo su co|su co trong toa)\b/.test(countQuestion);
   const ticketCode = extractTicketCode(message);
   const extractedMonth = extractRequestedMonth(message) || undefined;
 
@@ -319,7 +363,8 @@ export function detectPersonalLookupIntent(
   if (
     role === 'RESIDENT' &&
     (/(bao\s*nhiêu|bao\s*nhiu|bn|mấy|tổng|danh\s*sách).*?(cư\s*dân|căn\s*hộ|toàn\s*bộ\s*sự\s*cố|sự\s*cố\s*trong\s*tòa)/i.test(norm) ||
-     /(bao\s*nhieu|bao\s*nhiu|bn|may|tong|danh\s*sach).*?(cu\s*dan|can\s*ho|toan\s*bo\s*su\s*co|su\s*co\s*trong\s*toa)/i.test(normNoAccent) ||
+     /(bao\s*nhieu|bao\s*nhiu|bn|tong|danh\s*sach).*?(cu\s*dan|can\s*ho|toan\s*bo\s*su\s*co|su\s*co\s*trong\s*toa)/i.test(normNoAccent) ||
+     asksUnaccentedTotal ||
      /(kỹ\s*thuật\s*viên|ktv|kĩ\s*thuật\s*viên).*?(đang\s*làm|đang\s*trực|trực\s*không|làm\s*ko|ai\s*đang)/i.test(norm) ||
      /(ky\s*thuat\s*vien|ktv|ki\s*thuat\s*vien).*?(dang\s*lam|dang\s*truc|truc\s*khong|lam\s*ko|ai\s*dang)/i.test(normNoAccent) ||
      /how\s*many\s*(residents|apartments)/i.test(norm))
@@ -372,7 +417,8 @@ export function detectPersonalLookupIntent(
   if (
     role === 'TECHNICIAN' &&
     (/(bao\s*nhiêu|bao\s*nhiu|bn|mấy|tổng|danh\s*sách).*?(cư\s*dân|căn\s*hộ|toàn\s*bộ\s*sự\s*cố|sự\s*cố\s*trong\s*tòa)/i.test(norm) ||
-     /(bao\s*nhieu|bao\s*nhiu|bn|may|tong|danh\s*sach).*?(cu\s*dan|can\s*ho|toan\s*bo\s*su\s*co|su\s*co\s*trong\s*toa)/i.test(normNoAccent) ||
+     /(bao\s*nhieu|bao\s*nhiu|bn|tong|danh\s*sach).*?(cu\s*dan|can\s*ho|toan\s*bo\s*su\s*co|su\s*co\s*trong\s*toa)/i.test(normNoAccent) ||
+     asksUnaccentedTotal ||
      /how\s*many\s*(residents|apartments)/i.test(norm))
   ) {
     return {
@@ -561,38 +607,8 @@ export function detectPersonalLookupIntent(
       return { intent: 'BMB_MY_PROFILE' };
     }
 
-    // 2. "Hiện có bao nhiêu cư dân" / "Tổng số cư dân" / "Có bao nhiu cư dân"
-    if (
-      /(bao\s*nhiêu|bao\s*nhiu|bn|mấy|số\s*lượng|tổng).*?cư\s*dân/i.test(norm) ||
-      /cư\s*dân.*?(bao\s*nhiêu|bao\s*nhiu|bn|mấy)/i.test(norm) ||
-      /(bao\s*nhieu|bao\s*nhiu|bn|may|so\s*luong|tong).*?cu\s*dan/i.test(normNoAccent) ||
-      /cu\s*dan.*?(bao\s*nhieu|bao\s*nhiu|bn|may)/i.test(normNoAccent) ||
-      /how\s*many\s*residents/i.test(norm)
-    ) {
-      return { intent: 'BMB_RESIDENT_COUNT' };
-    }
-
-    // 3. "Có bao nhiêu căn hộ" / "Tổng số căn hộ" / "Bao nhiêu phòng"
-    if (
-      /(bao\s*nhiêu|bao\s*nhiu|bn|mấy|số\s*lượng|tổng).*?căn\s*hộ/i.test(norm) ||
-      /căn\s*hộ.*?(bao\s*nhiêu|bao\s*nhiu|bn|mấy)/i.test(norm) ||
-      /(bao\s*nhieu|bao\s*nhiu|bn|may|so\s*luong|tong).*?can\s*ho/i.test(normNoAccent) ||
-      /can\s*ho.*?(bao\s*nhieu|bao\s*nhiu|bn|may)/i.test(normNoAccent) ||
-      /how\s*many\s*apartments/i.test(norm)
-    ) {
-      return { intent: 'BMB_APARTMENT_COUNT' };
-    }
-
-    // 4. "Có bao nhiu tổng sự cố" / "Có bao nhiêu sự cố" / "Tổng số sự cố" / "Bao nhiêu ticket"
-    if (
-      /(bao\s*nhiêu|bao\s*nhiu|bn|mấy|tổng|số\s*lượng).*?(sự\s*cố|ticket|yêu\s*cầu)/i.test(norm) ||
-      /(sự\s*cố|ticket).*?(bao\s*nhiêu|bao\s*nhiu|bn|mấy|tổng)/i.test(norm) ||
-      /(bao\s*nhieu|bao\s*nhiu|bn|may|tong|so\s*luong).*?(su\s*co|ticket|yeu\s*cau)/i.test(normNoAccent) ||
-      /(su\s*co|ticket).*?(bao\s*nhieu|bao\s*nhiu|bn|may|tong)/i.test(normNoAccent) ||
-      /how\s*many\s*(incidents|tickets)/i.test(norm)
-    ) {
-      return { intent: 'BMB_INCIDENT_COUNT' };
-    }
+    const countIntent = detectBmbCountIntent(countQuestion);
+    if (countIntent) return { intent: countIntent };
 
     // 5. "Có kĩ thuật viên nào đang làm ko" / "KTV nào đang trực" / "Có ai đang trực không"
     if (
@@ -1476,7 +1492,8 @@ export async function executeBmbLookup(
   switch (intent) {
     case 'BMB_TICKET_CODE_REQUIRED':
     case 'BMB_TICKET_CODE_AMBIGUOUS':
-    case 'BMB_TICKET_LOCATION_GUIDE': {
+    case 'BMB_TICKET_LOCATION_GUIDE':
+    case 'BMB_FILTERED_COUNT_UNSUPPORTED': {
       const guidance = {
         BMB_TICKET_CODE_REQUIRED: isEn
           ? 'Please provide the ticket code or open the ticket in the Tickets tab.'
@@ -1487,6 +1504,9 @@ export async function executeBmbLookup(
         BMB_TICKET_LOCATION_GUIDE: isEn
           ? 'Open the “Tickets” tab, select a ticket, then look for “Incident location” in its details.'
           : 'Vào tab “Sự cố”, chọn phiếu cần xem, rồi xem mục “Vị trí xảy ra” trong chi tiết phiếu.',
+        BMB_FILTERED_COUNT_UNSUPPORTED: isEn
+          ? 'The chatbot cannot verify a count for the conditions in your question. Please check the relevant records in the management console.'
+          : 'Trợ lý chưa hỗ trợ xác minh số lượng theo điều kiện trong câu hỏi. Vui lòng kiểm tra các bản ghi liên quan trên màn hình quản trị.',
       };
       return { isPersonalData: false, intent, hasData: false, summaryText: guidance[intent] };
     }

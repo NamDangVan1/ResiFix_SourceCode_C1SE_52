@@ -45,20 +45,26 @@ test('Chat Gemini fallback and provider error metadata', async (t) => {
   const { port } = address;
   const token = jwt.sign({ userId: user.id, role: user.role }, secret);
 
-  async function expectFallback(reason: string, geminiCalled: boolean) {
-    const callsBefore = providerCalls;
+  async function ask(message: string, locale: 'vi' | 'en' = 'vi') {
     const response = await fetch(`http://127.0.0.1:${port}/api/ai/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ message: 'Giải thích bảo trì định kỳ và bảo trì phòng ngừa.' }),
+      body: JSON.stringify({ message, locale }),
     });
     const raw = await response.text();
     const body = JSON.parse(raw);
     assert.equal(response.status, 200);
     assert.ok(body.reply);
-    assert.deepEqual(body.meta, { model: 'smart-fallback', reason, geminiCalled, isFallback: true });
     assert.ok(!raw.includes(sensitiveMarker));
+    return body;
+  }
+
+  async function expectFallback(reason: string, geminiCalled: boolean, message = 'Giải thích bảo trì định kỳ và bảo trì phòng ngừa.', locale: 'vi' | 'en' = 'vi') {
+    const callsBefore = providerCalls;
+    const body = await ask(message, locale);
+    assert.deepEqual(body.meta, { model: 'smart-fallback', reason, geminiCalled, isFallback: true });
     assert.equal(providerCalls, callsBefore + Number(geminiCalled));
+    return body.reply as string;
   }
 
   for (const [label, value] of [
@@ -86,4 +92,63 @@ test('Chat Gemini fallback and provider error metadata', async (t) => {
       await expectFallback(reason, true);
     });
   }
+
+  providerError = new GoogleGenerativeAIFetchError(sensitiveMarker, 429);
+  const quotaReason = 'GEMINI_QUOTA_EXCEEDED';
+  const reportQuestion = 'Muốn tạo phiếu sửa chữa trên ResiFix, cư dân cần ghi những gì?';
+  await t.test('guides residents through submitting and tracking an incident', async () => {
+    const reply = await expectFallback(quotaReason, true, reportQuestion);
+    for (const text of ['Gửi yêu cầu sửa chữa mới', 'vị trí sự cố', 'thời điểm', 'Lịch sử']) {
+      assert.ok(reply.includes(text), text);
+    }
+  });
+
+  await t.test('chooses utility reporting ahead of equipment troubleshooting', async () => {
+    const reply = await expectFallback(quotaReason, true, 'Nếu mất điện hoặc rò rỉ nước, cư dân gửi yêu cầu sửa chữa qua kênh nào?');
+    assert.match(reply, /phản ánh sự cố điện nước trên ResiFix/);
+    assert.match(reply, /Gửi yêu cầu sửa chữa ngay/);
+  });
+
+  await t.test('chooses an operational elevator outage plan for BMB', async () => {
+    const reply = await expectFallback(quotaReason, true, 'Thang máy bị hỏng, BMB nên bố trí hỗ trợ và cập nhật cho cư dân ra sao?');
+    for (const text of ['Thông báo cho cư dân', 'đơn vị bảo trì', 'người cao tuổi', 'cập nhật tiến độ']) {
+      assert.ok(reply.includes(text), text);
+    }
+  });
+
+  await t.test('preserves generic safety guidance and explicit housing operations', async () => {
+    assert.match(await expectFallback(quotaReason, true, 'Cư dân cần làm gì khi thang máy bị kẹt?'), /Khi bị kẹt trong cabin/);
+    assert.match(await expectFallback(quotaReason, true, 'Ban quản lý xem danh sách chủ hộ và khách thuê ở đâu?'), /Quản lý Căn hộ & Cư dân/);
+  });
+
+  await t.test('handles equivalent English reporting requests', async () => {
+    const reply = await expectFallback(quotaReason, true, 'How can residents report an electrical problem?', 'en');
+    assert.match(reply, /Reporting an electrical or water issue/);
+    assert.match(reply, /History/);
+  });
+
+  await t.test('returns a successful Gemini reply without taking the fallback branch', async () => {
+    providerError = undefined;
+    providerReply = 'Provider response for the repair request.';
+    const result = await ask(reportQuestion);
+    assert.equal(result.reply, providerReply);
+    assert.equal(result.meta.geminiCalled, true);
+    assert.equal(result.meta.isFallback, false);
+    assert.notEqual(result.meta.model, 'smart-fallback');
+  });
+
+  await t.test('returns only the Gemini draft for a direct resident notice request', async () => {
+    const draft = 'Thông báo mất điện\nKính gửi cư dân,\nKhu vực: [khu vực ảnh hưởng].\nBan Quản lý';
+    providerReply = `Bản nháp:\n<resident_notice>${draft}</resident_notice>\nLưu ý sau khi soạn.`;
+    const result = await ask('Nhờ bạn soạn giúp tôi thông báo mất điện cho cư dân.');
+    assert.equal(result.reply, draft);
+    assert.equal(result.meta.isFallback, false);
+  });
+
+  await t.test('keeps the full operational plan when it includes a Gemini notice draft', async () => {
+    providerReply = 'Bố trí hỗ trợ cư dân.\n<resident_notice>Thông báo tạm ngừng thang.</resident_notice>\nCập nhật tiến độ.';
+    const result = await ask('Hãy đề xuất phương án hỗ trợ cư dân khi thang máy ngừng hoạt động.');
+    assert.equal(result.reply, 'Bố trí hỗ trợ cư dân.\nThông báo tạm ngừng thang.\nCập nhật tiến độ.');
+    assert.equal(result.meta.isFallback, false);
+  });
 });

@@ -1,8 +1,29 @@
 import { Router, Response } from 'express';
+import { NotificationType, Prisma } from '@prisma/client';
 import { authenticateJWT, AuthRequest } from '../middlewares/auth.middleware';
 import { prisma } from '../db';
 
 const router = Router();
+const legacySlaTitlePrefixes = [
+  '🚨 Báo động SLA Tier ',
+  '🚨 Cảnh báo quá hạn SLA sự cố ',
+  '⚠️ Cảnh báo sắp quá hạn SLA: Sự cố ',
+  '⚠️ Nhắc nhở sắp quá hạn SLA sự cố ',
+];
+const visibleInInbox: Prisma.NotificationWhereInput = {
+  NOT: {
+    type: NotificationType.STATUS_UPDATED,
+    ticket: { is: { deletedAt: { not: null } } },
+    OR: [
+      { eventKey: { not: null, startsWith: 'sla:' } },
+      {
+        eventKey: null,
+        OR: legacySlaTitlePrefixes.map((prefix) => ({ title: { startsWith: prefix } })),
+      },
+    ],
+  },
+};
+
 const getParamAsString = (param: string | string[] | undefined): string => {
   if (Array.isArray(param)) return param[0] || '';
   return String(param || '');
@@ -21,12 +42,11 @@ router.get('/', authenticateJWT, async (req: AuthRequest, res: Response): Promis
     const rawOffset = req.query.offset ? parseInt(String(req.query.offset), 10) : 0;
     const offset = isNaN(rawOffset) || rawOffset < 0 ? 0 : rawOffset;
 
-    const [notifications, unreadCount, total] = await Promise.all([
+    const inbox = { ...visibleInInbox, userId };
+    const unreadInbox = { ...inbox, isRead: false };
+    const [notifications, unreadCount, total] = await prisma.$transaction([
       prisma.notification.findMany({
-        where: {
-          userId,
-          ...(unreadOnly ? { isRead: false } : {}),
-        },
+        where: unreadOnly ? unreadInbox : inbox,
         take: limit,
         skip: offset,
         include: {
@@ -43,13 +63,9 @@ router.get('/', authenticateJWT, async (req: AuthRequest, res: Response): Promis
         },
         orderBy: { createdAt: 'desc' },
       }),
-      prisma.notification.count({
-        where: { userId, isRead: false },
-      }),
-      prisma.notification.count({
-        where: { userId },
-      }),
-    ]);
+      prisma.notification.count({ where: unreadInbox }),
+      prisma.notification.count({ where: inbox }),
+    ], { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
 
     res.status(200).json({
       success: true,
@@ -71,7 +87,7 @@ router.get('/', authenticateJWT, async (req: AuthRequest, res: Response): Promis
 router.patch('/read-all', authenticateJWT, async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const result = await prisma.notification.updateMany({
-      where: { userId: req.user!.userId, isRead: false },
+      where: { ...visibleInInbox, userId: req.user!.userId, isRead: false },
       data: { isRead: true },
     });
 
