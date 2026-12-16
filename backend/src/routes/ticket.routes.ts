@@ -13,6 +13,7 @@ import bcrypt from 'bcrypt';
 import { authenticateJWT, authorizeRoles, AuthRequest } from '../middlewares/auth.middleware';
 import { analyzeIncidentWithGemini, TranscriptionError, transcribeAudioWithGemini } from '../services/gemini.service';
 import { aiWorker, AI_STATUS } from '../services/ai_worker';
+import { demoManagerId, refreshDemo } from '../config/refresh-maintenance';
 import { technicianGuidanceWorker } from '../services/technician_guidance_worker';
 import { validateSceneAttachments } from '../services/incident_media';
 import { lockActiveIncidentTicket } from '../services/incident_ticket_state';
@@ -2451,7 +2452,11 @@ router.post(
         (cleanDesc.length > 48 ? cleanDesc.substring(0, 45) + '...' : cleanDesc);
 
       const managers = await prisma.user.findMany({
-        where: { role: Role.BMB, isActive: true, id: { not: req.user!.userId } },
+        where: {
+          role: Role.BMB,
+          isActive: true,
+          id: refreshDemo ? demoManagerId : { not: req.user!.userId },
+        },
         select: { id: true },
       });
 
@@ -2469,8 +2474,8 @@ router.post(
               locationNote: finalLocation,
               areaId: area ? area.id : null,
               isQrScannedByRes: Boolean(area || isRoomTicket),
-              aiStatus: AI_STATUS.ANALYZING,
-              aiSummary: 'Đang phân tích hình ảnh và mô tả bằng AI...',
+              aiStatus: refreshDemo ? AI_STATUS.MANUAL_REVIEW : AI_STATUS.ANALYZING,
+              aiSummary: refreshDemo ? 'Phiếu nghiệm thu. BMB phân loại thủ công.' : 'Đang phân tích hình ảnh và mô tả bằng AI...',
               aiSuggestedCategory: null,
               aiSuggestedPriority: null,
               aiLatencyMs: null,
@@ -2492,7 +2497,7 @@ router.post(
                 create: {
                   toStatus: TicketStatus.PENDING,
                   title: 'Đã tiếp nhận (Chờ duyệt)',
-                  note: 'Đã tiếp nhận báo cáo từ cư dân. Đang phân tích chi tiết bằng AI trong nền.',
+                  note: refreshDemo ? 'Đã tiếp nhận báo cáo nghiệm thu.' : 'Đã tiếp nhận báo cáo từ cư dân. Đang phân tích chi tiết bằng AI trong nền.',
                   changedById: req.user!.userId,
                 },
               },
@@ -2525,7 +2530,7 @@ router.post(
       if (!newTicket) throw new Error('Unable to create unique ticket code.');
 
       // Kích hoạt tác vụ nền AI không chặn phản hồi HTTP
-      aiWorker.triggerAiAnalysis(newTicket.id);
+      if (!refreshDemo) aiWorker.triggerAiAnalysis(newTicket.id);
 
       const safeTicketResponse = {
         ...newTicket,
@@ -2920,7 +2925,7 @@ router.patch(
       });
 
       // Kích hoạt tác vụ chuẩn bị hướng dẫn AI cho KTV trong nền mà không chờ Gemini
-      technicianGuidanceWorker.triggerGuidance(ticketId);
+      if (!refreshDemo) technicianGuidanceWorker.triggerGuidance(ticketId);
 
       const cleanMedia = Array.isArray((updatedTicket as any).media)
         ? (updatedTicket as any).media.map((m: any) => ({

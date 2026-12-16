@@ -7,6 +7,7 @@ import { slaWorker } from './services/sla_worker';
 import { aiWorker } from './services/ai_worker';
 import { technicianGuidanceWorker } from './services/technician_guidance_worker';
 import { getGeminiConfig } from './config/gemini';
+import { refreshMode, restrictRefreshApi } from './config/refresh-maintenance';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -21,7 +22,7 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // Gắn kết toàn bộ 9 phân hệ API chính thức qua Router Aggregator
-app.use('/api', apiRouter);
+app.use('/api', restrictRefreshApi, apiRouter);
 
 // 10. API Kiểm tra kết nối Server & Neon PostgreSQL Database (Health Check)
 app.get('/api/health', async (_req: Request, res: Response) => {
@@ -29,6 +30,7 @@ app.get('/api/health', async (_req: Request, res: Response) => {
     await prisma.$queryRaw`SELECT 1`;
     res.status(200).json({
       status: 'OK',
+      ...(refreshMode === 'off' ? {} : { refreshMode, workersPaused: true }),
       project: 'ResiFix API Gateway - C1SE.52',
       database: 'Connected to Neon PostgreSQL successfully!',
     });
@@ -57,9 +59,13 @@ app.listen(Number(PORT), '0.0.0.0', () => {
       availability: apiKey ? 'CONFIGURED_UNVERIFIED' : 'SMART_FALLBACK',
     });
   }
-  slaWorker.start();
-  aiWorker.start();
-  technicianGuidanceWorker.start();
+  if (refreshMode === 'off') {
+    slaWorker.start();
+    aiWorker.start();
+    technicianGuidanceWorker.start();
+  } else {
+    console.log('[Maintenance] Active mode:', refreshMode, 'Periodic workers paused.');
+  }
 
   // Kiểm tra kết nối cơ sở dữ liệu khi khởi động
   prisma.$queryRaw`SELECT 1`

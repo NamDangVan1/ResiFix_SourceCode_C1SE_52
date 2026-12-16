@@ -3,6 +3,7 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { Role } from '@prisma/client';
 import { authenticateJWT, authorizeRoles, AuthRequest } from '../middlewares/auth.middleware';
+import { demoIds, refreshDemo, rejectMaintenanceRequest } from '../config/refresh-maintenance';
 import { prisma } from '../db';
 import { createAndSaveOtp, verifyOtpCode, OtpServiceError } from '../services/otp.service';
 import { hasOtpMailCredentials, safeSendOtpEmail } from '../services/mail.service';
@@ -114,6 +115,11 @@ router.post('/login', async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
+    if (refreshDemo && (!demoIds.has(user.id) || !user.isActivated)) {
+      rejectMaintenanceRequest(res);
+      return;
+    }
+
     if (!user.isActive) {
       res.status(403).json({
         success: false,
@@ -171,7 +177,7 @@ router.post('/login', async (req: Request, res: Response): Promise<void> => {
     }
 
     // Nếu thiết bị Android gửi kèm fcmToken thì cập nhật luôn để nhận Push Notification (FR08, US-35)
-    if (fcmToken !== undefined) {
+    if (!refreshDemo && fcmToken !== undefined) {
       if (typeof fcmToken !== 'string' || fcmToken.length > 4096) {
         res.status(400).json({ success: false, message: 'Mã thiết bị nhận thông báo không hợp lệ.' });
         return;
