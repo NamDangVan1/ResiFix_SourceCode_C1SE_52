@@ -51,6 +51,7 @@ backend/src/data/resifix_data.json.bak
 /RESIFIX_PRODUCTION_REFRESH_PHASE1.md
 /backend/prisma/demo-seed.ts
 /backend/prisma/demo-rehearsal.ts
+/backend/prisma/refresh-inventory.ts
 
 # 6. CÔNG CỤ AI & TRÌNH SOẠN THẢO (IDE / Editor / AI Agents)
 .vscode/*
