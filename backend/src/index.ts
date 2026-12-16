@@ -7,7 +7,7 @@ import { slaWorker } from './services/sla_worker';
 import { aiWorker } from './services/ai_worker';
 import { technicianGuidanceWorker } from './services/technician_guidance_worker';
 import { getGeminiConfig } from './config/gemini';
-import { refreshMode, restrictRefreshApi } from './config/refresh-maintenance';
+import { checkRefreshDatabase, refreshMode, restrictRefreshApi } from './config/refresh-maintenance';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -28,9 +28,10 @@ app.use('/api', restrictRefreshApi, apiRouter);
 app.get('/api/health', async (_req: Request, res: Response) => {
   try {
     await prisma.$queryRaw`SELECT 1`;
+    if (!await checkRefreshDatabase()) throw new Error('The maintenance database identity does not match.');
     res.status(200).json({
       status: 'OK',
-      ...(refreshMode === 'off' ? {} : { refreshMode, workersPaused: true }),
+      ...(refreshMode === 'off' ? {} : { refreshMode, workersPaused: true, databaseVerified: true }),
       project: 'ResiFix API Gateway - C1SE.52',
       database: 'Connected to Neon PostgreSQL successfully!',
     });
@@ -65,6 +66,7 @@ app.listen(Number(PORT), '0.0.0.0', () => {
     technicianGuidanceWorker.start();
   } else {
     console.log('[Maintenance] Active mode:', refreshMode, 'Periodic workers paused.');
+    void checkRefreshDatabase().catch(() => console.warn('[Maintenance] SQL identity check could not complete.'));
   }
 
   // Kiểm tra kết nối cơ sở dữ liệu khi khởi động
