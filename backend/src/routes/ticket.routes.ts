@@ -3260,7 +3260,7 @@ router.patch(
           residentId: true,
           assignedTechId: true,
           status: true,
-          bmbApprovedAt: true,
+          assignedAt: true,
           acknowledgedAt: true,
           areaId: true,
           apartmentId: true,
@@ -3327,7 +3327,7 @@ router.patch(
       const accText = accuracyNum !== null ? `, ±${accuracyNum}m` : '';
       const gpsSummary = ` (GPS: Đã xác minh tại hiện trường${accText})`;
 
-      const assignedTimeMs = ticket.bmbApprovedAt ? new Date(ticket.bmbApprovedAt).getTime() : null;
+      const assignedTimeMs = ticket.assignedAt?.getTime() ?? null;
       let responseText = '';
       if (assignedTimeMs && arrivalTime.getTime() >= assignedTimeMs) {
         const respMins = Math.floor((arrivalTime.getTime() - assignedTimeMs) / 60000);

@@ -47,6 +47,11 @@ yarn-error.log*
 coverage/
 backend/src/data/resifix_data.json.bak
 
+# Local production refresh notes and rehearsal tooling
+/RESIFIX_PRODUCTION_REFRESH_PHASE1.md
+/backend/prisma/demo-seed.ts
+/backend/prisma/demo-rehearsal.ts
+
 # 6. CÔNG CỤ AI & TRÌNH SOẠN THẢO (IDE / Editor / AI Agents)
 .vscode/*
 !.vscode/extensions.json

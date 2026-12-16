@@ -81,7 +81,7 @@ import {
 // CẤU HÌNH ĐỊA CHỈ BACKEND CHUẨN CHO CẢ WEB & ĐIỆN THOẠI
 // ============================================================================
 
-const DEV_LAN_IP = '172.16.0.172'; // IPv4 máy tính Windows chạy Backend (port 5000)
+const DEV_LAN_IP = '172.16.0.41'; // IPv4 máy tính Windows chạy Backend (port 5000)
 
 const getApiBaseUrl = () => {
   if (process.env.EXPO_PUBLIC_API_URL) {
@@ -106,6 +106,7 @@ const getApiBaseUrl = () => {
 
 const API_BASE_URL = getApiBaseUrl();
 const AUTH_SESSION_STORAGE_KEY = 'resifix.auth.session';
+type PhotoUploadFolder = 'incident_scene' | 'repair_proof' | 'arrival_proof';
 
 export default function App() {
   return (
@@ -450,6 +451,12 @@ function AppContent() {
   const [dataLoadError, setDataLoadError] = useState<string | null>(null);
   const [dutyUpdating, setDutyUpdating] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!toastMsg) return;
+    const timeoutId = setTimeout(() => setToastMsg(null), 4000);
+    return () => clearTimeout(timeoutId);
+  }, [toastMsg]);
 
   // State Trợ lý ResiFix AI (Chatbot MVP)
   const [aiChatVisible, setAiChatVisible] = useState(false);
@@ -931,7 +938,10 @@ function AppContent() {
   const [ratingComment, setRatingComment] = useState<string>('');
   const [techProofPhotos, setTechProofPhotos] = useState<string[]>([]);
   const [techRepairNote, setTechRepairNote] = useState<string>('');
-  const [techArrivalPhotoUrl, setTechArrivalPhotoUrl] = useState<string | null>(null);
+  const [techArrivalPhoto, setTechArrivalPhoto] = useState<{ ticketId: string; url: string } | null>(null);
+  const techArrivalPhotoUrl = techArrivalPhoto && techArrivalPhoto.ticketId === activeTicket?.id
+    ? techArrivalPhoto.url
+    : null;
   const [techArrivalGps, setTechArrivalGps] = useState<{ latitude: number; longitude: number; accuracy: number; timestamp?: number } | null>(null);
   const [techArrivalGpsStatus, setTechArrivalGpsStatus] = useState<
     'IDLE' | 'FETCHING' | 'VALID' | 'OUT_OF_BOUNDS' | 'ACCURACY_POOR' | 'DENIED' | 'SERVICE_DISABLED' | 'NO_CONFIG' | 'FAILED'
@@ -1078,7 +1088,6 @@ function AppContent() {
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
-    setTimeout(() => setToastMsg(null), 4000);
   };
 
   // ============================================================================
@@ -6476,9 +6485,9 @@ function AppContent() {
   // ============================================================================
   const uploadAssetToCloudinary = async (
     asset: ImagePicker.ImagePickerAsset,
-    folderName: 'incident_scene' | 'repair_proof'
+    folderName: PhotoUploadFolder
   ): Promise<string> => {
-    if (!asset.base64) throw new Error(translate('Không đọc được dữ liệu ảnh đã chọn.'));
+    if (!asset.base64) throw new Error('Không đọc được dữ liệu ảnh đã chọn.');
     const mimeType = asset.mimeType || 'image/jpeg';
     const base64DataUri = `data:${mimeType};base64,${asset.base64}`;
     const res = await fetch(`${API_BASE_URL}/upload`, {
@@ -6489,16 +6498,24 @@ function AppContent() {
         'bypass-tunnel-reminder': 'true',
       },
       body: JSON.stringify({ imageBase64: base64DataUri, folder: folderName }),
+    }).catch(() => {
+      throw new Error('Không kết nối được server. Vui lòng kiểm tra mạng và thử lại!');
     });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data?.success || typeof data?.imageUrl !== 'string') {
-      throw new Error(data?.message || translate('Không thể tải ảnh lên máy chủ. Vui lòng thử lại.'));
+    const data = await res.json().catch(() => null);
+    const imageUrl = data?.imageUrl;
+    if (!res.ok || !data?.success || typeof imageUrl !== 'string' || !/^https?:\/\/\S+$/i.test(imageUrl)) {
+      if ((!res.ok || data?.success === false) && typeof data?.message === 'string' && data.message.trim()) {
+        throw new Error(data.message);
+      }
+      throw new Error(res.status === 413
+        ? 'Ảnh vượt quá dung lượng cho phép.'
+        : 'Không thể tải ảnh lên máy chủ. Vui lòng thử lại.');
     }
-    return data.imageUrl;
+    return imageUrl;
   };
 
   const launchCameraFlow = async (
-    folderName: 'incident_scene' | 'repair_proof',
+    folderName: PhotoUploadFolder,
     onSuccessUrl: (url: string) => void
   ) => {
     try {
@@ -6520,8 +6537,10 @@ function AppContent() {
       showToast(translate('Đang tải ảnh lên hệ thống...'));
       const finalUrl = await uploadAssetToCloudinary(result.assets[0], folderName);
       onSuccessUrl(finalUrl);
-    } catch {
-      showToast(translate('Lỗi khi tải ảnh lên! Vui lòng thử lại.'));
+    } catch (error) {
+      showToast(translate(error instanceof Error && error.message
+        ? error.message
+        : 'Lỗi khi tải ảnh lên! Vui lòng thử lại.'));
     } finally {
       setLoading(false);
     }
@@ -6901,7 +6920,8 @@ function AppContent() {
 
   // Bước 2: KTV chụp ảnh xác nhận có mặt tại hiện trường (BẮT BUỘC CAMERA TRỰC TIẾP, TUYỆT ĐỐI KHÔNG CHỌN TỪ ALBUM)
   const handleTechCaptureArrivalPhoto = async () => {
-    if (loading) return;
+    const ticketId = activeTicket?.id;
+    if (loading || !ticketId) return;
 
     // 1. Kiểm tra GPS trước: Bắt buộc GPS hợp lệ mới cho phép mở Camera chụp ảnh
     if (techArrivalGpsStatus !== 'VALID') {
@@ -6910,7 +6930,7 @@ function AppContent() {
     }
 
     const onUrl = (url: string) => {
-      setTechArrivalPhotoUrl(url);
+      setTechArrivalPhoto({ ticketId, url });
       showToast(translate('Đã chụp ảnh xác nhận tại hiện trường bằng Camera.'));
     };
 
@@ -6922,7 +6942,7 @@ function AppContent() {
       return;
     }
 
-    await launchCameraFlow('incident_scene', onUrl);
+    await launchCameraFlow('arrival_proof', onUrl);
   };
 
   // Bước 2 -> 3: KTV bấm "Tôi đã đến". Chỉ chuyển bước khi Backend lưu thành công (GPS + Camera).
@@ -6966,7 +6986,7 @@ function AppContent() {
           ...data.ticket,
           hasArrivedOnSite: true,
         }));
-        setTechArrivalPhotoUrl(null);
+        setTechArrivalPhoto(null);
         setTechArrivalGps(null);
         setTechArrivalGpsStatus('IDLE');
         setTechArrivalGpsError(null);

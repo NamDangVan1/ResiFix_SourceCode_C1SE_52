@@ -21,18 +21,16 @@ router.post('/', authenticateJWT, async (req: AuthRequest, res: Response): Promi
     res.status(413).json({ success: false, message: 'Ảnh vượt quá dung lượng cho phép.' });
     return;
   }
-  if (folder !== 'incident_scene' && folder !== 'repair_proof') {
+  if (folder !== 'incident_scene' && folder !== 'repair_proof' && folder !== 'arrival_proof') {
     res.status(400).json({ success: false, message: 'Loại ảnh tải lên không hợp lệ.' });
     return;
   }
-  if (folder === 'incident_scene' && Buffer.byteLength(imageBase64.split(',')[1], 'base64') > MAX_SCENE_PHOTO_BYTES) {
+  if (folder !== 'repair_proof' && Buffer.byteLength(imageBase64.split(',')[1], 'base64') > MAX_SCENE_PHOTO_BYTES) {
     res.status(413).json({ success: false, message: 'Ảnh hiện trường vượt quá 5 MB.' });
     return;
   }
-  if (
-    (folder === 'incident_scene' && req.user?.role !== Role.RESIDENT) ||
-    (folder === 'repair_proof' && req.user?.role !== Role.TECHNICIAN)
-  ) {
+  const requiredRole = folder === 'incident_scene' ? Role.RESIDENT : Role.TECHNICIAN;
+  if (req.user?.role !== requiredRole) {
     res.status(403).json({ success: false, message: 'Vai trò hiện tại không được tải loại ảnh này.' });
     return;
   }

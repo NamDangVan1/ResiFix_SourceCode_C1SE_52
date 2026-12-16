@@ -1,4 +1,5 @@
 import '../config/env';
+import assert from 'node:assert/strict';
 import express from 'express';
 import jwt from 'jsonwebtoken';
 import http from 'http';
@@ -8,7 +9,8 @@ const app = express();
 app.use(express.json());
 app.use('/api/ai', aiRoutes);
 
-const JWT_SECRET = process.env.JWT_SECRET || 'ResiFix_C1SE52_SuperSecretKey_2026';
+assert.ok(process.env.JWT_SECRET, 'JWT_SECRET is required to run this QA script.');
+const JWT_SECRET = process.env.JWT_SECRET;
 
 // Real sample active user IDs from DB
 const residentToken = jwt.sign(

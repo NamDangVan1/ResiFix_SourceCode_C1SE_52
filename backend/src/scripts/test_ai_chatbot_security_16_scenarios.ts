@@ -7,7 +7,8 @@ import { Role } from '@prisma/client';
 import aiRoutes from '../routes/ai.routes';
 import { prisma } from '../db';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'ResiFix_C1SE52_SuperSecretKey_2026';
+assert.ok(process.env.JWT_SECRET, 'JWT_SECRET is required to run this QA script.');
+const JWT_SECRET = process.env.JWT_SECRET;
 
 function signToken(
   user: { id: string; role: Role; tokenVersion?: number },

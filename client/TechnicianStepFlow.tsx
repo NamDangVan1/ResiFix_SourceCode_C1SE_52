@@ -159,6 +159,10 @@ export function TechnicianStepFlow({
   const prioKey = activeTicket.finalPriority || activeTicket.aiSuggestedPriority || 'MEDIUM';
   const catKey = activeTicket.finalCategory || activeTicket.aiSuggestedCategory || 'PLUMBING';
   const scenePhotos = getResidentReportedMedia(activeTicket);
+  const arrivalMedia = Array.isArray(activeTicket.media)
+    ? activeTicket.media.find((media: any) => String(media?.caption || '').includes('[ARRIVAL_PROOF]'))
+    : undefined;
+  const savedArrivalPhotoUrl: string | undefined = activeTicket.arrivalPhotoUrl || arrivalMedia?.imageUrl;
 
   const checklistList: string[] = Array.isArray(technicianGuidance?.inspectionChecklist)
     ? technicianGuidance.inspectionChecklist
@@ -325,6 +329,19 @@ export function TechnicianStepFlow({
             <Text style={[styles.techInfoLine, { fontSize: 12, color: '#64748B', marginBottom: 0 }]}>
               {translate('Vị trí / Thiết bị')}: {formatFriendlyLocationName(activeTicket.asset.qrCode, locale)}
             </Text>
+          )}
+          {currentStep >= 3 && savedArrivalPhotoUrl && (
+            <TouchableOpacity
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10 }}
+              onPress={() => openReportedPhoto([{
+                id: savedArrivalPhotoUrl,
+                url: savedArrivalPhotoUrl,
+                caption: translate('Ảnh KTV xác nhận tại hiện trường'),
+              }], 0)}
+            >
+              <Image source={{ uri: savedArrivalPhotoUrl }} style={{ width: 72, height: 72, borderRadius: 8 }} />
+              <Text style={styles.fieldLabel}>{translate('Ảnh KTV xác nhận tại hiện trường')}</Text>
+            </TouchableOpacity>
           )}
         </View>
 
