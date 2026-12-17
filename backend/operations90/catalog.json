@@ -1,0 +1,224 @@
+{
+  "areas": [
+    {
+      "areaName": "Căn hộ A-1204",
+      "buildingBlock": "Tòa S1",
+      "floor": "Tầng 12",
+      "locationLabel": "Căn hộ A-1204 - Tầng 12 - Tòa S1",
+      "category": "PLUMBING",
+      "isActive": true
+    },
+    {
+      "areaName": "Cầu thang số 1 – Tòa E",
+      "buildingBlock": "Tòa E",
+      "floor": "Khu vực cầu thang",
+      "locationLabel": "Cầu thang số 1 - Tòa E - Cơ sở 120 Hoàng Minh Thảo",
+      "category": "OTHER",
+      "isActive": true
+    },
+    {
+      "areaName": "Cầu thang số 1 – Tòa F",
+      "buildingBlock": "Tòa F",
+      "floor": "Khu vực cầu thang",
+      "locationLabel": "Cầu thang số 1 - Tòa F - Cơ sở 120 Hoàng Minh Thảo",
+      "category": "OTHER",
+      "isActive": true
+    },
+    {
+      "areaName": "Cầu thang số 1 – Tòa G",
+      "buildingBlock": "Tòa G",
+      "floor": "Khu vực cầu thang",
+      "locationLabel": "Cầu thang số 1 - Tòa G - Cơ sở 120 Hoàng Minh Thảo",
+      "category": "OTHER",
+      "isActive": true
+    },
+    {
+      "areaName": "Cầu thang số 2 – Tòa E",
+      "buildingBlock": "Tòa E",
+      "floor": "Khu vực cầu thang",
+      "locationLabel": "Cầu thang số 2 - Tòa E - Cơ sở 120 Hoàng Minh Thảo",
+      "category": "OTHER",
+      "isActive": true
+    },
+    {
+      "areaName": "Cầu thang số 2 – Tòa F",
+      "buildingBlock": "Tòa F",
+      "floor": "Khu vực cầu thang",
+      "locationLabel": "Cầu thang số 2 - Tòa F - Cơ sở 120 Hoàng Minh Thảo",
+      "category": "OTHER",
+      "isActive": true
+    },
+    {
+      "areaName": "Cầu thang số 2 – Tòa G",
+      "buildingBlock": "Tòa G",
+      "floor": "Khu vực cầu thang",
+      "locationLabel": "Cầu thang số 2 - Tòa G - Cơ sở 120 Hoàng Minh Thảo",
+      "category": "OTHER",
+      "isActive": true
+    },
+    {
+      "areaName": "Cầu thang số 3 – Tòa E",
+      "buildingBlock": "Tòa E",
+      "floor": "Khu vực cầu thang",
+      "locationLabel": "Cầu thang số 3 - Tòa E - Cơ sở 120 Hoàng Minh Thảo",
+      "category": "OTHER",
+      "isActive": true
+    },
+    {
+      "areaName": "Cầu thang số 3 – Tòa F",
+      "buildingBlock": "Tòa F",
+      "floor": "Khu vực cầu thang",
+      "locationLabel": "Cầu thang số 3 - Tòa F - Cơ sở 120 Hoàng Minh Thảo",
+      "category": "OTHER",
+      "isActive": true
+    },
+    {
+      "areaName": "Cầu thang số 3 – Tòa G",
+      "buildingBlock": "Tòa G",
+      "floor": "Khu vực cầu thang",
+      "locationLabel": "Cầu thang số 3 - Tòa G - Cơ sở 120 Hoàng Minh Thảo",
+      "category": "OTHER",
+      "isActive": true
+    },
+    {
+      "areaName": "Cầu thang số 4 – Tòa E",
+      "buildingBlock": "Tòa E",
+      "floor": "Khu vực cầu thang",
+      "locationLabel": "Cầu thang số 4 - Tòa E - Cơ sở 120 Hoàng Minh Thảo",
+      "category": "OTHER",
+      "isActive": true
+    },
+    {
+      "areaName": "Cầu thang số 4 – Tòa F",
+      "buildingBlock": "Tòa F",
+      "floor": "Khu vực cầu thang",
+      "locationLabel": "Cầu thang số 4 - Tòa F - Cơ sở 120 Hoàng Minh Thảo",
+      "category": "OTHER",
+      "isActive": true
+    },
+    {
+      "areaName": "Cầu thang số 4 – Tòa G",
+      "buildingBlock": "Tòa G",
+      "floor": "Khu vực cầu thang",
+      "locationLabel": "Cầu thang số 4 - Tòa G - Cơ sở 120 Hoàng Minh Thảo",
+      "category": "OTHER",
+      "isActive": true
+    },
+    {
+      "areaName": "Hành lang khu B",
+      "buildingBlock": "Tòa S1",
+      "floor": "Tầng 12",
+      "locationLabel": "Hành lang khu B - Tầng 12 - Tòa S1",
+      "category": "ELECTRICAL",
+      "isActive": true
+    },
+    {
+      "areaName": "Hành lang khu B",
+      "buildingBlock": "Tòa S1",
+      "floor": "Tầng 12",
+      "locationLabel": "Hành lang khu B - Tầng 12 - Tòa S1",
+      "category": "OTHER",
+      "isActive": true
+    },
+    {
+      "areaName": "Hầm gửi xe B1",
+      "buildingBlock": "Tòa S1",
+      "floor": "Hầm B1",
+      "locationLabel": "Hầm gửi xe B1 - Tòa S1",
+      "category": "ACCESS_SECURITY",
+      "isActive": true
+    },
+    {
+      "areaName": "Hầm gửi xe B1",
+      "buildingBlock": "Tòa S1",
+      "floor": "Hầm B1",
+      "locationLabel": "Hầm gửi xe B1 - Tòa S1",
+      "category": "OTHER",
+      "isActive": true
+    },
+    {
+      "areaName": "Khu vực Thang máy Tầng 1",
+      "buildingBlock": "Tòa S1",
+      "floor": "Tầng 1",
+      "locationLabel": "Sảnh thang máy Tầng 1 - Tòa S1",
+      "category": "ELEVATOR",
+      "isActive": true
+    },
+    {
+      "areaName": "Sảnh tầng 1",
+      "buildingBlock": "Tòa S1",
+      "floor": "Tầng 1",
+      "locationLabel": "Sảnh tầng 1 - Tòa S1",
+      "category": "OTHER",
+      "isActive": true
+    },
+    {
+      "areaName": "Sảnh tầng 1",
+      "buildingBlock": "Tòa S1",
+      "floor": "Tầng 1",
+      "locationLabel": "Sảnh tầng 1 - Tòa S1",
+      "category": "HVAC",
+      "isActive": true
+    },
+    {
+      "areaName": "Sảnh tầng 1 – Tòa E",
+      "buildingBlock": "Tòa E",
+      "floor": "Tầng 1",
+      "locationLabel": "Sảnh tầng 1 - Tòa E - Cơ sở 120 Hoàng Minh Thảo",
+      "category": "OTHER",
+      "isActive": true
+    },
+    {
+      "areaName": "Sảnh tầng 1 – Tòa F",
+      "buildingBlock": "Tòa F",
+      "floor": "Tầng 1",
+      "locationLabel": "Sảnh tầng 1 - Tòa F - Cơ sở 120 Hoàng Minh Thảo",
+      "category": "OTHER",
+      "isActive": true
+    },
+    {
+      "areaName": "Sảnh tầng 1 – Tòa G",
+      "buildingBlock": "Tòa G",
+      "floor": "Tầng 1",
+      "locationLabel": "Sảnh tầng 1 - Tòa G - Cơ sở 120 Hoàng Minh Thảo",
+      "category": "OTHER",
+      "isActive": true
+    },
+    {
+      "areaName": "Tầng thượng – Tòa E",
+      "buildingBlock": "Tòa E",
+      "floor": "Tầng thượng",
+      "locationLabel": "Tầng thượng - Tòa E - Cơ sở 120 Hoàng Minh Thảo",
+      "category": "OTHER",
+      "isActive": true
+    },
+    {
+      "areaName": "Tầng thượng – Tòa F",
+      "buildingBlock": "Tòa F",
+      "floor": "Tầng thượng",
+      "locationLabel": "Tầng thượng - Tòa F - Cơ sở 120 Hoàng Minh Thảo",
+      "category": "OTHER",
+      "isActive": true
+    },
+    {
+      "areaName": "Tầng thượng – Tòa G",
+      "buildingBlock": "Tòa G",
+      "floor": "Tầng thượng",
+      "locationLabel": "Tầng thượng - Tòa G - Cơ sở 120 Hoàng Minh Thảo",
+      "category": "OTHER",
+      "isActive": true
+    }
+  ],
+  "excluded": [
+    "G302",
+    "F203",
+    "E303",
+    "F303"
+  ],
+  "payroll": {
+    "baseSalaryDefault": 5000000,
+    "hourlyRateDefault": 27778,
+    "standardAllowance": 730000,
+    "standardMonthlyHours": 180
+  }
+}

@@ -46,6 +46,7 @@ yarn-error.log*
 .eslintcache
 coverage/
 backend/src/data/resifix_data.json.bak
+/backend/src/scripts/audit_summary_dump.json
 
 # Local production refresh notes and rehearsal tooling
 /RESIFIX_PRODUCTION_REFRESH_PHASE1.md
