@@ -15,7 +15,7 @@ import { analyzeIncidentWithGemini, TranscriptionError, transcribeAudioWithGemin
 import { aiWorker, AI_STATUS } from '../services/ai_worker';
 import { technicianGuidanceWorker } from '../services/technician_guidance_worker';
 import { validateSceneAttachments } from '../services/incident_media';
-import { lockActiveIncidentTicket } from '../services/incident_ticket_state';
+import { lockActiveIncidentTicket, ticketReadScope } from '../services/incident_ticket_state';
 import { recordingMimeType } from '../utils/recording';
 import { prisma } from '../db';
 import { createAndSaveOtp } from '../services/otp.service';
@@ -2176,13 +2176,7 @@ router.get('/', authenticateJWT, async (req: AuthRequest, res: Response): Promis
       return;
     }
 
-    const whereClause: Prisma.IncidentTicketWhereInput = { deletedAt: null };
-
-    if (req.user?.role === Role.RESIDENT) {
-      whereClause.residentId = req.user.userId;
-    } else if (req.user?.role === Role.TECHNICIAN) {
-      whereClause.assignedTechId = req.user.userId;
-    }
+    const whereClause = ticketReadScope(req.user!);
 
     if (statusQuery) {
       whereClause.status = statusQuery as TicketStatus;
@@ -3522,8 +3516,8 @@ router.get(
   async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       const ticketId = getParamAsString(req.params.id);
-      const ticket = await prisma.incidentTicket.findUnique({
-        where: { id: ticketId, deletedAt: null },
+      const ticket = await prisma.incidentTicket.findFirst({
+        where: { AND: [{ id: ticketId }, ticketReadScope(req.user!)] },
         include: {
           resident: { select: { fullName: true, apartmentCode: true, phone: true } },
           assignedTech: { select: { fullName: true, specialtyLabel: true, phone: true } },
@@ -3538,12 +3532,6 @@ router.get(
 
       if (!ticket) {
         res.status(404).json({ success: false, message: 'Không tìm thấy sự cố.' });
-        return;
-      }
-
-      // Kiểm tra quyền truy cập theo vai trò
-      if (req.user?.role === Role.RESIDENT && ticket.residentId && ticket.residentId !== req.user.userId) {
-        res.status(403).json({ success: false, message: 'Bạn không có quyền xem tiến độ sự cố này.' });
         return;
       }
 

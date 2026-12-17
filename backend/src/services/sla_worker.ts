@@ -29,7 +29,16 @@ type SlaTicketInput = {
   status: TicketStatus | string;
   finalPriority?: PriorityLevel | null;
   aiSuggestedPriority?: PriorityLevel | null;
+  assignedAt?: Date | null;
+  acknowledgedAt?: Date | null;
+  completedAt?: Date | null;
+  resolvedConfirmedAt?: Date | null;
 };
+
+// Same end point as buildIncidentTimeline. Looking at a closed ticket must not age it.
+function resolutionTime(ticket?: Partial<SlaTicketInput>): number {
+  return ticket?.resolvedConfirmedAt?.getTime() ?? ticket?.completedAt?.getTime() ?? Date.now();
+}
 
 export class SlaWorkerService {
   private intervalId: NodeJS.Timeout | null = null;
@@ -78,7 +87,7 @@ export class SlaWorkerService {
   }
 
   // Format Prisma SlaTracking sang SlaTicketStatus interface
-  public formatSlaTracking(t: any): SlaTicketStatus {
+  public formatSlaTracking(t: any, ticket?: Partial<SlaTicketInput>): SlaTicketStatus {
     const now = Date.now();
     const respMs = new Date(t.responseDeadline).getTime();
     const assignMs = new Date(t.assignmentDeadline).getTime();
@@ -93,9 +102,9 @@ export class SlaWorkerService {
       assignmentDeadline: new Date(t.assignmentDeadline).toISOString(),
       resolutionDeadline: new Date(t.resolutionDeadline).toISOString(),
       slaStatus: t.slaStatus as any,
-      isResponseBreached: now > respMs,
-      isAssignmentBreached: now > assignMs,
-      isResolutionBreached: now > resMs,
+      isResponseBreached: (ticket?.assignedAt?.getTime() ?? now) > respMs,
+      isAssignmentBreached: (ticket?.acknowledgedAt?.getTime() ?? now) > assignMs,
+      isResolutionBreached: resolutionTime(ticket) > resMs,
       isPaused: Boolean(t.isPaused),
       pausedAt: t.pausedAt ? new Date(t.pausedAt).toISOString() : null,
       pauseReason: t.pauseReason || null,
@@ -144,7 +153,7 @@ export class SlaWorkerService {
 
     // Nếu ticket đã hoàn thành hoặc đóng
     if (ticket.status === TicketStatus.COMPLETED || ticket.status === TicketStatus.CLOSED) {
-      const isResBreached = now > new Date(dbTracking.resolutionDeadline).getTime();
+      const isResBreached = resolutionTime(ticket) > new Date(dbTracking.resolutionDeadline).getTime();
       const finalStatus = isResBreached ? 'BREACHED' : 'ON_TRACK';
       if (dbTracking.slaStatus !== finalStatus || dbTracking.status !== ticket.status) {
         dbTracking = await tx.slaTracking.update({
@@ -152,7 +161,7 @@ export class SlaWorkerService {
           data: { slaStatus: finalStatus, status: String(ticket.status) },
         });
       }
-      return this.formatSlaTracking(dbTracking);
+      return this.formatSlaTracking(dbTracking, ticket);
     }
 
     if (dbTracking.isPaused) {
@@ -162,7 +171,7 @@ export class SlaWorkerService {
           data: { status: String(ticket.status) },
         });
       }
-      return this.formatSlaTracking(dbTracking);
+      return this.formatSlaTracking(dbTracking, ticket);
     }
 
     // Kiểm tra các mốc deadline
@@ -217,7 +226,7 @@ export class SlaWorkerService {
       });
     }
 
-    return this.formatSlaTracking(dbTracking);
+    return this.formatSlaTracking(dbTracking, ticket);
   }
 
   // Quét định kỳ kiểm tra các ticket đang xử lý (Hỗ trợ phân tán nhiều instance Node.js)

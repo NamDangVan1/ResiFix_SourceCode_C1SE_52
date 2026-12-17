@@ -475,16 +475,18 @@ router.get(
       const toDate = typeof req.query.toDate === 'string' ? req.query.toDate : '';
 
       const dbCosts = await prisma.repairMaterialCost.findMany({
-        include: { items: true },
+        include: { items: true, ticket: { select: { title: true } } },
         orderBy: { createdAt: 'desc' },
       });
 
-      let costs = dbCosts.map(formatCostRecord);
+      let costs = dbCosts.map(formatCostRecord).filter(c => c !== null);
 
       if (fromDate) costs = costs.filter((c: any) => c.createdAt.slice(0, 10) >= fromDate);
       if (toDate) costs = costs.filter((c: any) => c.createdAt.slice(0, 10) <= toDate);
 
       const approvedCosts = costs.filter((c: any) => c.status === 'APPROVED');
+      const pending = costs.filter(c => c.status === 'PENDING');
+      const titles = new Map(dbCosts.map(c => [c.ticketId, c.ticket.title]));
       const totalApprovedAmount = approvedCosts.reduce((sum: number, c: any) => sum + c.totalCost, 0);
 
       // Cảnh báo chi phí bất thường theo cấu hình động của BMB (không hardcode)
@@ -500,6 +502,14 @@ router.get(
         totalRecords: costs.length,
         approvedRecords: approvedCosts.length,
         totalApprovedAmount,
+        // The BMB web report expects a separate list with explicit approval labels.
+        totalApprovedCost: totalApprovedAmount,
+        pendingCount: pending.length,
+        totalPendingCost: pending.reduce((sum, c) => sum + c.totalCost, 0),
+        tickets: costs.filter(c => c.status !== 'DRAFT').map(c => ({
+          ...c, ticketTitle: titles.get(c.ticketId),
+          status: c.status === 'PENDING' ? 'PENDING_APPROVAL' : c.status,
+        })),
         anomalies,
         costs,
       });

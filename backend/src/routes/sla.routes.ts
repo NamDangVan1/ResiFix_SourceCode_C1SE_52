@@ -2,7 +2,7 @@ import { Router, Response } from 'express';
 import { Role, NotificationType, TicketStatus } from '@prisma/client';
 import { authenticateJWT, authorizeRoles, AuthRequest } from '../middlewares/auth.middleware';
 import { prisma } from '../db';
-import { withActiveIncidentTicket } from '../services/incident_ticket_state';
+import { ticketReadScope, withActiveIncidentTicket } from '../services/incident_ticket_state';
 import { EmergencyAlertRecord, SlaConfig } from '../data/resifix_store';
 import { slaWorker } from '../services/sla_worker';
 
@@ -111,13 +111,17 @@ router.get(
   async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       const ticketId = getParamAsString(req.params.ticketId);
-      const ticket = await prisma.incidentTicket.findUnique({
-        where: { id: ticketId, deletedAt: null },
+      const ticket = await prisma.incidentTicket.findFirst({
+        where: { AND: [{ id: ticketId }, ticketReadScope(req.user!)] },
         select: {
           id: true,
           ticketCode: true,
           createdAt: true,
           status: true,
+          assignedAt: true,
+          acknowledgedAt: true,
+          completedAt: true,
+          resolvedConfirmedAt: true,
           finalPriority: true,
           aiSuggestedPriority: true,
         },
@@ -170,6 +174,8 @@ router.post(
             ticketCode: true,
             createdAt: true,
             status: true,
+            completedAt: true,
+            resolvedConfirmedAt: true,
             finalPriority: true,
             aiSuggestedPriority: true,
           },
@@ -300,23 +306,36 @@ router.get(
 
       const dbTrackings = await prisma.slaTracking.findMany({
         where: { ticket: { deletedAt: null } },
+        include: { ticket: { select: {
+          title: true, status: true, finalCategory: true, aiSuggestedCategory: true,
+          assignedAt: true, acknowledgedAt: true, completedAt: true, resolvedConfirmedAt: true,
+        } } },
         orderBy: { resolutionDeadline: 'asc' },
       });
 
-      const trackings = dbTrackings.map((t) => slaWorker.formatSlaTracking(t));
+      const trackings = dbTrackings.map(t => slaWorker.formatSlaTracking(t, t.ticket));
+      const activeTrackings = dbTrackings
+        .filter(t => ['PENDING', 'ASSIGNED', 'IN_PROGRESS'].includes(t.ticket.status))
+        .map(t => ({
+          ...slaWorker.formatSlaTracking(t, t.ticket),
+          ticketTitle: t.ticket.title,
+          category: t.ticket.finalCategory ?? t.ticket.aiSuggestedCategory ?? 'OTHER',
+          status: t.isPaused ? 'PAUSED' : t.slaStatus,
+          escalationLevel: t.escalationTier,
+        }));
 
       const onTrack = trackings.filter((t) => t.slaStatus === 'ON_TRACK');
       const atRisk = trackings.filter((t) => t.slaStatus === 'AT_RISK');
       const breached = trackings.filter((t) => t.slaStatus === 'BREACHED');
 
+      const summary = {
+        total: trackings.length,
+        onTrackCount: onTrack.length,
+        atRiskCount: atRisk.length,
+        breachedCount: breached.length,
+      };
       res.status(200).json({
-        success: true,
-        summary: {
-          total: trackings.length,
-          onTrackCount: onTrack.length,
-          atRiskCount: atRisk.length,
-          breachedCount: breached.length,
-        },
+        success: true, summary, ...summary, activeTrackings,
         breachedTickets: breached,
         atRiskTickets: atRisk,
       });
