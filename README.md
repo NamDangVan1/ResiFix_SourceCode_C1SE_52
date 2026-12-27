@@ -76,5 +76,16 @@
 
 👉 https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=CT-G-04
 
-node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
-npm --prefix backend run test:verify-db
+local host
+backend:
+cd backend
+npm install ci
+npx prisma generate
+npm run dev
+client:
+cd client
+npm install ci
+npx run web
+deloy:
+web: https://resifix-sourcecode-c1se-52-1.onrender.com/
+app: https://drive.google.com/file/d/1cLkY1x_TBPN3xaTiviMi3IjOk9wgqykY/view?usp=drivesdk
